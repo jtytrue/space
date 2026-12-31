@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hear two black holes merge · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only: the look comes from lib/space.css */
+  .page { overflow-wrap: break-word; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  sup, sub { line-height: 0; }
+  .inputs { padding-bottom: 14px; }
+  .inputs .chips { margin-bottom: 12px; }
+  .inputs .row { grid-template-columns: 92px 1fr 88px; font-size: 13px; margin: 8px 0; }
+  .inputs .row output { font-size: 12.5px; }
+  .page .chips button { font-size: 12.5px; padding: 5px 10px; }
+  .page .chips button.lead { font-size: 15px; padding: 8px 18px; }
+  #answer { font-size: 19px; line-height: 1.4; margin: 16px 0 4px; }
+  .sound { display: grid; gap: 8px; }
+  .sound .chips { align-items: center; }
+  .sound .chips .note { margin: 0; min-width: 44px; }
+  .views { justify-content: flex-end; margin: 14px 0 6px; }
+  .plots { position: relative; }
+  #wave { height: 190px; }
+  #tf { height: 240px; margin-top: 4px; }
+  #cursor, #recCursor { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--text); opacity: .75; pointer-events: none; }
+  #rec { height: 210px; }
+  #recTf { height: 220px; margin-top: 4px; }
+  #recWork { margin-top: 14px; }
+  .signal .facts { margin: 14px 0 0; font-size: 13px; }
+  .signal .facts dd { font-size: 12.5px; }
+  .fig svg { display: block; width: 100%; height: auto; margin: 12px 0 0; }
+  #points td:first-child, #recPoints td:first-child { min-width: 150px; }
+  .built { padding-left: 20px; margin: 0 0 12px; }
+  .built li { margin: 0 0 10px; }
+  @media (pointer: coarse) { .inputs .row { margin: 14px 0; } .page .chips button { padding: 8px 12px; } }
+  @media (max-width: 560px) {
+    #answer { font-size: 16px; }
+    #wave { height: 160px; }
+    #tf { height: 210px; }
+    #rec { height: 180px; }
+    #recTf { height: 190px; }
+    .inputs .row { grid-template-columns: 80px 1fr 80px; }
+    .versus thead { display: none; } .versus, .versus tbody { display: block; }
+    .versus tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .versus td { display: block; padding: 0; border: 0; } .versus td.num { text-align: left; white-space: normal; }
+    .versus td[data-th]::before { content: attr(data-th) ": "; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Hear two black holes merge</h1>
+    <p>The first gravitational wave ever recorded: rebuilt from its formulas, then heard and weighed in the real recording.</p>
+  </div>
+
+  <p>On 14 September 2015 the two LIGO detectors in the United States recorded space itself being stretched and squeezed, for about a fifth of a second. More than a billion light-years away, two black holes had circled each other faster and faster and merged into one. The signal is called GW150914. Its pitch rises like a chirp, and the way it rises is enough to weigh the pair.</p>
+  <p>This page first builds the signal from formulas, out of two masses and a distance, and treats it as a detector would: it plays it, draws it, and weighs the pair from the swings alone. Then it does the same with the real recording of the two detectors, which is public. Where a step is a formula from the papers, and where it is this page's own approximation, is said as it comes.</p>
+
+  <div class="panel inputs">
+    <div class="chips" id="presets"></div>
+    <div class="row"><label for="m1">First hole</label><input type="range" id="m1" min="5" max="100" step="0.1"><output id="m1O" for="m1"></output></div>
+    <div class="row"><label for="m2">Second hole</label><input type="range" id="m2" min="5" max="100" step="0.1"><output id="m2O" for="m2"></output></div>
+    <div class="row"><label for="dist">Distance</label><input type="range" id="dist" min="1" max="4" step="0.005"><output id="distO" for="dist"></output></div>
+    <p class="note"><b>Masses</b> are in Suns, as they were at the source. <b>Distance</b> is in megaparsecs (Mpc): one megaparsec is 3.26 million light-years. The wave gets weaker in step with the distance. For far sources the papers give the "luminosity distance", which is defined so that this stays true in a universe that is expanding.</p>
+    <p class="note" id="presetNote"></p>
+    <p class="note" id="warn" role="status" hidden></p>
+  </div>
+
+  <div class="big" id="answer" role="status">This page needs JavaScript.</div>
+  <p class="note" id="answerNote"></p>
+
+  <h2>The signal</h2>
+  <div class="card signal">
+    <div class="sound">
+      <div class="chips"><button type="button" class="lead" id="play">▶ Play</button><button type="button" id="stop" disabled>■ Stop</button></div>
+      <div class="chips" id="pitch" role="group" aria-label="Pitch of the sound"><span class="note">Pitch</span></div>
+      <div class="chips" id="speed" role="group" aria-label="Speed of the sound"><span class="note">Speed</span></div>
+    </div>
+    <p class="note" id="soundNote" role="status"></p>
+    <div class="chips views" id="views" role="group" aria-label="Part of the signal shown"></div>
+    <div class="plots">
+      <canvas class="plot" id="wave" role="img" aria-label="The wave: how much space is stretched, against time"></canvas>
+      <canvas class="plot" id="tf" role="img" aria-label="The pitch of the wave against time: it rises, faster and faster, then settles"></canvas>
+      <div id="cursor" hidden></div>
+    </div>
+    <ul class="keys" id="keys"></ul>
+    <dl class="facts" id="facts"></dl>
+  </div>
+  <p class="note" id="builtNote"></p>
+
+  <h2>Weigh it</h2>
+  <p id="weighIntro"></p>
+  <div id="work"></div>
+
+  <h2>The real recording</h2>
+  <p id="recIntro"></p>
+  <div class="card signal">
+    <div class="sound">
+      <div class="chips"><button type="button" class="lead" id="recPlay">▶ Play the recording</button><button type="button" id="recStop" disabled>■ Stop</button></div>
+      <div class="chips" id="recPitch" role="group" aria-label="Pitch of the recording's sound"><span class="note">Pitch</span></div>
+    </div>
+    <p class="note" id="recSoundNote" role="status"></p>
+    <div class="chips views" id="recViews" role="group" aria-label="What the upper picture of the recording shows"></div>
+    <div class="plots">
+      <canvas class="plot" id="rec" role="img" aria-label="The cleaned recording around the wave: the stretch of space against time"></canvas>
+      <canvas class="plot" id="recTf" role="img" aria-label="The pitch of the recorded wave against time: a band that rises out of the noise"></canvas>
+      <div id="recCursor" hidden></div>
+    </div>
+    <ul class="keys" id="recKeys"></ul>
+    <dl class="facts" id="recFacts"></dl>
+  </div>
+  <div id="recWork"></div>
+  <div class="scroll-x"><table class="grid versus" id="recPoints"><thead><tr><th>Quantity</th><th style="text-align:right">Read off the recording</th><th style="text-align:right">Published</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="fitNote" role="status"></p>
+  <p class="note"><button type="button" id="fitSet"></button></p>
+  <p class="note" id="whyNote"></p>
+  <div id="fullNote"></div>
+  <div id="fullWork"></div>
+
+  <h2>How it compares</h2>
+  <div class="scroll-x"><table class="grid versus" id="points"><thead><tr><th>Quantity</th><th style="text-align:right">This page</th><th style="text-align:right">Published</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="compareNote"></p>
+
+  <h2>How the signal is built</h2>
+  <ol class="built">
+    <li><b>The chirp.</b> Two masses that circle each other send out gravitational waves. That costs energy, so they move closer and circle faster, which makes the waves stronger still. For masses that are far apart and slow, Einstein's theory gives the pitch and the strength at every moment as a formula (Peters and Mathews, 1963). This page uses only that simplest formula. LIGO's own analysis used far more exact ones.</li>
+    <li><b>The ringing.</b> After the merger there is one black hole, shaken out of shape. It settles like a struck bell: one pure tone that fades. Its pitch and its fading time depend only on the mass and the spin of the final hole (Berti, Cardoso and Will, 2006).</li>
+    <li><b>The join, which is an approximation.</b> In between, the two holes plunge together, and only supercomputers can follow Einstein's equations there. This page does not try. It joins the chirp to the ringing with a smooth curve of its own, so that neither the strength nor the pitch has a kink, and it places the join so that the wave is loudest at the pitch that the supercomputer runs give for the loudest moment (Pan and others, 2011).</li>
+  </ol>
+  <p class="note" id="joinNote"></p>
+
+  <h2>What this page cannot do</h2>
+  <ul class="cannot">
+    <li><b>It reads the recording the simple way.</b> LIGO's teams searched the recording with hundreds of thousands of complete model signals and weighed every pitch by how noisy the detector is there. This page only cleans the recording, finds its tallest swing, and compares it with one simple model. That works because this wave stands taller than the noise around it, which is rare: the paper on GW151226 says that its wave is not easily visible in the recording and shows only in the search with model signals. And the page gives no proper error bars: the ranges it quotes come from hiding a model wave in the same noise and reading it back.</li>
+    <li><b>Only one event has its recording here.</b> The recordings of the other two events on the buttons are public too, but they are not stored with this page.</li>
+    <li><b>Read the simple way, the recording gives a heavier pair than the papers do.</b> Both of this page's simple readings of the chirp mass come out near 38 Suns as received, where the full analysis gives 30. The test under the recording shows why: a full solution of Einstein's equations with a chirp mass near 31 reads 37 to 38 by the same means. The cause is the next point.</li>
+    <li><b>It tries one full solution, not a family of them.</b> Weighed with that solution, the recording comes out inside the published ranges. But the solution has one ratio of the two masses and one pair of spins, and only its scale is free. The full analysis lets all of them vary together.</li>
+    <li><b>Its chirp is the simplest formula, pushed too far.</b> The formula is right for masses that are far apart and slow. Here it is carried to the edge of the merger, where the holes pass each other at about half the speed of light. The last few swings of this wave are therefore not the real ones.</li>
+    <li><b>The join is this page's own.</b> It is a smooth curve, not a solution of Einstein's equations. It makes the loudest swing about a quarter too tall, so the strongest power and the energy added up from the wave come out too high. The numbers for the signal above stand under "How the signal is built".</li>
+    <li><b>Its holes do not spin before they meet.</b> Real ones may, and spin changes the last orbits, the final mass and the final spin. Choose GW151226 to see a final spin that misses the published range for this reason.</li>
+    <li><b>Very unequal pairs are only sketched.</b> The fits were made for pairs up to 6 to 1. Beyond that the simple chirp runs on for many swings through what is really a fast plunge, and the page says so above the sliders.</li>
+    <li><b>The swings give only the chirp mass.</b> The two separate masses, the distance and the direction come from comparing the whole recording of both detectors with complete model signals. This page takes them from the sliders.</li>
+    <li><b>One view only.</b> The wave is shown as a detector facing the orbit would record it, which is the strongest view. A real detector catches less, depending on where the source stands in its sky and how the orbit is tilted. Only the main tone is made. The fainter tones of a real merger are left out.</li>
+    <li><b>The lower picture smears the end.</b> Telling a pitch takes a few swings, and near the end the pitch changes within a single swing. The bright band therefore falls behind the dashed line there.</li>
+    <li><b>The sound is a translation.</b> A gravitational wave is not a sound. It can be played because its pitches happen to fall where people hear. The loudness is made up, and unless you choose otherwise the pitch is raised: the note beside the play button says exactly how.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <div id="sources"></div>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/waves.js"></script>
+<script src="../lib/recording.js"></script>
+<script src="../data/gw150914.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SI = Kerr.SI, $ = id => document.getElementById(id), EVENTS = Waves.EVENTS, PAPERS = Waves.PAPERS, PI = Math.PI;
+
+  // ---------- numbers as text ----------
+  const FIG = 6;                                        // figures carried in the working
+  const round = (x, sig = FIG) => Number(x.toPrecision(sig));
+  function fmt(x, sig = FIG, zeros = false) {           // sig figures, powers of ten written out; no padding zeros, unless zeros asks for them
+    if (x === 0) return '0';
+    const r = round(x, sig), [m, ex] = (zeros ? r.toExponential(sig - 1) : r.toExponential()).split('e'), e = Number(ex);
+    return `<span class="n">${(e >= -3 && e <= 5 ? (zeros ? r.toFixed(Math.max(0, sig - 1 - e)) : String(r)) : `${m} × 10<sup>${e}</sup>`).replaceAll('-', '−')}</span>`;
+  }
+  const fix = (x, d) => x.toFixed(d).replace('-', '−');
+  const pct = (x, d = 1) => fix(x * 100, d) + '%';
+  const hz = f => fmt(f, 3) + ' Hz';
+  const dur = s => s >= 0.1 ? fmt(s, 3) + ' s' : fmt(s * 1e3, 3) + ' ms';
+  const count = n => n.toLocaleString('en-US');
+  // a published value with its range, in the digits the paper prints
+  const places = x => { const s = String(round(x, 6)); return s.includes('.') ? s.split('.')[1].length : 0; };
+  function pm(q, scale = 1) {
+    const v = q.v / scale, up = q.plus / scale, down = q.minus / scale, d = Math.min(3, Math.max(places(v), places(up), places(down))), f = x => x.toFixed(d);
+    return `<span class="n">${f(v)} ${f(up) === f(down) ? '± ' + f(up) : `+${f(up)} −${f(down)}`}</span>`;
+  }
+  // a published value that is stored without a range, to the figures that the paper prints: its closing zero stays (1.0, where fmt gives 1)
+  const asPrinted = (x, sig) => fmt(x, sig, true);
+  const NAME = { discovery: 'the discovery paper', properties: 'the properties paper', tests: 'the tests paper', basic: 'the basic physics paper', gw151226: 'the GW151226 paper', gw190521: 'the GW190521 paper', sxs0305: 'the paper on the simulation', sxsCatalog: 'the catalogue paper', corrections: 'a 1995 paper by Blanchet and four others', series: 'a 2009 paper by Buonanno and four others' };
+  const cite = (k, first) => `<a href="${PAPERS[k].href}">${first ? NAME[k][0].toUpperCase() + NAME[k].slice(1) : NAME[k]}</a>`;   // first: it starts a sentence
+
+  // ---------- state ----------
+  const MIN_SWINGS = 6, SWINGS_SHOWN = 10;              // fewer half-swings than the first cannot be weighed; the close-up shows the second
+  const PITCH = [{ name: 'As it arrived', times: 1, plus: 0 }, { name: '4 times higher', times: 4, plus: 0 }, { name: '400 Hz higher', times: 1, plus: 400 }];
+  const SPEED = [{ name: 'Real speed', slower: 1 }, { name: '4 times slower', slower: 4 }];
+  const VIEWS = [{ id: 'whole', name: 'Whole signal' }, { id: 'end', name: `Last ${SWINGS_SHOWN} swings` }];
+  const now = { m1: 0, m2: 0, D: 0 }, snd = { times: PITCH[1].times, plus: PITCH[1].plus, slower: SPEED[0].slower };
+  let base = EVENTS[0], touched = false, view = 'whole', M = null, shown = null, ctx = null, src = null, playing = null;
+
+  // The real recording, read once by lib/recording.js from the numbers stored in data/gw150914.js. Only the fit of
+  // the model to it (M.fit) changes with the sliders.
+  const REAL = GW150914, REC = Recording.read(REAL), RF = REAL.facts, E0 = EVENTS[0], PUB = E0.recorded;
+  const RSPAN = [-0.2, 0.05], RPLAY = [-1.2, 0.8], RTF = { rows: 48, fMin: 40, fMax: 330 };     // seconds from the tallest swing shown and played; the lower picture's rows
+  const RVIEWS = [{ id: 'two', name: 'The two detectors' }, { id: 'sum', name: 'Averaged, with the model' }, { id: 'full', name: 'Averaged, with a full solution' }], RPITCH = [{ name: 'As it arrived', plus: 0 }, { name: '400 Hz higher', plus: 400 }];
+  let rview = 'two', rplus = RPITCH[1].plus, shownRec = null, recPic = null, recUsual = null;
+  // A full solution of Einstein's equations for a pair like this one, stored with the recording as it was published
+  // (REAL.full), and what the tool worked out with it (UF). None of this changes with the sliders.
+  //   FBEST   the solution fitted to the recording at the total mass where it fits best
+  //   FTRACK  the same wave before any cleaning, for the pitch it has at each moment; FSTRONG: its greatest strength
+  //   FLINE   the straight line of "Weigh it" through its own sign changes, as many as stood clear in the recording
+  //   FALL    the same through every sign change that the file holds
+  //   FSLOW   the same through the first few only, the wave's slow end, where the published corrections to the chirp
+  //           formula can still be trusted and can be set beside the full solution
+  //   FTOP    the tallest swing of the fitted copy; FLEFT: what is left of the recording when that copy is taken
+  //           away, as a root mean square over the stretch that the fit compares
+  const SOL = E0.solution, FULL = Recording.wave(REAL.full, SOL.totalDet), UF = RF.full, FBEST = Recording.fitWave(REC, FULL, { total: UF.best.total });
+  const FTRACK = Recording.sampled(FULL, REC.rate, { total: UF.best.total, gain: () => 1 }), FSTRONG = FTRACK.c.reduce((top, v, k) => Math.max(top, Math.hypot(v, FTRACK.s[k])), 0), FAINT = 0.05;
+  const FLINE = Recording.lineThrough(FULL, { count: REC.run.length, total: UF.best.total }), FALL = Recording.lineThrough(FULL, { total: UF.best.total }), FSLOW = Recording.lineThrough(FULL, { count: 10, total: UF.best.total, first: true });
+  const [FTOP, FLEFT] = (() => {
+    if (!FBEST) return [NaN, NaN];
+    const at = s => Math.round(s * REC.rate), mid = REC.top.k + at(FBEST.shift);
+    let top = 0, sum = 0, n = 0;
+    for (let i = mid + at(FBEST.from); i <= mid + at(FBEST.to); i++) { const v = FBEST.wave((i - REC.top.k) / REC.rate), left = REC.both[i] - v; top = Math.max(top, Math.abs(v)); sum += left * left; n++; }
+    return [top, Math.sqrt(sum / n)];
+  })();
+
+  function buttons(box, list, pick, isOn) {
+    for (const item of list) { const b = document.createElement('button'); b.type = 'button'; b.textContent = item.name; b.onclick = () => pick(item); $(box).append(b); }
+    return () => [...$(box).querySelectorAll('button')].forEach((b, i) => { const on = isOn(list[i]); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  }
+  const markPresets = buttons('presets', EVENTS, e => load(e), e => !touched && e === base);
+  const markPitch = buttons('pitch', PITCH, p => { const was = playing; snd.times = p.times; snd.plus = p.plus; soundText(); if (was) play(); }, p => p.times === snd.times && p.plus === snd.plus);
+  const markSpeed = buttons('speed', SPEED, s => { const was = playing; snd.slower = s.slower; soundText(); if (was) play(); }, s => s.slower === snd.slower);
+  const markViews = buttons('views', VIEWS, v => { view = v.id; markViews(); draw(); }, v => v.id === view);
+  const markRViews = buttons('recViews', RVIEWS, v => { rview = v.id; drawRec(); }, v => v.id === rview);
+  const markRPitch = buttons('recPitch', RPITCH, p => { const was = playing && playing.kind === 'rec'; rplus = p.plus; recSoundText(); if (was) playRec(); }, p => p.plus === rplus);
+
+  const distOf = x => Number((10 ** x).toPrecision(3));
+  function showInputs() {
+    $('m1O').textContent = now.m1.toFixed(1) + ' Suns'; $('m2O').textContent = now.m2.toFixed(1) + ' Suns'; $('distO').textContent = count(now.D) + ' Mpc';
+    $('dist').setAttribute('aria-valuetext', now.D + ' megaparsecs');
+  }
+  let waiting = 0;
+  const later = () => { touched = true; showInputs(); if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; update(); }); };
+  $('m1').oninput = () => { now.m1 = +$('m1').value; later(); };
+  $('m2').oninput = () => { now.m2 = +$('m2').value; later(); };
+  $('dist').oninput = () => { now.D = distOf(+$('dist').value); later(); };
+  function load(e) {
+    base = e; touched = false; now.m1 = e.m1.v; now.m2 = e.m2.v; now.D = e.D.v;
+    $('m1').value = now.m1; $('m2').value = now.m2; $('dist').value = Math.log10(now.D); update();
+  }
+
+  // ---------- everything worked out for the sliders as they stand ----------
+  function work() {
+    const m = Waves.model({ m1: now.m1, m2: now.m2, D: now.D });
+    // stored at the rate of LIGO's public files, or at four times that when the pair sings too high for it
+    const s = Waves.samples(m, (m.ring.f > Waves.FILE_RATE / 5 ? 4 : 1) * Waves.FILE_RATE);
+    const crossings = Waves.zeroCrossings(s.h, s.rate, s.t0).filter(t => t <= 0), swings = Waves.swingFrequencies(crossings);
+    return { m, s, crossings, swings, weigh: swings.length >= MIN_SWINGS ? Waves.weighBySwings(swings) : null, fit: Recording.fit(REC, m) };
+  }
+  function update() {
+    stop(); M = work();
+    showInputs(); markPresets(); inputsText(); soundText(); draw(); facts(); working(); compare(); joinText(); drawRec(); fitText();
+  }
+
+  // ---------- the words around the sliders ----------
+  const ABOUT = {
+    gw150914: 'The first gravitational wave ever recorded, by both LIGO detectors.',
+    gw151226: `A lighter pair, so its chirp is higher and stays in LIGO's range for about a second, with dozens of swings. At least one of the two holes was spinning, which this page leaves out.`,
+    gw190521: `A pair so heavy and so far away that only a few swings arrive above ${Waves.LOW_HZ} Hz. The paper counts the hole it left as an intermediate-mass black hole.`,
+  };
+  function inputsText() {
+    const m = M.m, e = base, ratio = Math.max(now.m1, now.m2) / Math.min(now.m1, now.m2), warn = [];
+    $('presetNote').innerHTML = touched ? `<b>Your numbers.</b> The comparison further down is still against ${e.name}.`
+      : `<b>${e.name}</b>, ${e.when}. ${ABOUT[e.id]} The sliders stand at the middle of the published values: ${pm(e.m1)} and ${pm(e.m2)} Suns at ${pm(e.D)} Mpc (${cite(e.paper)}). Each is a 90% range: the team is 90% sure that the true value lies inside it.`;
+    if (ratio > Waves.FIT_MAX_RATIO) warn.push(`<b>⚠ One hole is ${fix(ratio, 1)} times as heavy as the other.</b> The fits behind the loudest moment were made for pairs up to ${Waves.FIT_MAX_RATIO} to 1, and the simple chirp is carried on through what is really a fast plunge. Treat this signal as a sketch.`);
+    if (m.cut) warn.push(`<b>Cut short.</b> From ${Waves.LOW_HZ} Hz this pair takes ${dur(Waves.timeToMerge(m.chirpDet, Waves.LOW_HZ))} to merge. Only the last ${dur(-m.tStart)} are made, starting at ${hz(m.fStart)}.`);
+    else if (m.fStart < 0.999 * Waves.LOW_HZ) warn.push(`<b>A very low song.</b> As received, this pair is loudest at only ${hz(m.peak.f)}. The signal is made from ${hz(m.fStart)} upwards so that there is something to see. LIGO records little below ${Waves.LOW_HZ} Hz, and people hear little there.`);
+    $('warn').innerHTML = warn.join(' '); $('warn').hidden = !warn.length;
+    $('answer').innerHTML = `${fmt(now.m1, 4)} + ${fmt(now.m2, 4)} Suns → one hole of ${fmt(m.remnant.mass, 3)} Suns, spin ${fmt(m.remnant.spin, 2)}`;
+    $('answerNote').innerHTML = `${fmt(m.energy.fit, 3)} Suns of mass left as gravitational waves. The working is under "Weigh it".`;
+  }
+
+  // ---------- the sound: made only when Play is pressed, and labelled with what was changed ----------
+  function soundText() {
+    markPitch(); markSpeed();
+    const m = M.m, lo = m.fStart, hi = m.ring.f, real = `${fmt(lo, 3)} to ${fmt(hi, 3)} Hz`, len = (m.tEnd - m.tStart) * snd.slower, to = f => fmt(snd.times * f + snd.plus, 3);
+    let s;
+    if (snd.plus) s = `<b>Pitch shifted:</b> every pitch is raised by ${snd.plus} Hz, as in the shifted sound files that LIGO published, so that small speakers can play it. You hear ${to(lo)} to ${to(hi)} Hz in place of the real ${real}. The rise is squeezed: the real pitch climbs ${fmt(hi / lo, 2)}-fold, the shifted one only ${fmt((hi + snd.plus) / (lo + snd.plus), 2)}-fold.`;
+    else if (snd.times > 1) s = `<b>Pitch shifted:</b> every pitch is ${snd.times} times higher (${Math.log2(snd.times)} octaves), so that small speakers can play it. You hear ${to(lo)} to ${to(hi)} Hz in place of the real ${real}.`;
+    else s = `<b>Pitch as it arrived:</b> ${real}. Small speakers, as in phones, tablets and most laptops, play notes below a few hundred hertz weakly or not at all, so you may ${hi < 600 ? 'hear only a short thump' : 'miss the low start of the rise'}. Headphones help.`;
+    s += snd.slower > 1 ? ` <b>Stretched:</b> played ${snd.slower} times slower with every pitch kept, which gives the wave ${snd.slower} times as many swings as the real one. It lasts ${dur(len)}.` : ` <b>Speed as it arrived:</b> it lasts ${dur(len)}.`;
+    $('soundNote').innerHTML = s + ' The loudness is set by this page and means nothing.';
+  }
+  // The line that shows where the sound is in the pictures moves only while a sound that the visitor started is playing,
+  // so it is shown even where reduced motion is asked for, like the Play button of the Sagittarius A* page.
+  function cursorAt(t, kind = 'model') {              // kind: the pictures of the model, or 'rec' for those of the recording
+    const el = $(kind === 'rec' ? 'recCursor' : 'cursor'), sh = kind === 'rec' ? shownRec : shown;
+    if (t === null || !sh || t < sh.ta || t > sh.tb) { el.hidden = true; return; }
+    el.hidden = false; el.style.transform = `translateX(${(sh.x0 + (t - sh.ta) / (sh.tb - sh.ta) * (sh.x1 - sh.x0)).toFixed(1)}px)`;
+  }
+  let moving = 0;                                     // the pending frame of the moving line, so that only one runs at a time
+  function tick() {
+    if (!playing) return;
+    cursorAt(playing.t0 + Math.max(0, ctx.currentTime - playing.at) / playing.slower, playing.kind);
+    moving = requestAnimationFrame(tick);
+  }
+  function stop() {
+    if (src) { src.onended = null; try { src.stop(); } catch (e) { /* it had not started yet */ } src.disconnect(); src = null; }
+    cancelAnimationFrame(moving); playing = null; $('stop').disabled = true; $('recStop').disabled = true; cursorAt(null); cursorAt(null, 'rec');
+  }
+  // Start a row of numbers as sound. what: which pictures the moving line belongs to, the time (in those pictures) at
+  // which the sound begins, and how many times slower than real it runs. note: where to say so if the browser refuses.
+  function start(data, what, woken, note) {
+    const buf = ctx.createBuffer(1, data.length, ctx.sampleRate); buf.getChannelData(0).set(data);
+    const mine = src = ctx.createBufferSource(), at = ctx.currentTime + 0.08;
+    mine.buffer = buf; mine.connect(ctx.destination); mine.onended = () => { if (src === mine) stop(); };
+    mine.start(at); playing = { at, ...what }; $(what.kind === 'rec' ? 'recStop' : 'stop').disabled = false;
+    moving = requestAnimationFrame(tick);
+    if (woken && woken.catch) woken.catch(() => { if (src === mine) { stop(); $(note).textContent = 'This browser did not let the sound start.'; } });
+  }
+  function play() {
+    const Maker = window.AudioContext || window.webkitAudioContext;
+    stop();
+    if (!Maker) { $('soundNote').textContent = 'This browser cannot make sound from a page.'; return; }
+    try {
+      ctx = ctx || new Maker();
+      const woken = ctx.state === 'suspended' ? ctx.resume() : null;
+      // a row of numbers holds only pitches below half its rate: say so, and make no sound with a false pitch
+      const top = snd.times * M.m.ring.f + snd.plus, rate = ctx.sampleRate;
+      if (2 * top >= rate) { $('soundNote').innerHTML = `<b>Too high for this device.</b> Its sound runs at ${count(rate)} numbers a second, which can hold pitches below ${hz(rate / 2)}, and with this setting the sound would reach ${hz(top)}. Choose ${snd.times > 1 || snd.plus ? '"As it arrived"' : 'a heavier pair, which sings lower'}.`; return; }
+      const made = Waves.sound(M.m, { rate, times: snd.times, plus: snd.plus, slower: snd.slower });
+      start(made.data, { kind: 'model', t0: made.tStart, slower: made.slower }, woken, 'soundNote');
+    } catch (e) { stop(); $('soundNote').textContent = 'The sound could not be started: ' + e.message; }
+  }
+  // The recording as sound: the two detectors averaged, at its real speed, with the pitch as recorded or raised.
+  function recSoundText() {
+    markRPitch();
+    const b = Recording.BAND;
+    $('recSoundNote').innerHTML = (rplus ? `<b>Pitch shifted:</b> every pitch is raised by ${rplus} Hz, as in the shifted sound files that LIGO published, so that small speakers can play it. You hear ${b.low + rplus} to ${b.high + rplus} Hz in place of the recorded ${b.low} to ${b.high} Hz.`
+      : `<b>Pitch as it arrived:</b> ${b.low} to ${b.high} Hz. Small speakers, as in phones, tablets and most laptops, play notes this low weakly or not at all. Headphones help.`) +
+      ` <b>Speed as it arrived:</b> ${fmt(RPLAY[1] - RPLAY[0], 2)} seconds of the recording, the two detectors averaged, with the wave ${fmt(-RPLAY[0], 2)} seconds in. The steady hiss is the detectors' own noise. The wave is one short blip in it, rising in pitch. The loudness is set by this page and means nothing.`;
+  }
+  function playRec() {
+    const Maker = window.AudioContext || window.webkitAudioContext;
+    stop();
+    if (!Maker) { $('recSoundNote').textContent = 'This browser cannot make sound from a page.'; return; }
+    try {
+      ctx = ctx || new Maker();
+      const woken = ctx.state === 'suspended' ? ctx.resume() : null, at = s => REC.top.k + Math.round(s * REC.rate);
+      const made = Recording.sound(REC.both, REC.rate, { from: at(RPLAY[0]), to: at(RPLAY[1]), out: ctx.sampleRate, plus: rplus });
+      start(made.data, { kind: 'rec', t0: RPLAY[0], slower: 1 }, woken, 'recSoundNote');
+    } catch (e) { stop(); $('recSoundNote').textContent = 'The sound could not be started: ' + e.message; }
+  }
+  $('play').onclick = play; $('stop').onclick = stop; $('recPlay').onclick = playRec; $('recStop').onclick = stop;
+
+  // ---------- the two pictures ----------
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const INK = { text: css('--text'), muted: css('--muted'), accent: css('--accent'), bg: css('--bg'), mono: css('--mono') };
+  const PAD = { l: 46, r: 14, t: 8, b: 22 }, FADE_SWINGS = 2;     // the lower picture fades the first swings of the made signal in
+  // the colours of the lower picture: from the page's background through its accent colour to its text colour
+  const ramp = (() => {
+    const one = document.createElement('canvas'); one.width = one.height = 1;
+    const g = one.getContext('2d', { willReadFrequently: true }), rgb = name => { g.fillStyle = INK[name]; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+    const stops = [[0, rgb('bg')], [0.72, rgb('accent')], [1, rgb('text')]], out = new Uint8ClampedArray(768);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255, k = v <= stops[1][0] ? 0 : 1, [a, A] = stops[k], [b, B] = stops[k + 1], u = (v - a) / (b - a);
+      for (let j = 0; j < 3; j++) out[3 * i + j] = A[j] + (B[j] - A[j]) * u;
+    }
+    return out;
+  })();
+  function frame(id) {
+    const cv = $(id), w = cv.clientWidth, h = cv.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+    const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.font = `11px ${INK.mono}`; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    return { g, w, h, x0: PAD.l, x1: w - PAD.r, y0: PAD.t, y1: h - PAD.b };
+  }
+  function timeAxis(c, ta, tb, named) {
+    const { g, x0, x1, y1 } = c, n = Math.max(2, Math.floor((x1 - x0) / 80)), raw = (tb - ta) / n, p = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 5, 10].map(k => k * p).find(s => s >= raw * 0.999), ms = tb - ta < 0.5, k = ms ? 1e3 : 1, d = Math.max(0, -Math.floor(Math.log10(step * k) + 1e-9));
+    g.fillStyle = g.strokeStyle = INK.muted; g.lineWidth = 1; g.setLineDash([]); g.globalAlpha = 1; g.textAlign = 'center';
+    g.beginPath(); g.moveTo(x0, y1); g.lineTo(x1, y1); g.stroke();
+    for (let i = Math.ceil(ta / step - 1e-9); i * step <= tb + step * 1e-9; i++) {
+      const x = x0 + (i * step - ta) / (tb - ta) * (x1 - x0);
+      g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y1 + 4); g.stroke(); g.fillText(i === 0 ? '0' : fix(i * step * k, d), x, y1 + 13);
+    }
+    if (named) {                                        // named: [the moment times are counted from, the same in one word]; the longest wording that leaves most of the picture clear
+      const unit = ms ? 'milliseconds' : 'seconds', fits = (text, share) => g.measureText(text).width < share * (x1 - x0), long = `${unit} from ${named[0]}`, mid = `${unit} from ${named[1]}`;
+      g.textAlign = 'right'; g.fillText(fits(long, 0.6) ? long : fits(mid, 0.75) ? mid : `${ms ? 'ms' : 's'} from ${named[1]}`, x1 - 4, y1 - 8);
+    }
+  }
+  // the part of the signal in view: all of it, or from the moment when SWINGS_SHOWN swings are left before the loudest one
+  function span() {
+    const m = M.m, out = [], want = -2 * PI * SWINGS_SHOWN;
+    if (view === 'whole' || m.fill(m.tStart, out)[1] >= want) return [m.tStart, m.tEnd];
+    let lo = m.tStart, hi = 0;
+    for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (m.fill(mid, out)[1] < want) lo = mid; else hi = mid; }
+    return [lo, m.tEnd];
+  }
+  function drawWave(ta, tb) {
+    const c = frame('wave'), { g, x0, x1, y0, y1 } = c, m = M.m, out = [], X = t => x0 + (t - ta) / (tb - ta) * (x1 - x0);
+    const top = 1.18 * m.peak.strain, mid = (y0 + y1) / 2, Y = v => mid - v / top * (y1 - y0) / 2, e = Math.floor(Math.log10(m.peak.strain)), unit = 10 ** e;
+    const mark = [5, 2, 1].find(v => v * unit <= m.peak.strain) * unit;
+    g.strokeStyle = g.fillStyle = INK.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of [-mark, 0, mark]) {
+      g.globalAlpha = v ? 0.25 : 0.5; g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x1, Y(v)); g.stroke();
+      g.globalAlpha = 1; g.fillText(v ? fix(v / unit, 0) : '0', x0 - 6, Y(v));
+    }
+    strainLabel(c, e);
+    if (m.join.t > ta && m.join.t < tb) { g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(m.join.t), y0 + 18); g.lineTo(X(m.join.t), y1); g.stroke(); g.setLineDash([]); }
+    g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+    g.strokeStyle = INK.accent; g.lineWidth = 1.3; g.beginPath();
+    // enough points for every swing: at least two per pixel, and at least twenty per swing
+    for (let t = ta, first = true; ; first = false) {
+      m.fill(t, out); const x = X(t), y = Y(out[2] * Math.cos(out[1]));
+      if (first) g.moveTo(x, y); else g.lineTo(x, y);
+      if (t >= tb) break;
+      t = Math.min(tb, t + Math.min((tb - ta) / Math.max(1, x1 - x0) / 2, 0.3 / (2 * PI * out[0])));
+    }
+    g.stroke(); g.restore(); timeAxis(c, ta, tb, ['the loudest moment', 'loudest']);
+    return c;
+  }
+  function strainLabel(c, e) {                          // "strain, in units of 10 to the e", top left
+    const { g, x0, y0 } = c, lead = 'strain, in units of 10', leadWidth = g.measureText(lead).width;
+    g.fillStyle = INK.muted; g.textAlign = 'left'; g.fillText(lead, x0 + 6, y0 + 9); g.font = `9px ${INK.mono}`; g.fillText(String(e).replace('-', '−'), x0 + 7 + leadWidth, y0 + 5); g.font = `11px ${INK.mono}`;
+  }
+  function drawPitch(ta, tb) {
+    const c = frame('tf'), { g, x0, x1, y0, y1 } = c, { m, s } = M, out = [];
+    const fMin = 0.8 * Math.min(Waves.LOW_HZ, m.fStart), fMax = Math.min(Waves.pictureTop(s.rate), Math.max(500, 2.2 * m.ring.f));
+    const cols = Math.max(40, Math.min(300, Math.round((x1 - x0) / 2.5))), rows = 64;
+    const X = t => x0 + (t - ta) / (tb - ta) * (x1 - x0), Y = f => y1 - Math.log(f / fMin) / Math.log(fMax / fMin) * (y1 - y0);
+    const pic = Waves.timeFrequency(s.h, s.rate, { t0: s.t0, tFrom: ta, tTo: tb, cols, rows, fMin, fMax, fadeIn: FADE_SWINGS / m.fStart });
+    const small = document.createElement('canvas'); small.width = cols; small.height = rows;
+    const sg = small.getContext('2d'), img = sg.createImageData(cols, rows), px = img.data;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      // brightness: the square root of the strength, so that the faint early part shows
+      const v = Math.min(255, Math.round(255 * Math.sqrt(pic.grid[r * cols + k] / pic.max))), o = 4 * ((rows - 1 - r) * cols + k);
+      px[o] = ramp[3 * v]; px[o + 1] = ramp[3 * v + 1]; px[o + 2] = ramp[3 * v + 2]; px[o + 3] = 255;
+    }
+    sg.putImageData(img, 0, 0);
+    g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+    // each cell of the grid is centred on its own moment and pitch, so the picture overhangs the frame by half a cell
+    const cw = (x1 - x0) / (cols - 1), rh = (y1 - y0) / (rows - 1);
+    g.imageSmoothingEnabled = true; g.drawImage(small, x0 - cw / 2, y0 - rh / 2, x1 - x0 + cw, y1 - y0 + rh);
+    g.lineWidth = 1; g.strokeStyle = g.fillStyle = INK.muted; g.textAlign = 'left'; g.setLineDash([1, 4]);
+    for (const [f, name] of [[Waves.lastOrbitFreq(m.totalDet), 'last stable orbit'], [m.ring.f, 'ringing of the final hole']]) {
+      if (f <= fMin || f >= fMax) continue;
+      g.beginPath(); g.moveTo(x0, Y(f)); g.lineTo(x1, Y(f)); g.stroke(); g.fillText(name, x0 + 6, Y(f) - 8);
+    }
+    g.strokeStyle = INK.text; g.globalAlpha = 0.8; g.setLineDash([4, 4]); g.beginPath();
+    for (let x = x0; x <= x1; x += 2) { const y = Y(m.fill(ta + (x - x0) / (x1 - x0) * (tb - ta), out)[0]); if (x === x0) g.moveTo(x, y); else g.lineTo(x, y); }
+    g.stroke(); g.restore(); g.setLineDash([]); g.globalAlpha = 1;
+    g.strokeStyle = g.fillStyle = INK.muted; g.textAlign = 'right';
+    for (const f of [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) if (f > fMin && f < fMax) { g.beginPath(); g.moveTo(x0 - 4, Y(f)); g.lineTo(x0, Y(f)); g.stroke(); g.fillText(String(f), x0 - 6, Y(f)); }
+    g.textAlign = 'left'; g.fillText('pitch, Hz', x0 + 6, y0 + 9);
+    timeAxis(c, ta, tb, false);
+  }
+  function draw() {
+    markViews();
+    // no room for a picture (a hidden page, or one squeezed to almost nothing): draw none, and try again when the width changes
+    if ($('wave').clientWidth < PAD.l + PAD.r + 40) { shown = null; return; }
+    const [ta, tb] = span(), c = drawWave(ta, tb), m = M.m;
+    drawPitch(ta, tb); shown = { ta, tb, x0: c.x0, x1: c.x1 };
+    const key = (svg, s) => `<li><svg width="26" height="14" aria-hidden="true">${svg}</svg><span>${s}</span></li>`, stroke = (ink, x = '') => `<path d="M1 7H25" fill="none" stroke-width="2" ${x} style="stroke:var(--${ink})"/>`;
+    $('keys').innerHTML = key(stroke('accent'), 'Upper picture: the wave itself, as a detector facing the orbit would record it at the distance set above') +
+      key('<path d="M13 1V13" fill="none" stroke-width="1.5" stroke-dasharray="3 3" style="stroke:var(--muted)"/>', `Where the chirp formula hands over to this page's join, ${dur(-m.join.t)} before the loudest moment`) +
+      key('<defs><linearGradient id="heat"><stop offset="0" style="stop-color:var(--bg)"/><stop offset=".72" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--text)"/></linearGradient></defs><rect x="1" y="2" width="24" height="10" rx="2" fill="url(#heat)" style="stroke:var(--border)"/>',
+        `Lower picture: how strongly the wave swings at each pitch around each moment, worked out from the stored numbers. Brighter is stronger, on a scale stretched so that the faint early part shows. The first ${FADE_SWINGS} swings are faded in for this picture only: a signal that starts suddenly would show as a bright stripe.`) +
+      key(stroke('text', 'stroke-dasharray="4 4"'), 'The pitch the model really has at each moment') +
+      key(stroke('muted', 'stroke-dasharray="1 4"'), `The pitch of the last stable orbit (${hz(Waves.lastOrbitFreq(m.totalDet))}) and of the final hole's ringing (${hz(m.ring.f)})`);
+  }
+  function facts() {
+    const m = M.m, swings = -m.fill(m.tStart, [])[1] / (2 * PI), typical = m.peak.strain * Waves.TYPICAL_SHARE;
+    $('facts').innerHTML = [['Pitch at the start', hz(m.fStart)], ['Time from there to the loudest moment', dur(-m.tStart)], ['Whole swings in that time', fmt(swings, 3)],
+      ['Pitch at the loudest moment', hz(m.peak.f)], ['Pitch of the ringing', hz(m.ring.f)], [`The ringing fades to ${pct(Math.exp(-1), 0)} every`, dur(m.ring.tau)],
+      ['Tallest swing, facing the orbit', fmt(m.peak.strain, 2)], ['Tallest swing, typical direction', fmt(typical, 2)],
+      [`That changes the difference in length of LIGO's two ${Waves.LIGO_ARM / 1e3} km arms by`, fmt(typical * Waves.LIGO_ARM, 2) + ' m'], ['Stretch on the way here, 1 + z', fmt(m.stretch, 4)]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  }
+  function joinText() {
+    const m = M.m;
+    $('builtNote').innerHTML = '<b>What is formula and what is join in the pictures.</b> Left of the upright dashed line the wave is the chirp formula, which is right for two masses that are far apart and slow and is carried further here than it should be. Right of it the wave is this page\'s own join, which settles into the ringing of the final hole. More under "How the signal is built".';
+    $('joinNote').innerHTML = `<b>For the signal above:</b> the chirp is carried up to ${hz(m.join.f)}, which is ${fmt(m.join.f / Waves.lastOrbitFreq(m.totalDet), 2)} times the pitch of the last stable orbit. There, by Newton's reckoning, the two holes pass each other at ${fmt(m.join.speed, 2)} of the speed of light. The loudest swing comes out ${fmt(m.peak.tooTall, 3)} times as tall as the supercomputer runs give, and the wave's power, added up, is ${pct(m.energy.summed / m.energy.fit - 1, 0)} above the published fit for the energy.`;
+  }
+
+  // ---------- the working: every step is worked out again from the rounded numbers printed in it ----------
+  const line = (label, text, value, unit = '', sig = FIG) => `<div>${label} = ${text} = ${fmt(value, sig)}${unit ? ' ' + unit : ''}</div>`;
+  const say = text => `<div>${text}</div>`;
+  const same = (got, want, tol = 5e-4) => Math.abs(got - want) <= tol * Math.abs(want);
+  const signed = x => `${x < 0 ? '−' : '+'} ${fmt(Math.abs(x))}`;
+  const MC = '<span class="n">M<sub>c</sub></span>';
+  function card(title, means, formula, lines, result, note, pass, extra = '') {
+    const mark = pass === null ? '' : `<span class="mark ${pass ? 'ok' : 'fail'}">${pass ? '✓ checks' : '⚠ WARNING'}</span>`;
+    return `<article class="card calc"><h3><span>${title}</span>${mark}</h3><p>${means}</p><dl>${formula ? `<dt>Formula</dt><dd>${formula}</dd>` : ''}${lines.length ? `<dt>Working</dt><dd>${lines.join('')}</dd>` : ''}
+      <dt>Result</dt><dd><span class="big">${result}</span></dd>${note ? `<dt>Note</dt><dd class="text">${note}</dd>` : ''}</dl>${extra}</article>`;
+  }
+  // the points of the straight-line step, and the line through them
+  function linePlot(w) {
+    const W = Math.max(260, Math.min(900, $('work').clientWidth - 34)), H = 180, L = 14, R = 14, T = 22, B = 26, pts = w.points, t0 = pts[0][0], t1 = Math.max(pts[pts.length - 1][0], w.tc), top = 1.08 * pts.reduce((v, p) => Math.max(v, p[1]), 0);
+    const X = t => (L + (t - t0) / (t1 - t0) * (W - L - R)).toFixed(1), Y = v => (H - B - v / top * (H - T - B)).toFixed(1), step = Math.ceil(pts.length / 240), ms = t1 - t0 < 0.5;
+    const text = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="11" style="fill:var(--muted);font-family:var(--mono)" ${o}>${s}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each half-swing gives one point. The points lie on a straight line that falls to zero close to the loudest moment.">
+      <path d="M${L} ${H - B}H${W - R}" fill="none" stroke-width="1" style="stroke:var(--muted)"/>
+      <path d="M${X(t0)} ${Y(w.slope * t0 + w.intercept)}L${X(w.tc)} ${Y(0)}" fill="none" stroke-width="1.5" style="stroke:var(--text)"/>
+      <g style="fill:var(--accent)">${pts.filter((_, i) => i % step === 0).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.2"/>`).join('')}</g>
+      ${text(L, 13, `f<tspan dy="-4" font-size="8">−8/3</tspan><tspan dy="4"> of each half-swing${step > 1 ? `, every ${step}th shown` : ''}, against time</tspan>`)}
+      ${text(X(t0), H - 8, `${ms ? fix(t0 * 1e3, 0) + ' ms' : fix(t0, 2) + ' s'}`)}${text(X(w.tc), H - 8, `${W < 340 ? '' : 'the line reaches '}zero at ${fix(w.tc * 1e3, 1)} ms`, 'text-anchor="end"')}</svg>`;
+  }
+  function working() {
+    const { m, s, crossings: c, weigh } = M, e = base, out = [], pubs = !touched, t6 = t => fix(t, 6);
+    const sunS = round(Waves.SUN_S), sunM = round(Waves.SUN_M), sunJ = round(Waves.SUN_J), zR = round(m.z, 5), gm = `${fmt(SI.G)} × ${fmt(Waves.SUN_KG)}`, cc = fmt(SI.C, 9);
+    let no = 0, mcIn, mcExact;
+    const num = title => `${++no}. ${title}`;
+    $('weighIntro').innerHTML = `Now treat the signal as a recording. A detector stores it as a row of numbers, ${count(s.rate)} a second${s.rate > 5000 ? ' (four times the rate of LIGO\'s public files, because this light pair sings too high for the usual rate)' : ', which is the rate of LIGO\'s public files'}: ${count(s.n)} numbers here. The steps below use only the moments where those numbers change sign, ${c.length} of them before the loudest moment. Each such moment is placed by a straight line between the two numbers on either side of it. Every step is then worked out again from the rounded numbers printed in it, and marked ✓ if that returns the printed result.`;
+
+    if (weigh) {
+      // Two timings of k half-swings each, starting a third of the way into the quiet early part. k is the smallest number,
+      // from 4 up, for which the pitch rises by at least a twentieth from one timing to the next: a smaller rise would be
+      // lost in the rounding of the two pitches.
+      const n = c.length - 1, kMax = Math.floor(n / 2), us = t => Math.round(t * 1e6) / 1e6;
+      let k = Math.min(4, kMax), i = 0;
+      for (;; k += 2) { i = Math.floor((n - 2 * k) / 3); if (k + 2 > kMax || (c[i + k] - c[i]) / (c[i + 2 * k] - c[i + k]) >= 1.05) break; }
+      const direct = (a, b, d) => { const f1 = k / (2 * (b - a)), f2 = k / (2 * (d - b)); return Waves.chirpMassFrom((f1 + f2) / 2, (f2 - f1) / ((d - a) / 2)); };
+      const a = us(c[i]), b = us(c[i + k]), d = us(c[i + 2 * k]), TA = us(b - a), TB = us(d - b), f1 = round(k / (2 * TA)), f2 = round(k / (2 * TB)), f = round((f1 + f2) / 2);
+      const gap = Math.round((TA + TB) / 2 * 1e7) / 1e7, rise = round((f2 - f1) / gap), rough = round(Waves.chirpMassFrom(f, rise) * Waves.SUN_S / sunS);     // divided by the rounded G M/c³ that the line prints
+      out.push(card(num('The chirp mass from two timings'),
+        `While the two bodies are still far apart, the pitch rises at a rate that depends on one combination of the two masses, the chirp mass ${MC} = (m<sub>1</sub> m<sub>2</sub>)<sup>3/5</sup> / (m<sub>1</sub> + m<sub>2</sub>)<sup>1/5</sup>. So the pitch f, and how fast it rises, are enough to find it. Two sign changes lie half a swing apart, so ${k} half-swings that take a time T mean a pitch of ${k} / (2 T).`,
+        `${MC} = (c³ / G) [(5/96) π<sup>−8/3</sup> f<sup>−11/3</sup> × rise]<sup>3/5</sup>`,
+        [say(`${k} half-swings, from the sign change at t = ${t6(a)} s to the one at ${t6(b)} s, take ${TA.toFixed(6)} s`),
+          line('f<sub>1</sub>', `${k} / (2 × ${TA.toFixed(6)} s)`, f1, 'Hz'),
+          say(`the next ${k}, up to the sign change at t = ${t6(d)} s, take ${TB.toFixed(6)} s`),
+          line('f<sub>2</sub>', `${k} / (2 × ${TB.toFixed(6)} s)`, f2, 'Hz'),
+          line('f', '(f<sub>1</sub> + f<sub>2</sub>) / 2', f, 'Hz'),
+          line('rise', `(f<sub>2</sub> − f<sub>1</sub>) / (time between the middles of the two timings) = (${fmt(f2)} − ${fmt(f1)}) / ${gap.toFixed(7)} s`, rise, 'Hz per second'),
+          line('G M<sub>Sun</sub> / c³', `${gm} / (${cc})³`, sunS, 's'),
+          line(MC, `[(5/96) × π<sup>−8/3</sup> × ${fmt(f)}<sup>−11/3</sup> × ${fmt(rise)}]<sup>3/5</sup> / ${fmt(sunS)}`, rough, 'Suns')],
+        `${fmt(rough, 3)} Suns, as received`,
+        `A rough reading: ${pct(Math.abs(rough / m.chirpDet - 1))} ${rough > m.chirpDet ? 'above' : 'below'} the ${fmt(m.chirpDet, 5)} that this signal was made with, because timing whole swings blurs a pitch that is changing.${k > 4 ? ` The pitch of this pair rises slowly, so each timing takes ${k} half-swings: enough for the pitch to rise by a twentieth from one timing to the next.` : ''} The formula is equation 1 of ${cite('discovery')}. "As received" means before the stretch of the expanding universe is undone, which is step 3.`,
+        same(rough, direct(a, b, d))));
+
+      const fall = round(-weigh.slope), viaLine = round(Waves.chirpMassFromSlope(-fall) * Waves.SUN_S / sunS);
+      out.push(card(num('The same from every swing: a straight line'),
+        `The same law, turned round, says that f<sup>−8/3</sup> falls along a straight line in time. The line reaches zero at the moment t<sub>c</sub> when, by this formula alone, the two would meet. Every half-swing gives one point. The slope of the best line through all of them gives the chirp mass without choosing two timings.`,
+        `f<sup>−8/3</sup> = (256/5) π<sup>8/3</sup> (G ${MC} / c³)<sup>5/3</sup> (t<sub>c</sub> − t)`,
+        [say(`${weigh.n} half-swings before the loudest moment give ${weigh.n} points: the time of each, and its f<sup>−8/3</sup>`),
+          say(`the best straight line through them falls by ${fmt(fall)} in every second (in seconds to the power 8/3) and reaches zero at t<sub>c</sub> = ${fix(weigh.tc * 1e3, 2)} ms`),
+          line(MC, `[(5/256) × π<sup>−8/3</sup> × ${fmt(fall)}]<sup>3/5</sup> / ${fmt(sunS)}`, viaLine, 'Suns')],
+        `${fmt(viaLine, 4)} Suns, as received`,
+        `The signal was made with ${fmt(m.chirpDet, 5)}, so the line finds it to within ${pct(Math.abs(viaLine / m.chirpDet - 1), 2)}. That checks the method and the arithmetic, not nature: the signal came from the same formula. Time on this page is counted from the loudest moment, and the line reaches zero ${fmt(Math.abs(weigh.tc) * 1e3, 2)} ms ${weigh.tc > 0 ? 'after' : 'before'} it: that is the moment at which the chirp formula alone would have the pitch grow without limit${weigh.tc > 0 ? ', and the wave turns into the ringing before it gets there' : ''}.${e.byHand && pubs ? ` On the real recording, ${cite('basic')} drew this line through the sign changes (its figure 3) and got about ${e.byHand.lineFit} Suns, then went on with ${e.rough.chirpDet} as a careful low value. The full analysis gives ${pm(e.chirpDet)} (${cite(e.chirpPaper)}).` : ''}`,
+        same(viaLine, weigh.chirpDet), `<div class="fig">${linePlot(weigh)}</div>`));
+      mcIn = round(viaLine, 5); mcExact = weigh.chirpDet;
+    } else {
+      out.push(card(num('Too few swings to weigh'),
+        `Only ${c.length} sign changes arrive before the loudest moment. A line through so few points says nothing, so this page prints no chirp mass from the swings. For a pair like this, the masses can only come from comparing the whole recording with complete model signals.`,
+        '', [], 'No chirp mass from the swings', `The steps below go on with the chirp mass that follows from the two masses set above: ${fmt(m.chirpDet, 5)} Suns as received.`, null));
+      mcIn = round(m.chirpDet, 5); mcExact = m.chirpDet;
+    }
+
+    const back = Waves.lumDist(zR), mcS = round(mcIn / (1 + zR), 5), mcSExact = mcExact / m.stretch;
+    out.push(card(num('Undo the stretch of the expanding universe'),
+      `The universe grew while the wave was on its way, so the wave arrives stretched: every swing lasts 1 + z times longer than when it left. A stretched signal looks exactly like one from heavier masses, heavier by that same factor. The redshift z follows from the distance, here for the universe the LIGO papers assume: flat, with a Hubble constant H<sub>0</sub> of ${Waves.COSMO.H0} km/s per megaparsec and a share of matter Ω of ${Waves.COSMO.matter}.`,
+      `<div>D = (1 + z) (c / H<sub>0</sub>) ∫<sub>0</sub><sup>z</sup> dx / √(Ω (1 + x)³ + 1 − Ω)</div><div>M<sub>source</sub> = M<sub>received</sub> / (1 + z)</div>`,
+      [say(`trying values of z until the formula returns the distance set above gives z = ${fmt(zR)}`),
+        say(`check: for z = ${fmt(zR)} the formula gives D = ${fmt(back, 5)} Mpc`),
+        line(`${MC} at the source`, `${fmt(mcIn)} / (1 + ${fmt(zR)})`, mcS, 'Suns')],
+      `${fmt(mcS, 3)} Suns at the source`,
+      pubs ? `Published: ${e.chirp ? `${pm(e.chirp)} Suns at the source (${cite(e.chirpPaper)}), and ` : ''}z = ${pm(e.z)}.` : '',
+      same(back, now.D, 2e-3) && same(mcS, mcSExact)));
+
+    const fP = round(m.peak.f, 5), fS = round(fP * (1 + zR), 5), least2 = round(Waves.MIN_TOTAL), least = round(least2 * mcS, 5), apart = round(Waves.separation(least, fS)), sizes = round(2 * least * sunM), ratio = round(apart / sizes);
+    const ns = Waves.NEUTRON_STAR_MAX, partner = Waves.partnerMass(mcS, ns), big = Waves.horizonRadius(partner), orbit = Waves.separation(partner + ns, fS), km = x => fmt(x / 1e3, 3) + ' km';
+    out.push(card(num(big > orbit ? 'Why the two must be black holes' : 'Why at least one must be a black hole'),
+      `The chirp mass alone says the pair is heavy. The pitch at the loudest moment, read off the signal above, says roughly how close the two came while they were still two bodies, by Kepler's law for an orbit. Compare that distance with the size the two would have if they were black holes.`,
+      `<div>total mass M ≥ 2<sup>6/5</sup> ${MC}</div><div>distance between the centres = (G M / (π f)²)<sup>1/3</sup></div><div>horizon radius of a mass m = 2 G m / c²</div>`,
+      [line('smallest total mass M', `2<sup>6/5</sup> × ${MC} = ${fmt(least2)} × ${fmt(mcS)}`, least, 'Suns, reached when the two are equal'),
+        line('pitch at the loudest moment, at the source', `${fmt(fP)} Hz × (1 + ${fmt(zR)})`, fS, `Hz: the pair circles ${fmt(fS / 2, 3)} times a second`),
+        line('distance between the centres', `(${gm} × ${fmt(least)} / (π × ${fmt(fS)})²)<sup>1/3</sup>`, apart, 'm'),
+        line('G M<sub>Sun</sub> / c²', `${gm} / (${cc})²`, sunM, 'm'),
+        line('the two horizon radii added', `2 × ${fmt(least)} × ${fmt(sunM)} m`, sizes, 'm'),
+        line('distance / horizon radii', `${fmt(apart)} / ${fmt(sizes)}`, ratio)],
+      `${km(apart)} apart, with horizons adding up to ${km(sizes)}: a ratio of ${fmt(ratio, 3)}`,
+      `The pitch was still rising at the loudest moment, so until then the two had not run into each other: each has to fit inside that distance. Kepler's law is only a rough guide this close in. Ordinary stars are far too big by any reckoning. Neutron stars are small enough but too light: two of the heaviest kind, ${ns} Suns each, have a chirp mass of only ${fmt(Waves.chirpMass(ns, ns), 3)}. ` +
+        (big > orbit ? `One ${ns}-Sun neutron star would need a partner of ${fmt(partner, 2)} Suns, and the horizon of that partner alone would be ${km(big)} in radius, larger than the whole orbit at this pitch (${km(orbit)}). That leaves two black holes.`
+          : `So at least one of the two is a black hole. With a chirp mass this low the argument cannot rule out that the other is a neutron star: a ${ns}-Sun neutron star with a black hole of ${fmt(partner, 2)} Suns would still fit (horizon radius ${km(big)}, orbit ${km(orbit)}).`) +
+        ` For unequal masses the total is larger and the ratio smaller still. The stretch of the universe does not change the ratio.` +
+        (e.rough && pubs ? ` ${cite('discovery', true)} makes this case with round numbers as received: a chirp mass of ${e.rough.chirpDet} Suns, a total of at least ${e.rough.totalDet}, horizons adding up to ${e.rough.horizons / 1e3} km, and an orbit ${e.rough.separation / 1e3} km across at ${e.rough.f} Hz.` : ''),
+      same(ratio, Waves.compactness(Waves.MIN_TOTAL * mcSExact, m.peak.f * m.stretch))));
+
+    const F3 = Waves.REMNANT_FIT, RF = Waves.RING_FIT, turn = round(Kerr.orbitAngMom(Kerr.rIsco(0), 0)), lost = round(Kerr.efficiency(0)), tot = round(now.m1 + now.m2, 8), nu = round(now.m1 * now.m2 / (tot * tot));
+    const spin = round(nu * (turn + F3.t2 * nu + F3.t3 * nu * nu)), share = round(lost * nu + 4 * nu * nu * (4 * F3.p0 - lost)), mf = round(tot * (1 - share));
+    const bigF = round(RF.f[0] + RF.f[1] * (1 - spin) ** RF.f[2]), bigQ = round(RF.q[0] + RF.q[1] * (1 - spin) ** RF.q[2]), fr = round(bigF / (2 * PI * mf * (1 + zR) * sunS)), tau = round(bigQ / (PI * fr));
+    out.push(card(num('The hole that is left'),
+      `From here on the page uses the two masses set above. The swings gave only their combination, the chirp mass; the team found the two separate masses by comparing the whole recording with complete model signals, which this page does not do. Published fits to supercomputer runs give the mass and the spin of the hole that two non-spinning holes leave behind, and a third fit gives the pitch and the fading time of its ringing.`,
+      `<div>ν = m<sub>1</sub> m<sub>2</sub> / (m<sub>1</sub> + m<sub>2</sub>)²</div><div>spin a = ν (2√3 + t<sub>2</sub> ν + t<sub>3</sub> ν²)</div><div>share radiated = (1 − √(8/9)) ν + 4 ν² (4 p<sub>0</sub> + √(8/9) − 1)</div><div>F = f<sub>1</sub> + f<sub>2</sub> (1 − a)<sup>f<sub>3</sub></sup>, &nbsp; pitch as received = F c³ / (2π G M<sub>f</sub> (1 + z))</div><div>Q = q<sub>1</sub> + q<sub>2</sub> (1 − a)<sup>q<sub>3</sub></sup>, &nbsp; fading time = Q / (π × pitch)</div>`,
+      [line('ν', `${fmt(now.m1)} × ${fmt(now.m2)} / ${fmt(tot)}²`, nu),
+        line('spin a', `${fmt(nu)} × (${fmt(turn)} ${signed(F3.t2)} × ${fmt(nu)} ${signed(F3.t3)} × ${fmt(nu)}²)`, spin),
+        line('share radiated', `${fmt(lost)} × ${fmt(nu)} + 4 × ${fmt(nu)}² × (4 × ${fmt(F3.p0)} − ${fmt(lost)})`, share),
+        line('final mass M<sub>f</sub>', `${fmt(tot)} × (1 − ${fmt(share)})`, mf, 'Suns'),
+        line('F', `${fmt(RF.f[0])} ${signed(RF.f[1])} × (1 − ${fmt(spin)})<sup>${fmt(RF.f[2])}</sup>`, bigF),
+        line('pitch of the ringing', `${fmt(bigF)} / (2π × ${fmt(mf)} × (1 + ${fmt(zR)}) × ${fmt(sunS)} s)`, fr, 'Hz, as received'),
+        line('Q', `${fmt(RF.q[0])} ${signed(RF.q[1])} × (1 − ${fmt(spin)})<sup>${fmt(RF.q[2])}</sup>`, bigQ),
+        line('fading time', `${fmt(bigQ)} / (π × ${fmt(fr)} Hz)`, tau, 's')],
+      `${fmt(mf, 3)} Suns, spin ${fmt(spin, 2)}, ringing at ${fmt(fr, 3)} Hz and fading every ${fmt(tau * 1e3, 3)} ms`,
+      `2√3 and 1 − √(8/9) are exact for a small body on the last stable orbit of a hole without spin. The other numbers are the fits, named under Sources. The pitch is as received, so the mass in it is stretched by 1 + z. <a href="../black-hole/index.html?m=${round(mf, 3)}&a=${round(spin, 3)}">See a black hole of this mass and spin</a>.`,
+      same(spin, m.remnant.spin) && same(mf, m.remnant.mass) && same(fr, m.ring.f) && same(tau, m.ring.tau)));
+
+    const energy = round(tot * share), joules = round(energy * sunJ), watts = round(m.power.watts, 4), byOrbit = Waves.energyTo(mcS, fS), over = m.energy.summed / m.energy.fit - 1;
+    out.push(card(num('The energy that left as waves'),
+      `The final hole weighs less than the two that made it. The difference left as gravitational waves, by E = m c².`,
+      `E = (m<sub>1</sub> + m<sub>2</sub> − M<sub>f</sub>) c² = (m<sub>1</sub> + m<sub>2</sub>) × share radiated × c²`,
+      [line('mass lost', `(m<sub>1</sub> + m<sub>2</sub>) × share radiated, from step ${no - 1} = ${fmt(tot)} × ${fmt(share)}`, energy, 'Suns'),
+        line('1 Sun × c²', `${fmt(Waves.SUN_KG)} kg × (${cc} m/s)²`, sunJ, 'J'),
+        line('E', `${fmt(energy)} × ${fmt(sunJ)} J`, joules, 'J'),
+        say(`cross-check, the orbit alone by the chirp formula up to the loudest moment: ½ ${MC} c² (π G ${MC} f / c³)<sup>2/3</sup> = ${fmt(byOrbit, 3)} Suns. ${byOrbit < m.energy.fit ? 'Less than the fit, as it should be: the plunge and the ringing add the rest.' : 'More than the fit: for a pair this unequal the simple formula, carried this far, overstates the energy.'}`),
+        say(`cross-check, the power of this page's wave added up over the whole signal: ${fmt(m.energy.summed, 3)} Suns, ${pct(Math.abs(over), 0)} ${over > 0 ? 'above' : 'below'} the fit. That gap is the price of the join.`),
+        line('strongest moment of this page\'s wave', `${fmt(watts)} W / ${fmt(sunJ)} J`, watts / sunJ, 'Suns × c² per second', 3)],
+      `${fmt(energy, 3)} Suns of mass turned into waves: ${fmt(joules, 2)} J`,
+      `At its present brightness the Sun would take ${fmt(joules / (SI.LSUN * SI.YEAR), 2)} years to send out that much energy as light. At its strongest moment this page's wave carries the power of ${fmt(watts / SI.LSUN, 1)} Suns.${e.byHand && pubs ? ` ${cite('basic', true)} gets about ${e.byHand.energy} Suns from the orbit alone with round numbers, and calls it an estimate for a lower bound.` : ''}`,
+      same(energy, m.energy.fit) && same(joules, m.energy.fit * Waves.SUN_J)));
+    $('work').innerHTML = out.join('');
+  }
+
+  // ---------- comparison with the published values ----------
+  const near = (x, y, why = '') => { const off = x / y - 1, a = Math.abs(off); return `${a <= 0.15 ? '<span class="ok">Close</span>' : a <= 0.3 ? 'Roughly' : '<span class="fail">Differs</span>'}: ${pct(a, 0)} ${off < 0 ? 'below' : 'above'} the paper's round figure.${why ? ' ' + why : ''}`; };
+  const PEAK_WHY = { gw150914: 'The basic physics paper calls its figure a careful low value.', gw151226: '', gw190521: 'The paper\'s figure rests on the few swings recorded, and this page\'s holes do not spin, so this is no test.' };
+  const AFTER = {
+    gw150914: 'Most rows agree, and they should: the sliders stand at the published masses and distance, and the fits used here rest on the same kind of supercomputer runs as LIGO\'s model signals. These rows check this page\'s formulas and arithmetic, not nature. The strongest power is the exception, and it shows the price of the simple join.',
+    gw151226: 'The spin of the final hole misses the published range, for a known reason: this page\'s holes do not spin before they meet, and the paper finds that at least one of these two did, turning the same way as the orbit. Spin in that direction leaves a faster-spinning hole.',
+    gw190521: 'The paper\'s table gives no energy and no power, so there is less to compare. Its masses are uncertain by about a fifth, and only a few swings were recorded.',
+  };
+  function compare() {
+    const m = M.m, e = base, h = e.heard, rows = [];
+    const add = (name, mine, theirs, verdict) => rows.push(`<tr><td>${name}</td><td class="num" data-th="This page">${mine}</td><td class="num" data-th="Published">${theirs}</td><td>${verdict}</td></tr>`);
+    // a row against a published range. The verdict is on the number as it is printed, so the two cannot disagree.
+    const ranged = (name, x, sig, q, scale = 1, why = '') => {
+      const shown = round(x / scale, sig), lo = (q.v - q.minus) / scale, hi = (q.v + q.plus) / scale, slack = 1e-9 * Math.abs(hi);
+      add(name, fmt(shown, sig), pm(q, scale), shown >= lo - slack && shown <= hi + slack ? '<span class="ok">Inside</span> the published range' : `<span class="fail">Outside</span> the published range${why ? ': ' + why : ''}`);
+    };
+    if (e.chirp) ranged('Chirp mass at the source, Suns', m.chirp, 3, e.chirp);
+    if (e.chirpDet && M.weigh) ranged('Chirp mass as received, read off the swings, Suns', M.weigh.chirpDet, 3, e.chirpDet);
+    ranged('Redshift z, from the distance', m.z, 2, e.z);
+    ranged('Mass of the final hole, Suns', m.remnant.mass, 3, e.finalMass);
+    ranged('Spin of the final hole', m.remnant.spin, 2, e.finalSpin, 1, e.spinAbove ? `the paper finds that at least one of the two holes was spinning (a spin above ${e.spinAbove}), and this page's holes do not spin` : 'this page\'s holes do not spin before they meet');
+    if (e.energy) ranged('Energy radiated, Suns × c²', m.energy.fit, 3, e.energy);
+    if (e.power) ranged('Strongest power, 10<sup>56</sup> erg per second', m.power.watts / Waves.ERG, 2, e.power, 1e56, 'the loudest swing of this page\'s wave is too tall, and the power goes as its square');
+    if (e.ringF) {
+      ranged('Pitch of the ringing as received, Hz', m.ring.f, 3, e.ringF);
+      ranged('Fading time of the ringing, ms', m.ring.tau, 3, e.ringTau, 1e-3);
+    }
+    add('Pitch at the loudest moment, Hz', fmt(m.peak.f, 3), 'about ' + (h.peakF || h.to), near(m.peak.f, h.peakF || h.to, PEAK_WHY[e.id]));
+    if (h.to < m.join.f) {
+      add(`Whole swings from ${h.from} to ${h.to} Hz`, fmt(Waves.cyclesBetween(m.chirpDet, h.from, h.to), 2), 'about ' + h.cycles, near(Waves.cyclesBetween(m.chirpDet, h.from, h.to), h.cycles));
+      add('Time that takes, s', fmt(Waves.timeToMerge(m.chirpDet, h.from) - Waves.timeToMerge(m.chirpDet, h.to), 2), 'about ' + h.seconds, near(Waves.timeToMerge(m.chirpDet, h.from) - Waves.timeToMerge(m.chirpDet, h.to), h.seconds));
+    }
+    if (h.strain) add('Tallest swing (strain)', `${fmt(m.peak.strain, 2)}<br>facing the orbit`, asPrinted(h.strain, 2), `Not a test. The recorded size depends on the direction and the tilt of the orbit, which this page does not model. Facing the orbit is the largest it can be; a typical direction gives ${Waves.TYPICAL_SHARE * 5}/5 of that, ${fmt(m.peak.strain * Waves.TYPICAL_SHARE, 2)}.`);
+    $('points').tBodies[0].innerHTML = rows.join('');
+    $('compareNote').innerHTML = `<b>${touched ? 'Your numbers' : 'The sliders as they stand'}, against ${e.name} as published</b> (${cite(e.paper)}${e.chirpPaper && e.chirpPaper !== e.paper ? ', ' + cite(e.chirpPaper) : ''}${e.ringPaper ? ', ' + cite(e.ringPaper) : ''}). ${touched ? 'Move the sliders back, or press the button of an event, to compare like with like.' : AFTER[e.id]}`;
+  }
+
+  // ---------- the real recording: its two pictures ----------
+  function recTrace(c, value, ink, width, alpha) {      // one line through the stored samples in view
+    const { g, x0, x1 } = c, [ta, tb] = RSPAN, rate = REC.rate, k0 = REC.top.k;
+    g.strokeStyle = INK[ink]; g.lineWidth = width; g.globalAlpha = alpha; g.beginPath();
+    for (let k = k0 + Math.floor(ta * rate), first = true; k <= k0 + Math.ceil(tb * rate); k++, first = false) {
+      const x = x0 + ((k - k0) / rate - ta) / (tb - ta) * (x1 - x0), y = c.Y(value(k));
+      if (first) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke(); g.globalAlpha = 1;
+  }
+  // The lower picture's grid, made once for each width. Every row is divided by its usual strength: the middle value of
+  // that row over the whole stored stretch, of which the wave is a small part. So 1 means "as strong as the noise
+  // usually is at this pitch", and the picture shows how far the recording stands above that.
+  function recPicture(cols) {
+    if (recPic && recPic.cols === cols) return recPic;
+    const { rows, fMin, fMax } = RTF, rate = REC.rate, wide = 120, reach = 0.2, end = REC.t0 + (REC.n - 1) / rate;
+    if (!recUsual) {
+      const all = Waves.timeFrequency(REC.both, rate, { t0: REC.t0, tFrom: REC.t0 + reach, tTo: end - reach, cols: wide, rows, fMin, fMax });
+      recUsual = Array.from({ length: rows }, (_, r) => Float32Array.from(all.grid.subarray(r * wide, (r + 1) * wide)).sort()[wide >> 1]);
+    }
+    const pic = Waves.timeFrequency(REC.both, rate, { t0: REC.t0, tFrom: RSPAN[0], tTo: RSPAN[1], cols, rows, fMin, fMax });
+    let max = 0, at = 0;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const v = pic.grid[r * cols + k] /= recUsual[r]; if (v > max) { max = v; at = r * cols + k; } }
+    const small = document.createElement('canvas'); small.width = cols; small.height = rows;
+    const sg = small.getContext('2d'), img = sg.createImageData(cols, rows), px = img.data;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      // brightness: from the usual noise level (dark) up to the strongest spot, on a square-root scale
+      const v = Math.min(255, Math.round(255 * Math.sqrt(Math.max(0, (pic.grid[r * cols + k] - 1) / (max - 1))))), o = 4 * ((rows - 1 - r) * cols + k);
+      px[o] = ramp[3 * v]; px[o + 1] = ramp[3 * v + 1]; px[o + 2] = ramp[3 * v + 2]; px[o + 3] = 255;
+    }
+    sg.putImageData(img, 0, 0);
+    recPic = { cols, rows, small, max, t: pic.times[at % cols], f: pic.freqs[Math.floor(at / cols)] };
+    return recPic;
+  }
+  function drawRecPitch(ta, tb, pitch) {                 // pitch: none, or the pitch in hertz of what is laid over the recording, at a time in seconds from its tallest swing
+    const c = frame('recTf'), { g, x0, x1, y0, y1 } = c, { rows, fMin, fMax } = RTF;
+    const cols = Math.max(40, Math.min(300, Math.round((x1 - x0) / 2.5))), pic = recPicture(cols), Y = f => y1 - Math.log(f / fMin) / Math.log(fMax / fMin) * (y1 - y0);
+    g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+    const cw = (x1 - x0) / (cols - 1), rh = (y1 - y0) / (rows - 1);
+    g.imageSmoothingEnabled = true; g.drawImage(pic.small, x0 - cw / 2, y0 - rh / 2, x1 - x0 + cw, y1 - y0 + rh);
+    if (pitch) {                                        // its pitch at each moment, where the fit placed it
+      g.strokeStyle = INK.text; g.globalAlpha = 0.8; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath();
+      for (let x = x0, pen = false; x <= x1; x += 2) {
+        const f = pitch(ta + (x - x0) / (x1 - x0) * (tb - ta));
+        if (f > fMin && f < fMax) { if (pen) g.lineTo(x, Y(f)); else g.moveTo(x, Y(f)); pen = true; } else pen = false;
+      }
+      g.stroke();
+    }
+    g.restore(); g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = g.fillStyle = INK.muted; g.textAlign = 'right';
+    for (const f of [50, 100, 200, 300]) if (f > fMin && f < fMax) { g.beginPath(); g.moveTo(x0 - 4, Y(f)); g.lineTo(x0, Y(f)); g.stroke(); g.fillText(String(f), x0 - 6, Y(f)); }
+    g.textAlign = 'left'; g.fillText('pitch, Hz', x0 + 6, y0 + 9);
+    timeAxis(c, ta, tb, false);
+  }
+  function drawRec() {
+    markRViews();
+    if ($('rec').clientWidth < PAD.l + PAD.r + 40) { shownRec = null; return; }
+    const [ta, tb] = RSPAN, c = frame('rec'), { g, x0, x1, y0, y1 } = c, rate = REC.rate, k0 = REC.top.k, whole = rview === 'full', F = whole ? FBEST : M && M.fit, m = M && M.m, out = [];
+    // the pitch of what is laid over the recording: the model's by its formulas, the full solution's from how fast
+    // its wave turns (not drawn where the wave has faded to a twentieth of its greatest strength)
+    const pitch = !F ? null : whole ? t => { const p = Recording.pitchAt(FTRACK, FTRACK.k0 + (t - F.shift) * rate); return p.strength > FAINT * FSTRONG ? p.f : 0; }
+      : t => { const u = t - F.shift; return u >= m.tStart && u <= m.tEnd ? m.fill(u, out)[0] : 0; };
+    const tall = Math.max(REC.top.strain, REC.topH.strain, REC.topL.strain), e = Math.floor(Math.log10(tall)), unit = 10 ** e, mid = (y0 + y1) / 2;
+    c.Y = v => mid - v / (1.3 * tall) * (y1 - y0) / 2;
+    g.strokeStyle = g.fillStyle = INK.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of [-unit, 0, unit]) {
+      g.globalAlpha = v ? 0.25 : 0.5; g.beginPath(); g.moveTo(x0, c.Y(v)); g.lineTo(x1, c.Y(v)); g.stroke();
+      g.globalAlpha = 1; g.fillText(v ? fix(v / unit, 0) : '0', x0 - 6, c.Y(v));
+    }
+    strainLabel(c, e);
+    g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+    if (rview === 'two') { recTrace(c, k => REC.sign * REC.h[k + REC.lag], 'text', 1, 0.7); recTrace(c, k => REC.l[k], 'accent', 1.3, 1); }
+    else { recTrace(c, k => REC.both[k], 'accent', 1.3, 1); if (F) recTrace(c, k => F.wave((k - k0) / rate), 'text', 1.2, 0.9); }
+    g.restore(); timeAxis(c, ta, tb, ['the tallest swing', 'tallest']);
+    drawRecPitch(ta, tb, pitch); shownRec = { ta, tb, x0: c.x0, x1: c.x1 };
+    const key = (svg, s) => `<li><svg width="26" height="14" aria-hidden="true">${svg}</svg><span>${s}</span></li>`, stroke = (ink, x = '') => `<path d="M1 7H25" fill="none" stroke-width="2" ${x} style="stroke:var(--${ink})"/>`;
+    const averaged = key(stroke('accent'), 'Upper picture: the average of the two recordings (added, then halved), Hanford moved and turned over first. The wave is in both and keeps its height; the noise of two detectors is not the same and partly cancels');
+    $('recKeys').innerHTML = (rview === 'two'
+      ? key(stroke('accent'), 'Upper picture: Livingston, after cleaning') +
+        key(stroke('text'), `Hanford, after cleaning, moved ${dur(REC.delay)} earlier and turned upside down. The two detectors are built facing different ways, so the same wave moves their readings in opposite directions`)
+      : whole ? averaged + key(stroke('text'), F ? `A full solution of Einstein's equations for a pair like this one (simulation ${SOL.id}), cleaned like the recording, its times stretched for a total of ${UF.best.total} Suns as received, where it fits best. It is moved, scaled and shifted in phase to lie as close to the recording as it can. Match ${fix(F.rho, 2)}` : 'No full solution: the stored recording is too short around its tallest swing')
+      : averaged + key(stroke('text'), F ? `This page's model for the sliders as they stand, moved, scaled and shifted in phase to lie as close to the recording as it can. Match ${fix(F.rho, 2)}` : 'No model: this pair sings too high for the recording\'s rate')) +
+      key('<defs><linearGradient id="heat2"><stop offset="0" style="stop-color:var(--bg)"/><stop offset=".72" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--text)"/></linearGradient></defs><rect x="1" y="2" width="24" height="10" rx="2" fill="url(#heat2)" style="stroke:var(--border)"/>',
+        `Lower picture: how widely the averaged recording swings at each pitch around each moment, compared with the usual noise at that pitch. Dark is the usual noise or less. At the brightest spot the recording swings ${fmt(recPic.max, 2)} times as widely as usual. Low pitches are smeared in time, because telling a low pitch takes long`) +
+      (pitch ? key(stroke('text', 'stroke-dasharray="4 4"'), whole ? 'The pitch of the full solution at each moment, before any cleaning, placed where it fits the recording best' : 'The pitch of this page\'s model at each moment, placed where it fits the recording best') : '');
+  }
+
+  // ---------- the real recording: words and numbers that do not change with the sliders ----------
+  function recStatic() {
+    const b = Recording.BAND, f0 = RF.file, late = f0.gpsStart + (RF.kept.start + REC.top.k) / REC.rate - PUB.gps, kinds = list => { const n = list.length; return `${n} tone${n === 1 ? '' : 's'}`; };
+    $('recIntro').innerHTML = `Here is what the detectors themselves recorded. The public files hold ${f0.seconds} seconds from each of the two, LIGO Hanford in Washington state and LIGO Livingston in Louisiana, as ${count(f0.rate)} numbers a second. Raw, each recording sways by far more than the wave: its usual sway (the root mean square) is ${fmt(RF.raw.h1 / REC.topH.strain, 2)} times the wave's tallest swing at Hanford and ${fmt(RF.raw.l1 / REC.topL.strain, 2)} times at Livingston. Nearly all of that is slow rumble: ${pct(RF.below.h1, 1)} and ${pct(RF.below.l1, 1)} of the usual noise power lies at pitches below ${b.low - b.lowFade / 2} Hz. Two things were done to each recording before three seconds of it were stored with this page. Only pitches from ${b.low} to ${b.high} Hz were kept, the band that ${cite('discovery')} chose for its first figure. And the detectors' own steady tones in that band were turned down to the level of the noise beside them: ${kinds(RF.tones.h1)} at Hanford and ${kinds(RF.tones.l1)} at Livingston, among them the hum of the mains at ${PUB.mains} Hz and its multiples and the tones near ${PUB.calibration[0][0]} to ${PUB.calibration[0][1]} and ${PUB.calibration[1][0]} Hz that are fed in to calibrate the detectors. Without that second step, the tallest swing left in each recording would be ${fmt(RF.hum.h1 / REC.topH.strain, 2)} times the wave's at Hanford and ${fmt(RF.hum.l1 / REC.topL.strain, 2)} times at Livingston, and the wave would be lost among the tones. Nothing was fitted to the wave, and nothing was removed by hand.`;
+    $('recFacts').innerHTML = [['Hanford recorded the wave later than Livingston by', dur(REC.delay)],
+      ['Tallest swing, the two detectors averaged', fmt(REC.top.strain, 2)], ['Noise left in the kept band, the two averaged', fmt(REC.noise.both, 2)],
+      [`A swing that tall changes the difference in length of a detector's two ${Waves.LIGO_ARM / 1e3} km arms by`, fmt(REC.top.strain * Waves.LIGO_ARM, 2) + ' m'],
+      ['Moment of the tallest swing, at Livingston', late >= 0 && late < 0.995 ? `${PUB.utc}.${String(Math.round(late * 100)).padStart(2, '0')} UTC` : `${fmt(late, 3)} s after ${PUB.utc} UTC`],
+      ['Pitch at the tallest swing', hz(REC.peakPitch)], ['Sign changes in the clear run', String(REC.run.length)],
+      ['Raw sway before cleaning (root mean square): Hanford, Livingston', `${fmt(RF.raw.h1, 2)}, ${fmt(RF.raw.l1, 2)}`]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('recPlay').disabled = false; recSoundText(); recCompare(); recWorking(); whyText(); fullText(); fullWorking();
+  }
+  function recCompare() {
+    const rows = [], t = RF.trials, w = REC.weigh, best = RF.best, d = round(REC.delay * 1e3, 3), q = PUB.delay, lo = (q.v - q.minus) * 1e3, hi = (q.v + q.plus) * 1e3;
+    const add = (name, mine, theirs, verdict) => rows.push(`<tr><td>${name}</td><td class="num" data-th="Read off the recording">${mine}</td><td class="num" data-th="Published">${theirs}</td><td>${verdict}</td></tr>`);
+    const full = `about ${E0.byHand.lineFit}, by a line<br>${pm(E0.chirpDet)}, in full`, above = x => x > E0.chirpDet.v + E0.chirpDet.plus ? ' Above the range of the full analysis: see the note below.' : '';
+    add('Hanford later than Livingston, ms', fmt(d, 3), pm(q, 1e-3), `${d >= lo - 1e-9 && d <= hi + 1e-9 ? '<span class="ok">Inside</span>' : '<span class="fail">Outside</span>'} the published range. Light takes ${PUB.lightTime * 1e3} ms from one site to the other, so a real wave cannot be later than that.`);
+    add('Tallest swing (strain), the two averaged', fmt(REC.top.strain, 2), asPrinted(E0.heard.strain, 2), `${Math.abs(REC.top.strain - E0.heard.strain) <= 2 * REC.noise.both ? '<span class="ok">Close</span>' : '<span class="fail">Differs</span>'}: the published figure is for the wave alone, and the recorded swing has noise of about ${fmt(REC.noise.both, 2)} riding on it.`);
+    if (w) add('Chirp mass as received, from the line through the sign changes, Suns', fmt(w.chirpDet, 3), full, near(w.chirpDet, E0.byHand.lineFit) + above(w.chirpDet));
+    add('Chirp mass as received at which this page\'s model fits best, Suns', `${fmt(best.chirpDet, 3)}<br>(${fmt(best.near[0], 3)} to ${fmt(best.near[1], 3)} fit nearly as well)`, full, near(best.chirpDet, E0.byHand.lineFit) + above(best.chirpDet));
+    // the full solution in the model's place: the verdict is on the number as it is printed
+    const u = UF.best, ranged = (x, r) => x >= r.v - r.minus - 1e-9 && x <= r.v + r.plus + 1e-9 ? '<span class="ok">Inside</span> the published range' : '<span class="fail">Outside</span> the published range';
+    add('Total mass as received at which a full solution of Einstein\'s equations fits best, Suns', `${fmt(u.total, 3)}<br>(${fmt(u.near[0], 3)} to ${fmt(u.near[1], 3)} fit nearly as well)`, pm(E0.totalDet), `${ranged(round(u.total, 3), E0.totalDet)}. One solution, with only its scale free: see the test below.`);
+    add('Chirp mass as received that goes with that total, Suns', fmt(u.chirpDet, 3), pm(E0.chirpDet), `${ranged(round(u.chirpDet, 3), E0.chirpDet)}.`);
+    if (FBEST) add('Tallest swing of that solution\'s best copy (strain)', fmt(FTOP, 2), asPrinted(E0.heard.strain, 2), near(FTOP, E0.heard.strain, 'This is the wave alone, as the published figure is.'));
+    add('Pitch at the tallest swing, Hz', fmt(REC.peakPitch, 3), 'about ' + E0.heard.to, near(REC.peakPitch, E0.heard.to, PEAK_WHY.gw150914));
+    $('recPoints').tBodies[0].innerHTML = rows.join('');
+  }
+  // The line through the real sign changes: the same card as step 2 of "Weigh it", worked out again from its printed numbers.
+  function recWorking() {
+    const w = REC.weigh, t = RF.trials, run = REC.run, ms = x => fix(Math.abs(x) * 1e3, 1);
+    if (!w) { $('recWork').innerHTML = ''; return; }
+    const sunS = round(Waves.SUN_S), fall = round(-w.slope), viaLine = round(Waves.chirpMassFromSlope(-fall) * Waves.SUN_S / sunS);
+    $('recWork').innerHTML = card('The same straight line, through the real sign changes',
+      `This is step 2 of "Weigh it" again, on the average of the two recordings. Early on, the wave is no taller than the noise, and the noise adds sign changes of its own. So only the clear run is used. Going back in time from the end of the tallest swing, each half-swing must be at least ${Recording.CLEAR_RATIO === 0.5 ? 'half' : fmt(Recording.CLEAR_RATIO, 2) + ' times'} as long as the one after it, because a chirp's half-swings grow longer the further back they lie. Where that fails, the noise has broken in, and the sign change at that border is left out too.`,
+      `f<sup>−8/3</sup> = (256/5) π<sup>8/3</sup> (G ${MC} / c³)<sup>5/3</sup> (t<sub>c</sub> − t)`,
+      [say(`the clear run: ${run.length} sign changes, from ${ms(run[0])} ms before the tallest swing to ${ms(run[run.length - 1])} ms after it`),
+        say(`its ${w.n} half-swings have the pitches ${REC.swings.map(p => fmt(p.f, 3)).join(', ')} Hz`),
+        say(`the best straight line through their f<sup>−8/3</sup> falls by ${fmt(fall)} in every second (in seconds to the power 8/3) and reaches zero ${fmt(Math.abs(w.tc) * 1e3, 2)} ms ${w.tc > 0 ? 'after' : 'before'} the tallest swing`),
+        line('G M<sub>Sun</sub> / c³', `${fmt(SI.G)} × ${fmt(Waves.SUN_KG)} / (${fmt(SI.C, 9)})³`, sunS, 's'),
+        line(MC, `[(5/256) × π<sup>−8/3</sup> × ${fmt(fall)}]<sup>3/5</sup> / ${fmt(sunS)}`, viaLine, 'Suns')],
+      `${fmt(viaLine, 3)} Suns, as received`,
+      `How far to trust it: the tool that prepared the recording hid this page's own model wave, with a chirp mass of ${fmt(t.hidden, 3)}, in the same detectors' noise at ${t.moments} other moments and read it back by these same steps. At ${t.found} of them the hidden wave was the tallest thing in sight, and at ${t.weighed} of those the clear run was long enough to weigh. Two readings in three fell between ${fmt(t.chirp[0], 3)} and ${fmt(t.chirp[2], 3)}, with ${fmt(t.chirp[1], 3)} in the middle, ${fmt(Math.abs(t.chirp[1] - t.hidden), 2)} ${t.chirp[1] >= t.hidden ? 'above' : 'below'} what was hidden. That is the scatter which this noise alone puts on a wave made with the same formula. The moments that could not be read are left out of it, and so is anything that the formula gets wrong about the real wave (see the note below). ${cite('basic', true)} got about ${E0.byHand.lineFit} Suns from its own line through the sign changes (its figure 3). The full analysis gives ${pm(E0.chirpDet)} (${cite(E0.chirpPaper)}).`,
+      same(viaLine, w.chirpDet), `<div class="fig">${linePlot(w)}</div>`);
+  }
+  // The model for the sliders as they stand, against the recording.
+  function fitText() {
+    const F = M.fit, b = RF.best, t = RF.trials, p = RF.picked, there = now.m1 === b.m1 && now.m2 === b.m2 && now.D === b.D;
+    $('fitSet').textContent = `Set the sliders to the pair that fits best: ${b.m1} + ${b.m2} Suns`; $('fitSet').disabled = there;
+    $('fitNote').innerHTML = `<b>This page's model against the recording.</b> ` + (F
+      ? `In the picture "Averaged, with the model", the model for the sliders as they stand (${fmt(now.m1, 4)} + ${fmt(now.m2, 4)} Suns) is moved in time, scaled and shifted in phase until it lies as close to the recording as it can. Its match is <b>${fix(F.rho, 2)}</b>. The match is the correlation between the recording and that best copy, from ${fmt(-F.from * 1e3, 3)} ms before the model's loudest moment to ${fmt(F.to * 1e3, 3)} ms after it: 1 if the two were the same, 0 if they had nothing in common. The best copy is ${fmt(F.amp, 2)} times as tall as the model. The model is drawn for the strongest view, an orbit seen face-on from straight overhead, at ${count(now.D)} Mpc, and a real detector catches less than that. `
+      : `A pair this light sings higher than ${count(REC.rate)} numbers a second can hold, so it is not compared. `) +
+      `Keeping the published ratio of the two masses, the match is highest, ${fmt(b.match, 2)}, at ${b.m1} + ${b.m2} Suns: a chirp mass of ${fmt(b.chirpDet, 3)} as received. From ${fmt(b.near[0], 3)} to ${fmt(b.near[1], 3)} the match stays within ${b.within} of that. For scale, the tool that prepared the recording tried that best model on ${t.moments} other stretches of it. Where there was only noise, the match was ${fmt(t.noiseMatch[0], 2)} as a rule and ${fmt(t.noiseMatch[1], 2)} or more once in twenty. Hidden in that noise as a wave of the same height and read back, the model reached ${fmt(t.match[1], 2)} as a rule (${fmt(t.match[0], 2)} to ${fmt(t.match[2], 2)} two times in three) with its masses known. The real recording had the pick of ${b.tried} pairs, so each hidden wave was given the same pick. That raised its match by ${fmt(p.gain[1], 2)} as a rule, and the pair that fitted it best had a chirp mass between ${fmt(p.chirp[0], 3)} and ${fmt(p.chirp[2], 3)} two times in three, where ${fmt(t.hidden, 3)} was hidden. So what the best copy leaves unexplained is about what this noise leaves of a wave that the model describes exactly. That makes the model at its best pair as good a description as this recording can tell apart, not a right one: a model can be wrong in a way that a change of its masses makes up for, as the next paragraph argues this one is.`;
+  }
+  function whyText() {
+    const w = REC.weigh, b = RF.best, t = RF.trials, p = RF.picked, first = REC.swings[0], known = first && Number.isFinite(REC.peakPitch), slow = known ? Waves.orbitSpeed(E0.totalDet.v, first.f) : NaN, fast = known ? Waves.orbitSpeed(E0.totalDet.v, REC.peakPitch) : NaN;
+    $('whyNote').innerHTML = `<b>Why heavier than published.</b> Read off the recording by these simple means, the chirp mass as received comes out at ${w ? fmt(w.chirpDet, 3) + ' (the line) and ' : ''}${fmt(b.chirpDet, 3)} (the best fit), and the line of ${cite('basic')} gave about ${E0.byHand.lineFit}. The full analysis gives ${pm(E0.chirpDet)}. ${w ? 'The line\'s readings scatter by several Suns, so the line alone does not show that the gap is more than noise. The fit does, for this page\'s model' : 'For this page\'s model, the fit shows that the gap is more than noise'}: at the published masses that model reaches a match of only ${fmt(RF.published.match, 2)}, far below the ${fmt(t.match[0], 2)} to ${fmt(t.match[2], 2)} of a wave that it describes. And noise does not move the best pair that far: given the same pick of pairs, ${p.close.tries} of ${p.tries} hidden waves came back within ${p.close.suns} Suns of their own chirp mass, and the gap here is ${fmt(b.chirpDet - E0.chirpDet.v, 2)} Suns. So this page's model with the published masses is not what was recorded. The fit cannot say which of the model's shortcuts is to blame, and the papers do not say where the gap comes from. A likely cause is the chirp formula itself, which both readings rest on. It is exact only for bodies that are far apart and slow (${cite('basic')}, section 4.4), and the clear run of this recording is the last tenth of a second${known ? `, in which, by Newton's reckoning, the two holes pass each other at ${fmt(slow, 2)} to ${fmt(fast, 2)} of the speed of light` : ', when the two holes are closest and fastest'}. If the real pitch climbs faster there than the formula allows for the published masses, the formula can only keep step by taking a heavier pair. The fit rests on more than that formula, though: on the made-up join to the ringing, on the heights of the swings, on holes that do not spin, and on the published ratio of the two masses. A change of mass shifts all of these at once, so the fit cannot tell them apart. The full analysis rests on none of them: its model signals are tuned to computer solutions of Einstein's full equations, which are needed once the holes are this close and this fast (${cite(E0.chirpPaper)}). One such solution is public, and the test below puts it in the model's place.`;
+  }
+  // ---------- the real recording: a full solution of Einstein's equations in the model's place ----------
+  function fullText() {
+    const u = UF, b = u.best, v = u.trials, s = SOL, w = REC.weigh, L = FLINE.weigh, share = Waves.chirpMass(s.ratio, 1) / (s.ratio + 1), note = (head, text) => `<p class="note"><b>${head}</b> ${text}</p>`;
+    $('fullNote').innerHTML =
+      note('The test: a full solution in the model\'s place.', `With the recordings, the Open Science Center publishes the wave of one computer solution of Einstein's full equations for a pair like this one: simulation ${s.id} of the SXS collaboration (${cite('sxs0305')}, ${cite('sxsCatalog')}). It follows two black holes through their last ${fmt(s.orbits, 2)} orbits, the merger and the ringing. One hole is ${fmt(s.ratio, 4)} times as heavy as the other. Both spin a little: the heavier one with the orbit, at ${fmt(s.spins[0], 2)} of the most a hole can spin, and the lighter one against it, at ${fmt(-s.spins[1], 2)}. The Center's file holds the end of that wave, about the last ${fmt((FALL.changes - 1) / 4, 1)} orbits and the ringing: ${count(u.rows)} numbers, ${count(FULL.rate)} a second, starting ${fmt(-FULL.first, 2)} seconds before the tallest swing, with no noise in them.`) +
+      note('Weighed with it.', `Einstein's equations for empty space have no scale of their own: one solution serves any total mass, with every time stretched in proportion. So this solution can be weighed against the recording as the page's model was: stretch it for a total mass, fit it, and see which total fits best. Tried at ${b.tried} totals from ${Recording.SCALE.lo} to ${Recording.SCALE.hi} Suns as received, it fits best at <b>${fmt(b.total, 3)}</b>, with a match of ${fix(b.match, 2)}. From ${fmt(b.near[0], 3)} to ${fmt(b.near[1], 3)} the match stays within ${b.within} of that. For this ratio of the two masses the chirp mass is ${fmt(share, 4)} of the total: <b>${fmt(b.chirpDet, 3)}</b> Suns. The full analysis gives a total of ${pm(E0.totalDet)} and a chirp mass of ${pm(E0.chirpDet)} (${cite(E0.chirpPaper)}). The Center set the file's own times for ${fmt(s.totalDet, 3)} Suns, to agree with the data in a comparison of its own, and there this page's match is ${fix(u.asIs.match, 2)}. The picture "Averaged, with a full solution" shows the best copy lying on the recording${FBEST ? `, with a tallest swing of ${fmt(FTOP, 2)}` : ''}. The simulation's final hole keeps ${fmt(s.finalShare, 3)} of the total mass and spins at ${fmt(s.finalSpin, 2)} of the most it could. For a total of ${fmt(b.total, 3)} Suns that is a hole of ${fmt(s.finalShare * b.total, 3)} Suns as received, where the papers give ${pm(E0.finalMassDet)} Suns and a spin of ${pm(E0.finalSpin)}.`) +
+      note('How far to trust that.', `The tool that prepared the recording hid that best copy in the same detectors' noise at ${v.moments} other moments and weighed it the same way. At ${v.found} of them the hidden wave was the tallest thing in sight. Two times in three its total came back between ${fmt(v.totals[0], 3)} and ${fmt(v.totals[2], 3)}, with ${fmt(v.totals[1], 3)} in the middle, nine times in ten between ${fmt(v.ninety[0], 3)} and ${fmt(v.ninety[1], 3)}, and in all ${v.found} tries between ${fmt(v.range[0], 3)} and ${fmt(v.range[1], 3)}. The match it reached was ${fix(v.match[0], 2)} to ${fix(v.match[2], 2)} two times in three, and the recording's ${fix(b.match, 2)} lies ${b.match >= v.match[0] && b.match <= v.match[2] ? 'inside' : 'outside'} that.${FBEST ? ` Take the best copy away from the recording, and what is left over the stretch compared sways by ${fmt(FLEFT, 2)} (root mean square), where the noise away from the wave sways by ${fmt(REC.noise.both, 2)}.` : ''}`) +
+      (L && w ? note('And the heavy readings?', `Read by the simple means, that same solution comes out heavy too, although its chirp mass is ${fmt(b.chirpDet, 3)}. With no noise at all, the straight line through its last ${FLINE.run.length} sign changes gives ${fmt(L.chirpDet, 3)} (the card below), and this page's model fits it best at ${u.simple.m1} + ${u.simple.m2} Suns, a chirp mass of ${fmt(u.simple.chirpDet, 3)}. Hidden in the noise and read back as the recording was, the line gave ${fmt(v.line[0], 3)} to ${fmt(v.line[2], 3)} two times in three, with ${fmt(v.line[1], 3)} in the middle, and more than ${fmt(b.chirpDet, 3)} at ${v.heavy} of ${v.weighed} tries. The recording itself read ${fmt(w.chirpDet, 3)} by the line and ${fmt(RF.best.chirpDet, 3)} by the fit. So the recording reads just as a wave of ${fmt(b.chirpDet, 3)} Suns reads by these means: the gap to the full analysis comes from the simple means, not from the recording. For the line the cause is now plain, because the line rests on nothing but the chirp formula: that formula reads a wave with no noise in it ${fmt(L.chirpDet / b.chirpDet, 3)} times too heavy.`) : '') +
+      note('What the test does not show.', `Only this one solution was tried, with its one ratio of the two masses and its one pair of spins. Only its scale was free. The full analysis lets the ratio, the spins, the distance and the direction vary together, and it weighs every pitch by how noisy the detector is there. Its ranges are 90% ranges, and for the total mass its range runs from ${fmt(E0.totalDet.v - E0.totalDet.minus, 3)} to ${fmt(E0.totalDet.v + E0.totalDet.plus, 3)} Suns. The scatter above is the noise's alone, with everything else held fixed, and nine times in ten it stayed between ${fmt(v.ninety[0], 3)} and ${fmt(v.ninety[1], 3)}: ${v.ninety[1] - v.ninety[0] < E0.totalDet.plus + E0.totalDet.minus ? 'a narrower range, as it should be' : 'no narrower a range, which this page cannot explain'}. And the fit of this page's model rests on more than the chirp formula, so the test does not say how much of that model's heavy reading each of its shortcuts adds.`);
+  }
+  // The line through the full solution's own sign changes: the same card once more, worked out again from its printed numbers.
+  function fullWorking() {
+    const L = FLINE, w = L.weigh, b = UF.best, s = SOL, all = FALL.weigh, far = FSLOW.weigh, ms = x => fix(Math.abs(x) * 1e3, 1), end = L.run[L.run.length - 1];
+    if (!w || !all || !far) { $('fullWork').innerHTML = ''; return; }
+    // The chirp formula's series, six terms further. A wave that follows it exactly, started so that its first
+    // half-swing is as long as the file's first, is read by the same line through as many sign changes: with all six
+    // corrections, and cut off after three, four and five of them.
+    const n = FSLOW.run.length, fEnd = L.swings[L.swings.length - 1].f, lateTerms = Waves.chirpCorrection(b.total, s.ratio, fEnd, s.spins).terms, big = lateTerms.filter(t => Math.abs(t) > 2).length;
+    const follows = terms => { const t = Waves.seriesChanges(b.total, s.ratio, FSLOW.run[1] - FSLOW.run[0], n, { spins: s.spins, terms }), read = t.length === n ? Waves.weighBySwings(Waves.swingFrequencies(t)) : null; return read ? read.chirpDet : NaN; };
+    const series = [3, 4, 5, 6].map(follows), creep = Waves.orbitSpeed(b.total, FSLOW.swings[0].f);
+    const sunS = round(Waves.SUN_S), fall = round(-w.slope), viaLine = round(Waves.chirpMassFromSlope(-fall) * Waves.SUN_S / sunS), known = round(b.total * (s.ratio / (1 + s.ratio) ** 2) ** 0.6), over = round(viaLine / known);
+    const slow = Waves.orbitSpeed(b.total, L.swings[0].f), fast = Waves.orbitSpeed(b.total, L.swings[L.swings.length - 1].f);
+    $('fullWork').innerHTML = card('The same straight line, through the full solution',
+      `This is step 2 of "Weigh it" a third time, now on the wave of the full solution with its times stretched for a total of ${fmt(b.total, 3)} Suns, where it fits the recording best. Nothing is cleaned and there is no noise. What the line ought to find is known beforehand: when one mass is ${fmt(s.ratio, 4)} times the other, the chirp mass is a fixed share of the total. The line is drawn through as many sign changes as stood clear in the recording, the last ${L.run.length} up to the end of the tallest swing.`,
+      `<div>${MC} = M (q / (1 + q)²)<sup>3/5</sup> for a total mass M and a mass ratio q</div><div>f<sup>−8/3</sup> = (256/5) π<sup>8/3</sup> (G ${MC} / c³)<sup>5/3</sup> (t<sub>c</sub> − t)</div>`,
+      [line(`${MC} of the solution`, `${fmt(b.total)} × (${fmt(s.ratio)} / (1 + ${fmt(s.ratio)})²)<sup>3/5</sup>`, known, 'Suns'),
+        say(`its last ${L.run.length} sign changes run from ${ms(L.run[0])} ms before its tallest swing to ${ms(end)} ms ${end > 0 ? 'after' : 'before'} it`),
+        say(`its ${w.n} half-swings have the pitches ${L.swings.map(p => fmt(p.f, 3)).join(', ')} Hz`),
+        say(`the best straight line through their f<sup>−8/3</sup> falls by ${fmt(fall)} in every second (in seconds to the power 8/3) and reaches zero ${fmt(Math.abs(w.tc) * 1e3, 2)} ms ${w.tc > 0 ? 'after' : 'before'} the tallest swing`),
+        line('G M<sub>Sun</sub> / c³', `${fmt(SI.G)} × ${fmt(Waves.SUN_KG)} / (${fmt(SI.C, 9)})³`, sunS, 's'),
+        line(`${MC} by the line`, `[(5/256) × π<sup>−8/3</sup> × ${fmt(fall)}]<sup>3/5</sup> / ${fmt(sunS)}`, viaLine, 'Suns'),
+        line('too heavy by the factor', `${fmt(viaLine)} / ${fmt(known)}`, over)],
+      `${fmt(viaLine, 3)} Suns as received, where ${fmt(known, 3)} is right`,
+      `No noise is to blame here, and the line uses nothing but the chirp formula. So it is the formula that reads this wave ${fmt(over, 3)} times too heavy. Over these last ${ms(L.run[0])} ms, by Newton's reckoning, the two holes pass each other at ${fmt(slow, 2)} to ${fmt(fast, 2)} of the speed of light, and the pitch of the full solution climbs faster there than the formula allows for these masses. That is expected. The formula is the first term of a series in the holes' speed, and this page's library carries the series six terms further (${cite('corrections')}, ${cite('series')}).${series.every(Number.isFinite) ? ` Where the file starts, the holes are at their slowest, ${fmt(creep, 2)} of the speed of light, and there the series and the full solution give nearly the same reading. A wave whose pitch rises exactly as the series says, started so that its first half-swing is as long as the file's first, reads ${fmt(series[3] / known, 5)} times too heavy by a line through its first ${n} sign changes. The file's first ${n} read ${fmt(far.chirpDet / known, 5)}. Nothing else was matched. How close the two come depends on where the series is cut off, because its terms do not shrink steadily: after three, four or five of the six it reads ${fmt(series[0] / known, 5)}, ${fmt(series[1] / known, 5)} or ${fmt(series[2] / known, 5)}. So part of the closeness is luck. The 2009 paper itself remarks that this form of the series, carried this far, agrees better with simulations of the inspiral, and that this is a coincidence.` : ''} Further in, the series cut off like this cannot be trusted: at ${fmt(fEnd, 3)} Hz, where this stretch ends, ${big} of its ${lateTerms.length} corrections are each more than twice the 1 they correct. There the answer has to come from a full solution, or from a model tuned to full solutions. Further out the holes are slower and the chirp formula does better: through all ${FALL.run.length} sign changes that the file holds, back to ${fmt(-FALL.run[0], 2)} s before the tallest swing, where the pitch is ${fmt(FALL.swings[0].f, 3)} Hz, the line gives ${fmt(all.chirpDet, 3)} Suns, still ${pct(all.chirpDet / known - 1, 0)} too heavy. A stretch for another total mass changes the solution's chirp mass and every reading of it in the same proportion, so these factors hold at any scale.`,
+      same(viaLine, w.chirpDet) && same(known, b.chirpDet), `<div class="fig">${linePlot(w)}</div>`);
+  }
+  $('fitSet').onclick = () => { const b = RF.best; touched = true; now.m1 = b.m1; now.m2 = b.m2; now.D = b.D; $('m1').value = b.m1; $('m2').value = b.m2; $('dist').value = Math.log10(b.D); update(); };
+
+  // ---------- sources ----------
+  const paper = k => `<a href="${PAPERS[k].href}">${PAPERS[k].who}, <i>${PAPERS[k].title}</i>, ${PAPERS[k].where}</a>`;
+  $('sources').innerHTML = [
+    ['The discovery paper', `${paper('discovery')}. The masses, distance, final mass and spin, energy and strongest power of GW150914; its length, number of swings and strain; equation 1 for the chirp mass; the case that the two bodies are black holes; the length of LIGO's arms.`],
+    ['The properties paper', `${paper('properties')}. The chirp mass at the source and as received, the universe assumed for the redshift, and ${Waves.LOW_HZ} Hz as the lowest pitch analysed.`],
+    ['The tests paper', `${paper('tests')}. The pitch and fading time of the ringing that the team worked out from the final mass and spin.`],
+    ['The basic physics paper', `${paper('basic')}. Weighing from the sign changes with a straight line, the case for black holes in round numbers, and ${Waves.NEUTRON_STAR_MAX} Suns as about the most a neutron star can weigh.`],
+    ['The GW151226 paper', `${paper('gw151226')}.`],
+    ['The GW190521 paper', `${paper('gw190521')}.`],
+    ['A later catalogue', `${paper('catalog')}. It gives slightly different numbers for the first two events after a second analysis. This page keeps the numbers of the first papers.`],
+    ['The chirp', `${paper('orbits1963')}, and ${paper('orbits1964')}. This page's own check works the formulas out again by numbers alone, from Newton's orbit and the quadrupole formula.`],
+    ['The ringing', `${paper('ringing')}, Table VIII: for spins up to ${Waves.RING_FIT.maxSpin} the fit stays within ${pct(Waves.RING_FIT.errF, 2)} of the exact pitch and within ${pct(Waves.RING_FIT.errQ, 2)} of the exact Q, the number that sets how many swings the ringing lasts. This page's check compares the fit with the paper's own Table II and with a solution of the wave equation of a spinning hole written for the purpose.`],
+    ['The hole that is left', `${paper('finalSpin')} for the spin, and ${paper('finalMass')} for the mass lost. Both are used here for holes without spin. This page's check compares them with the supercomputer run of two equal holes in ${paper('equalMass')}.`],
+    ['The loudest moment', `${paper('peak')}, Table III: the pitch and strength of the wave at its peak, from supercomputer runs of pairs up to ${Waves.FIT_MAX_RATIO} to 1.`],
+    ['The recording', `This page uses data obtained from the <a href="${REAL.source.url}">Gravitational Wave Open Science Center</a> (gwosc.org), a service of the LIGO Scientific Collaboration, the Virgo Collaboration and KAGRA: the two files of this event, ${REAL.source.files.map(f => `<code>${f.name}</code> (${f.site}, ${count(f.bytes)} bytes)`).join(' and ')}, <a href="${REAL.source.doi}">DOI ${REAL.source.doi.split('doi.org/')[1]}</a>, released under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a> licence. ${paper('openData')}. The Center's own <a href="https://gwosc.org/acknowledgement/">acknowledgement</a> names the funders of the detectors. The recording was changed for this page: cleaned, cut to ${RF.kept.seconds} seconds and rounded, by <code>tools/gw150914-build.js</code>. The stored numbers are in <code>data/gw150914.js</code> and every step is in <code>lib/recording.js</code>. Among the Center's sound files is the recorded wave shifted up by 400 Hz. The "400 Hz higher" settings of this page follow it.`],
+    ['The full solution', `This page uses the wave of simulation ${SOL.id} from the <a href="${SOL.home}">SXS Gravitational Waveform Database</a>, courtesy of the SXS Collaboration, in the copy that the Open Science Center publishes with the event: <code>${REAL.source.model.name}</code> (${count(REAL.source.model.bytes)} bytes), with its times set for a total of ${fmt(SOL.totalDet, 3)} Suns as received. The simulation's own <a href="${SOL.record}">public record</a> names two papers to credit: ${paper('sxs0305')}, which describes the simulation, and ${paper('sxsCatalog')}, which describes the catalogue. The first paper and the record give the ratio of the masses, the spins and the final hole that this page quotes, and the record gives the number of orbits. Both the Center's copy and the record are released under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a> licence. The wave was changed for this page: rounded to whole numbers in units of ${fmt(REAL.full.unit, 1)} when it was stored, and, wherever the page says so, cleaned like the recording and stretched in time for another total mass.`],
+    ['The corrections to the chirp formula', `How fast the pitch rises, as a series in the speed of the two bodies, of which the chirp formula is the first term. ${paper('corrections')}, equation 3: the first three corrections, with the terms for spins along the orbit's axis. ${paper('quadrupole')}, equation 7, and ${paper('ownSpin')}, equation 9c: what each hole's own spin adds to the third correction. ${paper('series')}, equation 3.6: the fourth, fifth and sixth corrections, for holes without spin. What spins add beyond the third correction is left out. This page's check sets a wave that follows the series beside the full solution at the solution's slow end, where both should hold.`],
+    ['Constants', `G and the speed of light are those of <code>lib/kerr.js</code>, listed on the <a href="../calc-sheet/index.html">calc sheet</a>. The Sun's mass comes into these formulas only as G × M<sub>Sun</sub>, and that product is measured far better than G or the mass alone: ${fmt(Waves.GM_SUN, 8)} m³/s² (${paper('sun')}). The mass in kilograms used here, ${fmt(Waves.SUN_KG)}, is that product divided by G.${Math.abs(SI.MSUN / Waves.SUN_KG - 1) > 1e-6 ? ` The calc sheet lists the Sun ${pct(SI.MSUN / Waves.SUN_KG - 1, 3)} heavier, a value that goes with an older G.` : ''} Every formula and published number on this page is in <code>lib/waves.js</code>.`],
+  ].map(([k, v]) => `<p class="note"><b>${k}.</b> ${v}</p>`).join('');
+
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (M) { draw(); working(); drawRec(); recWorking(); fullWorking(); cursorAt(null); cursorAt(null, 'rec'); } } });
+  recStatic(); load(EVENTS[0]);
+})();
+</script>
+</body>
+</html>

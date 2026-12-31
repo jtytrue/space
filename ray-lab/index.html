@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<title>Ray Lab · Space</title>
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* Colours, type, buttons and panels come from ../lib/space.css. This block is layout only. */
+  html, body { height: 100%; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: ns-resize; touch-action: none; }
+  canvas.point { cursor: move; }
+  .title { position: fixed; left: 18px; top: 14px; pointer-events: none; }
+  .title a { pointer-events: auto; }
+  .panel { position: fixed; right: 14px; top: 14px; bottom: 14px; width: 318px; overflow-y: auto; }
+  .panel.hidden, [hidden] { display: none !important; }
+  .toggle-panel { position: fixed; right: 22px; top: 22px; z-index: 2; }
+  .panel h2:first-of-type { margin-top: 26px; }
+  .panel .chips { margin: 6px 0; }
+  .facts { margin: 8px 0; }
+  .legend { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 8px; align-items: center; margin-top: 8px; }
+  .legend svg { display: block; width: 30px; height: 10px; }
+  .legend b { font: 11.5px var(--mono); text-align: right; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46vh; }
+    .toggle-panel { top: 12px; right: 12px; }
+    .title p { max-width: 270px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="Top-down diagram of light paths around a black hole. The panel gives the same results as text."></canvas>
+
+<div class="title">
+  <a href="../index.html">← SPACE</a>
+  <h1>Ray Lab</h1>
+  <p id="hint"></p>
+</div>
+
+<button class="toggle-panel" id="togglePanel" title="Show or hide the panel (H)">Hide</button>
+
+<aside class="panel" id="panel">
+  <h2>Fire light</h2>
+  <div class="chips" id="modes">
+    <button data-mode="fan">Many rays</button>
+    <button data-mode="one">One ray</button>
+    <button data-mode="point">From a point</button>
+  </div>
+  <div class="row"><label for="spin">Spin</label><input type="range" id="spin" min="0" max="0.998" step="0.002" value="0.9"><output id="spinO"></output></div>
+  <div class="row" id="aimRow"><label for="aim">Aim offset</label><input type="range" id="aim" min="-12" max="12" step="0.01" value="-3.4"><output id="aimO"></output></div>
+  <div class="row" id="countRow"><label for="count">Rays</label><input type="range" id="count" min="5" max="61" step="2" value="25"><output id="countO"></output></div>
+  <div class="row" id="distRow"><label for="dist">Source distance</label><input type="range" id="dist" min="2.05" max="30" step="0.01" value="6"><output id="distO"></output></div>
+  <div class="row" id="angRow"><label for="ang">Source angle</label><input type="range" id="ang" min="0" max="360" step="1" value="180"><output id="angO"></output></div>
+  <div class="row"><label for="zoom">View size</label><input type="range" id="zoom" min="5" max="60" step="0.5" value="12"><output id="zoomO"></output></div>
+  <div class="chips" id="aimChips">
+    <button id="skimWith">Skim the edge, with the spin</button>
+    <button id="skimAgainst">Skim the edge, against it</button>
+    <button id="farOut">Pass far out</button>
+  </div>
+  <div class="chips" id="pointChips">
+    <button id="onWith">On the light orbit, with the spin</button>
+    <button id="onAgainst">On the light orbit, against it</button>
+  </div>
+  <div class="chips" id="fireChips"><button id="fire" title="Draw the paths out from the start">Fire again</button></div>
+
+  <h2 id="readHead">Selected ray</h2>
+  <div class="big" id="fate"></div>
+  <dl class="facts" id="facts"></dl>
+  <p class="note" id="verdict" role="status"></p>
+
+  <h2>Legend</h2>
+  <div class="legend" id="legend"></div>
+  <p class="note">Distances are in units of GM/c², half the horizon radius of a hole that does not spin. For a hole of ten Suns one unit is 14.8 km.</p>
+
+  <h2>What you are seeing</h2>
+  <p class="note"><b>The view.</b> You are looking down on the hole's equator from above its spin pole, so the hole turns counterclockwise. <span class="far">Light enters from the left, so rays below the centre pass with the rotation and rays above it pass against it.</span><span class="near">Light leaves the source in every direction. A ray that goes round the hole counterclockwise travels with the rotation, and one that goes round clockwise travels against it.</span></p>
+  <p class="note far"><b>The capture window.</b> The bar on the left marks every aim point that ends in the hole. Without spin it reaches 5.20 units each way. Spin shifts it: space is dragged round with the hole, so light going with the rotation can pass far closer and still get out, while light going against it is caught from further away. At 99.8% spin the two edges are 2.11 and 7.00.</p>
+  <p class="note near"><b>What falls in.</b> Light sent toward the hole is caught if it is aimed close enough to the centre. With spin, light going round with the rotation can pass closer and still get out, while light going against it is caught from further away. From a source inside a light orbit even some of the light sent away from the hole bends back and falls in.</p>
+  <p class="note far"><b>Aim offset.</b> How far to the side of the centre the ray would pass if gravity were switched off (the thin dotted line). It is also called the impact parameter, b.</p>
+  <p class="note"><b>Light orbits.</b> Light can circle the hole at exactly these distances, but the balance is a knife edge: the smallest nudge sends it in or out. <span class="far">Rays aimed very near the edge of the window wind round close to an orbit before they fall in or get out.</span><span class="near">Put the source on a light orbit and the ray sent exactly along it circles. Its neighbours soon leave.</span></p>
+  <p class="note far"><b>The simple formula.</b> Far from the hole the bend is 4GM/(c²b), the rule tested at the 1919 eclipse. It ignores spin and gives no hint of capture. By b = 10 it is already well short of the real bend, and near the window's edge it fails completely.</p>
+  <p class="note"><b>The ergosphere.</b> Inside this line nothing can hover in place. Anything that stays at a fixed distance from the hole, light included, is carried round with it.</p>
+  <p class="note"><b>About the drawing.</b> Curved space cannot be drawn flat without some distortion. Here a ring of radius r is drawn at √(r² + a²), where a is the spin, so with spin the rings look larger than their listed radii. The angles used here turn along with infalling light, so captured rays do not look swept round as they cross the ergosphere. The fired rays are drawn out at one steady pace, not at their true timing.</p>
+  <p class="note"><b>About the numbers.</b> Whether a ray falls in or gets out, how far it bends and how often it goes round come from the exact equations for light around a spinning hole. The drawn path is followed in small steps and checked against them.</p>
+  <p class="note"><a id="link3d" href="../black-hole/index.html">See a hole with this spin in 3D</a></p>
+</aside>
+
+<script src="../lib/kerr.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const COL = { horizon: '#ff4040', ergo: '#a875ff', light: '#33c7ff', isco: '#4dff73', out: '#ffd9a8', in: '#ff7d6b', round: '#ffffff', muted: '#8a90a2', text: '#e8eaf0', bg: '#05060a' };
+  const DASH = { solid: [], against: [7, 5], ergo: [2, 4], isco: [9, 4, 2, 4], in: [5, 4], aim: [1, 5] };
+  const DEG = 180 / Math.PI, FAR = 2000, R_MIN = 2.05;   // R_MIN: a hovering source must stay outside the ergosphere
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- physics (all of it from ../lib/kerr.js) ----------
+  // Every number and verdict comes from Kerr.equatorLight, which is exact. Kerr.trace supplies the paths to draw.
+  // The library follows light backward in time, so light fired forward at a hole of spin a is traced with spin -a. That
+  // hole turns +z -> +x -> -z -> -x. The drawing puts +x right and -z up (the view from +y), which makes it counterclockwise.
+  // Aim offsets are positive upward and equal the ray's bPhi. Going with the spin means bPhi < 0 (the library's aim b
+  // for light followed forward in time is -bPhi), so the window's edges sit at -bPhoton(a, +1), below the centre, and at -bPhoton(a, -1), above it.
+  const edges = a => ({ withSpin: -Kerr.bPhoton(a, 1), against: -Kerr.bPhoton(a, -1) });
+
+  // ---- the path to draw ----
+  // Traces the ray in small steps and compares the result with the exact fate and angle. If they differ the steps are halved.
+  // A path that still disagrees at the last try is cut where it leaves the light orbit ("cut"): up to there it is right.
+  // The ray starts at radius r0; "way" is +1 toward the hole, -1 away from it, 0 exactly sideways.
+  function follow(ray, a, r0, way, rEsc, frac) {
+    const b = -ray.bPhi, exact = Kerr.equatorLight(b, a, { from: r0, way }), fate = exact.fate, out = { b: ray.bPhi, ...exact, cut: false };
+    if (fate === 'circling') {
+      const R = Math.hypot(r0, a), t0 = Math.atan2(-ray.pos[2], ray.pos[0]), s = b > 0 ? 1 : -1, turn = Array.from({ length: 361 }, (_, i) => t0 + s * i / DEG);
+      return { ...out, sense: s, xs: turn.map(t => R * Math.cos(t)), ys: turn.map(t => R * Math.sin(t)) };
+    }
+    for (let k = 0; ; k++, frac /= 2) {
+      const xs = [], ys = [], rs = []; let swept = 0, px = 0, py = 0;
+      const t = Kerr.trace(ray, -a, { rEsc, frac, hMin: 0.05 * frac, maxSteps: 8000 * 2 ** k, onStep: (p, r) => {
+        const x = p[0], y = -p[2]; if (xs.length) swept += Math.atan2(px * y - py * x, px * x + py * y);
+        px = x; py = y; xs.push(x); ys.push(y); rs.push(r);
+      } });
+      if (t.fate === fate) {
+        const want = exact.angle === null ? null : Kerr.equatorLight(b, a, { from: r0, way, to: rs[rs.length - 1] }).angle;   // as far as the path goes
+        if (want === null || Math.abs(swept - want) < 0.01) return { ...out, xs, ys };
+      }
+      if (k < 5) continue;
+      const rc = Kerr.rPhoton(a, b > 0 ? 1 : -1), near = r => Math.abs(r / rc - 1) < 0.02; let i = 0;
+      while (i < rs.length && !near(rs[i])) i++;
+      while (i < rs.length && near(rs[i])) i++;
+      return { ...out, cut: true, xs: xs.slice(0, i), ys: ys.slice(0, i) };
+    }
+  }
+  // One ray from far away on the left, travelling right, aimed "up" units above the centre.
+  function fireAt(up, a, frac = 0.04) {
+    let z = -up, ray;
+    for (let i = 0; i < 3; i++) {                                // set the start so that the aim is met to the last few digits
+      ray = Kerr.launch(Kerr.viewAt([-FAR, 0, z], [[1, 0, 0], [0, 0, 1], [0, 1, 0]], 1, -a), [0, 0, 1]);
+      z += ray.bPhi - up;
+    }
+    ray.bPhi = up;
+    // the numbers shown are for the whole path, from infinitely far away
+    return { ...follow(ray, a, Kerr.metric(ray.pos, a).r, 1, 1.5 * FAR, frac), ...Kerr.equatorLight(-up, a) };
+  }
+  // n rays (an even number) spread evenly in every direction of the plane, as judged by someone hovering at (r, angle).
+  function fireFrom(r, angle, n, a) {
+    const R = Math.hypot(r, a), c = Math.cos(angle), s = Math.sin(angle), out = [];
+    const v = Kerr.viewAt([R * c, 0, -R * s], [[-s, 0, -c], [-c, 0, s], [0, 1, 0]], 1, -a);
+    // Axes: counterclockwise, toward the hole, up. The first is kept exact, so rays 0 and n/2 leave exactly along the circle.
+    for (let i = 0; i < n; i++) {
+      const t = 2 * Math.PI * i / n, way = i % (n / 2) === 0 ? 0 : i < n / 2 ? 1 : -1;
+      out.push(follow(Kerr.launch(v, way ? [Math.sin(t), 0, Math.cos(t)] : [0, 0, i ? -1 : 1]), a, r, way, 250, 0.04));
+    }
+    return out;
+  }
+
+  // ---------- state ----------
+  const S = { mode: 'fan', a: 0.9, b: -3.4, count: 25, r: 6, ang: 180, ext: 12, front: Infinity };
+  let rays = [], sel = -1, area = null, fanKey = '', fan = [];   // rays[sel] is the selected ray, -1 = none
+  const POINT_RAYS = 60, MIN_SIZE = 40;
+
+  function compute() {
+    if (S.mode === 'one') { rays = [fireAt(S.b, S.a, 0.02)]; sel = 0; }
+    else if (S.mode === 'fan') {
+      const key = [S.a, S.count, S.ext].join();
+      if (key !== fanKey) {
+        fanKey = key; fan = [];
+        for (let i = 0; i < S.count; i++) fan.push(fireAt(S.ext * 0.92 * (2 * i / (S.count - 1) - 1), S.a));
+      }
+      rays = [...fan, fireAt(S.b, S.a, 0.02)]; sel = fan.length;   // the selected ray is one more, at exactly the chosen aim
+    } else { rays = fireFrom(S.r, S.ang / DEG, POINT_RAYS, S.a); sel = -1; }
+  }
+
+  // ---------- drawing ----------
+  function layout() {
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), shown = !$('panel').classList.contains('hidden'), narrow = w <= 760;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = 88, right = shown && !narrow ? w - 340 : w, bottom = shown && narrow ? $('panel').getBoundingClientRect().top - 4 : h;
+    const size = Math.min(right, bottom - top);                  // under MIN_SIZE pixels there is no room for a picture: nothing is drawn or dragged
+    area = size < MIN_SIZE ? null : { top: narrow ? top : 0, right, bottom, w, h, cx: right / 2, cy: (top + bottom) / 2, k: size / 2 / S.ext };
+    ctx.clearRect(0, 0, w, h);
+  }
+  const X = x => area.cx + area.k * x, Y = y => area.cy - area.k * y;
+  const inside = (x, y) => x > 6 && x < area.right - 6 && y > area.top + 4 && y < area.bottom - 6;
+
+  function arrow(x, y, dx, dy, size, color) {
+    const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + ux * size, y + uy * size);
+    ctx.lineTo(x - ux * size * 0.7 - uy * size * 0.65, y - uy * size * 0.7 + ux * size * 0.65);
+    ctx.lineTo(x - ux * size * 0.7 + uy * size * 0.65, y - uy * size * 0.7 - ux * size * 0.65); ctx.fill();
+  }
+  function label(text, x, y, color, align = 'left') {
+    ctx.font = '11px ui-monospace, "Cascadia Mono", Consolas, monospace'; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+    ctx.fillStyle = 'rgba(5,6,10,.85)'; ctx.fillRect(x0 - 4, y - 8, w + 8, 16);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
+  }
+  function ring(r, color, dash, width = 1.5) {
+    ctx.beginPath(); ctx.arc(area.cx, area.cy, area.k * Math.hypot(r, S.a), 0, 2 * Math.PI);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const colorOf = q => q.fate === 'captured' ? COL.in : q.fate === 'escaped' ? COL.out : COL.round;
+
+  // Draws a path up to `front` pixels beyond the point where it enters the picture, counting only what is in the picture.
+  // Returns true if there is more to come that will be seen.
+  function drawRay(q, strong) {
+    const n = q.xs.length, color = colorOf(q);
+    let i0 = 0; while (i0 < n - 1 && !inside(X(q.xs[i0 + 1]), Y(q.ys[i0 + 1]))) i0++;
+    if (i0 >= n - 1) return false;
+    let i1 = n - 1; while (!inside(X(q.xs[i1]), Y(q.ys[i1]))) i1--;   // the last point in the picture
+    let len = 0, x = X(q.xs[i0]), y = Y(q.ys[i0]), last = null, was = false, more = false, end = n - 1;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let i = i0 + 1; i < n; i++) {
+      const nx = X(q.xs[i]), ny = Y(q.ys[i]), now = inside(nx, ny);
+      if (was) len += Math.hypot(nx - x, ny - y);
+      if (len > S.front && i <= i1) { more = true; end = i; break; }
+      ctx.lineTo(nx, ny);
+      if (now) last = [nx, ny, nx - x, ny - y];
+      x = nx; y = ny; was = now;
+    }
+    ctx.globalAlpha = strong ? 1 : S.mode === 'point' ? 0.6 : 0.55;
+    ctx.strokeStyle = color; ctx.lineWidth = strong ? 2.6 : 1.3; ctx.setLineDash(q.fate === 'captured' ? DASH.in : DASH.solid);
+    ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]);
+    if (last && (more || q.cut || q.fate !== 'captured')) arrow(last[0], last[1], last[2], last[3], strong ? 7 : 4.5, color);
+    if (!more && !q.cut && q.fate === 'captured') { ctx.beginPath(); ctx.arc(X(q.xs[end]), Y(q.ys[end]), strong ? 4 : 2.2, 0, 2 * Math.PI); ctx.fillStyle = color; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    return more;
+  }
+
+  function spinMarker() {
+    if (!(S.a > 0)) return;
+    // two arrows inside the horizon, counterclockwise on screen
+    const R = Math.max(area.k * Math.hypot(Kerr.rHorizon(S.a), S.a) * 0.6, 9);
+    ctx.strokeStyle = COL.text; ctx.lineWidth = 2;
+    for (const t0 of [0.35, 0.35 + Math.PI]) {
+      const t1 = t0 + 2;
+      ctx.beginPath(); ctx.arc(area.cx, area.cy, R, -t0, -t1, true); ctx.stroke();
+      arrow(area.cx + R * Math.cos(t1), area.cy - R * Math.sin(t1), -Math.sin(t1), -Math.cos(t1), Math.min(7, R * 0.4), COL.text);
+    }
+    // and a larger one outside, with a label
+    const Ro = Math.min(area.k * S.ext * 0.86, area.k * 10.2), a0 = -0.42, a1 = 0.42;
+    ctx.lineWidth = 3; ctx.strokeStyle = COL.text; ctx.beginPath(); ctx.arc(area.cx, area.cy, Ro, -a0, -a1, true); ctx.stroke();
+    arrow(area.cx + Ro * Math.cos(a1), area.cy - Ro * Math.sin(a1), -Math.sin(a1), -Math.cos(a1), 9, COL.text);
+    label('hole turns', area.cx + Ro + 4, area.cy, COL.text, 'center');
+  }
+
+  function draw() {
+    layout();
+    if (!area) return false;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, area.top, area.right, area.bottom - area.top); ctx.clip();
+    const a = S.a, e = edges(a), fromFar = S.mode !== 'point', bx = 12;
+    if (fromFar) {
+      ctx.fillStyle = 'rgba(255,125,107,.08)'; ctx.fillRect(0, Y(e.against), area.cx, Y(e.withSpin) - Y(e.against));
+      ctx.strokeStyle = COL.in; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      for (const y of [e.against, e.withSpin]) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(area.cx, Y(y)); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(area.cx, area.cy, area.k * Math.hypot(Kerr.rHorizon(a), a), 0, 2 * Math.PI); ctx.fillStyle = '#000'; ctx.fill();
+    let more = false;
+    rays.forEach((q, i) => { if (i !== sel && q.fate !== 'circling') more = drawRay(q, false) || more; });
+    if (Math.abs(Kerr.rPhoton(a, 1) - Kerr.rPhoton(a, -1)) > 1e-9) ring(Kerr.rPhoton(a, -1), COL.light, DASH.against);
+    ring(Kerr.rIsco(a, 1), COL.isco, DASH.isco);
+    if (a > 0) ring(Kerr.R_ERGO, COL.ergo, DASH.ergo, 2);
+    ring(Kerr.rPhoton(a, 1), COL.light, DASH.solid);
+    ring(Kerr.rHorizon(a), COL.horizon, DASH.solid, 2);
+    spinMarker();
+    const circling = rays.filter(q => q.fate === 'circling');
+    for (const q of circling) {
+      more = drawRay(q, true) || more;
+      const t = S.ang / DEG + q.sense * Math.PI / 2, R = area.k * Math.hypot(S.r, a);   // a quarter of the way round
+      if (S.front > R * Math.PI / 2) arrow(area.cx + R * Math.cos(t), area.cy - R * Math.sin(t), -q.sense * Math.sin(t), -q.sense * Math.cos(t), 8, COL.round);
+    }
+    if (circling.length) label('light can circle here', area.cx, Math.min(area.cy + area.k * Math.hypot(S.r, a) + 16, area.bottom - 12), COL.round, 'center');
+    if (sel >= 0) {
+      const q = rays[sel];
+      ctx.strokeStyle = COL.text; ctx.lineWidth = 1.2; ctx.setLineDash(DASH.aim); ctx.beginPath(); ctx.moveTo(0, Y(q.b)); ctx.lineTo(area.right, Y(q.b)); ctx.stroke(); ctx.setLineDash([]);
+      more = drawRay(q, true) || more;
+    }
+    if (fromFar) {
+      ctx.strokeStyle = COL.in; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(bx - 6, Y(e.against)); ctx.lineTo(bx + 6, Y(e.against)); ctx.moveTo(bx, Y(e.against)); ctx.lineTo(bx, Y(e.withSpin)); ctx.moveTo(bx - 6, Y(e.withSpin)); ctx.lineTo(bx + 6, Y(e.withSpin)); ctx.stroke();
+      label((a > 0 ? 'against the spin ' : 'edge ') + e.against.toFixed(2), 26, Y(e.against) - 11, COL.in);
+      label((a > 0 ? 'with the spin ' : 'edge ') + (-e.withSpin).toFixed(2), 26, Y(e.withSpin) + 11, COL.in);
+      // the handle of the selected ray
+      const hy = Y(rays[sel].b); ctx.beginPath(); ctx.arc(bx, hy, 7, 0, 2 * Math.PI); ctx.fillStyle = COL.bg; ctx.fill(); ctx.strokeStyle = COL.text; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      const R = Math.hypot(S.r, a), x = X(R * Math.cos(S.ang / DEG)), y = Y(R * Math.sin(S.ang / DEG));
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.fillStyle = COL.bg; ctx.fill(); ctx.strokeStyle = COL.text; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 2 * Math.PI); ctx.fillStyle = COL.text; ctx.fill();
+    }
+    const t = $('hint').parentElement.getBoundingClientRect();     // keep the page title readable over the rays
+    ctx.fillStyle = 'rgba(5,6,10,.85)'; ctx.fillRect(0, 0, t.right + 12, t.bottom + 8);
+    ctx.restore();
+    return more;
+  }
+
+  // ---------- panel text ----------
+  const deg = rad => { const d = rad * DEG; return (Math.abs(d) < 10 ? d.toFixed(2) : d.toFixed(1)) + '°'; };
+  const sideOf = b => Math.abs(b) < 0.005 ? 'head-on' : S.a > 0 ? (b < 0 ? 'with the spin' : 'against the spin') : b < 0 ? 'below centre' : 'above centre';
+  const CUT_NOTE = 'A path here winds round the light orbit so closely that the drawing cannot follow it to the end. It stops early, but the results listed above are right.';
+  const setFacts = rows => { $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); };
+
+  function readout() {
+    if (S.mode === 'point') {
+      const n = f => rays.filter(q => q.fate === f).length, into = n('captured'), out = n('escaped'), round = n('circling'), tie = n('edge'), lost = rays.some(q => q.cut || (q.turns === null && q.fate !== 'circling'));
+      $('readHead').textContent = 'All rays';
+      $('fate').textContent = `${into} of ${rays.length} fall in`;
+      setFacts([['Fall into the hole', into], ['Escape', out], ...(round ? [['Circle on the light orbit', round]] : []), ...(tie ? [['Too close to call', tie]] : []),
+        ['Share captured', (100 * into / rays.length).toFixed(0) + '%'], [round ? 'Most times round, other rays' : 'Most times round the hole', rays.some(q => q.turns === null && q.fate !== 'circling') ? 'too many to count' : Math.max(...rays.map(q => q.turns || 0)).toFixed(2)], ['Source distance r', S.r.toFixed(2)]]);
+      $('verdict').textContent = (round ? (round > 1 ? 'Two rays leave exactly along the light orbit, one each way, and circle.' : 'One ray leaves exactly along the light orbit and circles.') + ' Light can do that here, but the slightest nudge sends it in or out. ' : '') +
+        (lost ? CUT_NOTE + ' ' : '') + 'The source hovers in place and sends rays evenly in every direction of this plane, by its own reckoning. ' +
+        (S.a > 0 ? 'Move it closer and more of them fall in, mostly those sent against the spin.' : 'At the light orbit, r = 3, as many fall in as get out.');
+      return;
+    }
+    const q = rays[sel], b = Math.abs(q.b), weak = Kerr.bendFarOut(b), e = edges(S.a), edge = q.b < 0 ? -e.withSpin : e.against;
+    let dp = 3; while (dp < 10 && Math.abs(b - edge) < 2 * 10 ** -dp) dp++;   // enough digits to tell the aim from the edge
+    const rows = [['Aim offset b', b.toFixed(dp)], ['Side', sideOf(q.b)], ['Edge of the window on this side', edge.toFixed(dp)]];
+    if (q.fate === 'escaped') rows.push(['Total deflection', deg(q.deflection)]); else rows.push(['Total deflection', q.fate === 'captured' ? 'none: never leaves' : 'too close to call']);
+    rows.push(['Simple formula 4/b', b < 0.005 ? 'no answer' : deg(weak)]);
+    if (q.fate === 'escaped') rows.push(['Real bend ÷ simple formula', '×' + (q.deflection / weak).toFixed(2)]);
+    if (q.fate !== 'edge') rows.push(['Closest approach r', q.fate === 'captured' ? 'reaches the horizon' : q.closest.toFixed(3)], ['Times round the hole', q.turns.toFixed(2)]);
+    $('readHead').textContent = 'Selected ray';
+    $('fate').textContent = q.fate === 'escaped' ? 'Escaped' : q.fate === 'captured' ? 'Captured' : 'Too close to call';
+    setFacts(rows);
+    const ratio = q.deflection / weak;
+    $('verdict').textContent = q.fate === 'edge' ? 'This aim matches the edge of the window to within one part in ten billion. That is too close for this page to tell whether the ray falls in or gets out. It is drawn only as far as the light orbit.'
+      : (q.cut ? CUT_NOTE + ' ' : '') + (q.fate === 'captured' ? 'The simple formula has no idea of capture: it always predicts a clean escape.'
+      : ratio < 1.1 ? 'This far out the simple formula is good to within 10%.'
+      : ratio < 1.5 ? 'The simple formula is starting to fall short here.' : 'This close in, the simple formula is badly wrong.') + ' A straight path past the hole counts as 0.50 times round.';
+  }
+
+  function legend() {
+    const a = S.a, line = (color, dash, w = 2) => `<svg viewBox="0 0 30 10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke="${color}" stroke-width="${w}" stroke-dasharray="${dash.join(' ')}"/></svg>`;
+    const row = (sw, name, val = '') => `${sw}<span>${name}</span><b>${val}</b>`, r = x => 'r = ' + x.toFixed(3);
+    $('legend').innerHTML = row(line(COL.out, DASH.solid), 'Light that escapes', 'arrow') + row(line(COL.in, DASH.in), 'Light that is captured', 'dot') +
+      row(line(COL.horizon, DASH.solid), 'Event horizon', r(Kerr.rHorizon(a))) + (a > 0 ? row(line(COL.ergo, DASH.ergo), 'Ergosphere edge', r(Kerr.R_ERGO)) : '') +
+      (a > 0 ? row(line(COL.light, DASH.solid), 'Light orbit, with the spin', r(Kerr.rPhoton(a, 1))) + row(line(COL.light, DASH.against), 'Light orbit, against it', r(Kerr.rPhoton(a, -1)))
+        : row(line(COL.light, DASH.solid), 'Light orbit, both ways', r(Kerr.rPhoton(0)))) +
+      row(line(COL.isco, DASH.isco), a > 0 ? 'Innermost stable orbit, with the spin' : 'Innermost stable orbit', r(Kerr.rIsco(a, 1)));
+  }
+
+  function controls() {
+    const far = S.mode !== 'point';
+    $('spin').value = S.a; $('spinO').textContent = (S.a * 100).toFixed(1) + '%';
+    const lim = Math.max(S.ext, Math.abs(S.b)); $('aim').min = -lim; $('aim').max = lim; $('aim').value = S.b;
+    $('aimO').textContent = Math.abs(S.b).toFixed(2) + (Math.abs(S.b) < 0.005 ? '' : S.b < 0 ? ' ↓' : ' ↑'); $('aim').setAttribute('aria-valuetext', Math.abs(S.b).toFixed(2) + ' ' + sideOf(S.b));
+    $('count').value = S.count; $('countO').textContent = S.count;
+    $('dist').value = S.r; $('distO').textContent = S.r.toFixed(2);
+    $('ang').value = S.ang; $('angO').textContent = Math.round(S.ang) + '°';
+    $('zoom').value = S.ext; $('zoomO').textContent = '±' + S.ext;
+    $('aimRow').hidden = $('aimChips').hidden = !far; $('countRow').hidden = S.mode !== 'fan';
+    $('distRow').hidden = $('angRow').hidden = $('pointChips').hidden = far;
+    $('fireChips').hidden = still.matches;
+    $('skimWith').textContent = S.a > 0 ? 'Skim the edge, with the spin' : 'Skim the lower edge'; $('skimAgainst').textContent = S.a > 0 ? 'Skim the edge, against it' : 'Skim the upper edge';
+    $('onWith').hidden = !(S.a > 0); $('onAgainst').textContent = S.a > 0 ? 'On the light orbit, against it' : 'On the light orbit';
+    const deep = Kerr.rPhoton(S.a, 1) < R_MIN; $('onWith').disabled = deep;
+    $('onWith').title = deep ? `At this spin that orbit is at r = ${Kerr.rPhoton(S.a, 1).toFixed(3)}. The source on this page cannot go closer than r = ${R_MIN}, because nothing can hover at r = 2 or closer.` : '';
+    document.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('.far').forEach(x => { x.hidden = !far; }); document.querySelectorAll('.near').forEach(x => { x.hidden = far; });
+    cv.classList.toggle('point', !far);
+    $('hint').textContent = (S.mode === 'fan' ? 'Drag up or down to pick a ray' : S.mode === 'one' ? 'Drag up or down to aim' : 'Drag the light source') + (matchMedia('(pointer: coarse)').matches ? ' · pinch to zoom' : ' · scroll to zoom');
+    $('link3d').href = '../black-hole/index.html?a=' + S.a;
+  }
+
+  // ---------- updating: at most once per screen refresh ----------
+  let queued = false, dirty = true, lastT = 0;
+  function refresh(recompute = true) { dirty = dirty || recompute; if (!queued) { queued = true; requestAnimationFrame(tick); } }
+  function tick(now) {
+    queued = false;
+    if (dirty) { dirty = false; compute(); controls(); readout(); legend(); }
+    if (S.front !== Infinity) { S.front += Math.min(50, lastT ? now - lastT : 16) * 0.55; lastT = now; }
+    if (draw()) refresh(false); else { S.front = Infinity; lastT = 0; }
+  }
+  const settle = () => { S.front = Infinity; lastT = 0; };        // any change of settings shows the finished paths at once
+  const fire = () => { if (!still.matches) { S.front = 0; lastT = 0; } refresh(); };
+
+  // ---------- input ----------
+  const set = vals => { settle(); Object.assign(S, vals); refresh(); };
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  for (const [id, key] of [['spin', 'a'], ['aim', 'b'], ['count', 'count'], ['dist', 'r'], ['ang', 'ang'], ['zoom', 'ext']]) $(id).addEventListener('input', () => set({ [key]: parseFloat($(id).value) }));
+  document.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { S.mode = b.dataset.mode; fire(); }; });
+  $('fire').onclick = fire;
+  // a hair outside the window's edge, close enough to loop
+  const skim = key => { S.mode = 'one'; S.b = edges(S.a)[key] * 1.0005; S.ext = 8; fire(); };
+  $('skimWith').onclick = () => skim('withSpin'); $('skimAgainst').onclick = () => skim('against');
+  $('farOut').onclick = () => { S.mode = 'one'; S.b = S.b < 0 ? -50 : 50; S.ext = 60; fire(); };
+  $('onWith').onclick = () => { S.r = Kerr.rPhoton(S.a, 1); fire(); }; $('onAgainst').onclick = () => { S.r = Kerr.rPhoton(S.a, -1); fire(); };
+
+  // One finger (or the mouse) drags. A second finger makes it a pinch: whatever the first one moved is put back, and nothing
+  // can be dragged again until every finger has lifted.
+  const pointers = new Map(); let pinch = 0, pinched = false, before = null;
+  function dragTo(e) {
+    if (!area) return;
+    const x = (e.clientX - area.cx) / area.k, y = (area.cy - e.clientY) / area.k;
+    if (S.mode !== 'point') set({ b: clamp(y, -S.ext, S.ext) });
+    else set({ r: clamp(Math.sqrt(Math.max(x * x + y * y - S.a * S.a, 0)), R_MIN, 30), ang: (Math.atan2(y, x) * DEG + 360) % 360 });
+  }
+  cv.addEventListener('pointerdown', e => { if (e.button) return; cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0;
+    if (pointers.size === 1) { pinched = false; before = { b: S.b, r: S.r, ang: S.ang }; dragTo(e); }
+    else if (!pinched) { pinched = true; set(before); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 1) { if (!pinched) dragTo(e); return; }
+    const [p, q] = [...pointers.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (pinch && d) zoomBy(pinch / d); pinch = d;
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, e => { pointers.delete(e.pointerId); pinch = 0; });
+  let zoomExact = null;
+  function zoomBy(f) { zoomExact = clamp((zoomExact !== null && Math.abs(zoomExact - S.ext) <= 0.25 ? zoomExact : S.ext) * f, 5, 60); set({ ext: Math.round(zoomExact * 2) / 2 }); }
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+
+  const togglePanel = () => { const h = $('panel').classList.toggle('hidden'); $('togglePanel').textContent = h ? 'Controls' : 'Hide'; refresh(false); };
+  $('togglePanel').onclick = togglePanel;
+  addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) togglePanel(); });
+  addEventListener('resize', () => refresh(false));
+  still.addEventListener('change', () => { settle(); refresh(); });
+
+  // ---------- start-up ----------
+  // Other pages can link here with ?a=<spin> &b=<aim, up is positive> &mode=fan|one|point &r=<source distance>.
+  const query = new URLSearchParams(location.search), num = (k, lo, hi, d) => { const v = parseFloat(query.get(k)); return isFinite(v) ? clamp(v, lo, hi) : d; };
+  S.a = num('a', 0, 0.998, S.a); S.b = num('b', -60, 60, S.b); S.r = num('r', R_MIN, 30, S.r);
+  if (['fan', 'one', 'point'].includes(query.get('mode'))) S.mode = query.get('mode');
+  if (Math.abs(S.b) > S.ext) S.ext = Math.min(60, Math.ceil(Math.abs(S.b) * 1.2));
+  refresh();
+})();
+</script>
+</body>
+</html>

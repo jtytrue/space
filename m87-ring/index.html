@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weigh M87* from its ring · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout, plus the number box and working lines in the manner of the calc sheet */
+  .page { overflow-wrap: break-word; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  input[type=number] { width: 100%; min-width: 0; font: 13px var(--mono); color: var(--text); background: rgba(255,255,255,.06);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+  .inputs { padding-bottom: 14px; }
+  .inputs .chips { margin-bottom: 12px; }
+  .entry { display: grid; grid-template-columns: minmax(0, 1fr) 96px 86px 86px 44px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+  .entry > span:first-child { color: var(--muted); }
+  .entry label { display: flex; align-items: center; gap: 5px; font: 13px var(--mono); color: var(--muted); }
+  .entry .unit { font: 12px var(--mono); color: var(--muted); }
+  #answer { font-size: 25px; line-height: 1.3; margin: 16px 0 4px; }
+  .calc { margin: 0 0 12px; }
+  .calc h3 { display: flex; justify-content: space-between; gap: 10px; }
+  .calc h3 .mark { font: 12px var(--mono); white-space: nowrap; }
+  .calc dl { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; }
+  .calc dt { color: var(--muted); font-size: 12px; }
+  .calc dd { margin: 0; min-width: 0; font: 13px/1.75 var(--mono); }
+  .calc dd.text { font: inherit; font-size: 13px; color: var(--muted); }
+  .calc dd div { padding-left: 1.4em; text-indent: -1.4em; }
+  .calc dd div * { text-indent: 0; }
+  .n { white-space: nowrap; }
+  sup, sub { line-height: 0; }
+  .sky { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+  #pic svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+  .keys { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; color: var(--muted); display: grid; gap: 4px; }
+  .keys li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; }
+  .sky .row { grid-template-columns: 42px 1fr 48px; }
+  .sky .facts { font-size: 12.5px; line-height: 1.5; }
+  #points td:first-child { min-width: 130px; }
+  .cannot { padding-left: 20px; margin: 0; } .cannot li { margin: 0 0 8px; }
+  @media (max-width: 720px) { .sky { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) {
+    .entry { grid-template-columns: 1fr 1fr 1fr 40px; margin: 12px 0; } .entry > span:first-child { grid-column: 1 / -1; }
+    .calc dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .calc dt { margin-top: 6px; }
+    #answer { font-size: 20px; }
+    #points thead { display: none; } #points, #points tbody { display: block; }
+    #points tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    #points td { display: block; padding: 0; border: 0; } #points td.num { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Weigh M87* from its ring</h1>
+    <p>The first picture of a black hole shows a bright ring. Its size on the sky, and its distance, give the mass.</p>
+  </div>
+
+  <p>M87* is the black hole at the centre of the galaxy M87. In 2017 the Event Horizon Telescope, a set of radio dishes across the Earth working as one, measured the ring of hot gas around it. The heavier the hole, the wider the ring. The same can be done for Sagittarius A* (Sgr A*), the black hole in the middle of our own galaxy, and there the answer can be checked against the orbit of a star.</p>
+
+  <div class="panel inputs">
+    <div class="chips" id="presets"></div>
+    <div id="entries"></div>
+    <p class="note"><b>Ring diameter</b> is an angle, in microarcseconds (µas). One microarcsecond is a millionth of an arcsecond, and an arcsecond is 1/3600 of a degree. <b>Distance</b> is in parsecs: 1 kpc is a thousand parsecs, 1 Mpc a million, and one parsec is 3.26 light-years. <b>Ring factor α</b> says how many times wider the ring is than θ<sub>g</sub>, the size the mass alone sets (explained below). The + and − boxes hold the uncertainty: the true value is thought to lie in that range with about 68% confidence.</p>
+    <p class="note" id="presetNote"></p>
+  </div>
+
+  <div class="big" id="answer" role="status">This page needs JavaScript.</div>
+  <p class="note" id="answerNote"></p>
+  <p><a id="see" href="../black-hole/index.html">See this black hole</a></p>
+
+  <h2>The working</h2>
+  <div id="work"></div>
+
+  <h2>How it compares</h2>
+  <div class="scroll-x"><table class="grid" id="points"><thead><tr><th>Mass from</th><th style="text-align:right">Suns</th><th>Against this page</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="compareNote"></p>
+
+  <h2>Why the ring gives the mass but not the spin</h2>
+  <p>Light that comes too close to the hole falls in. Seen from far away, the outline of that dark zone is the <b>critical curve</b>, the edge of the shadow. Its shape follows exactly from Einstein's theory. Try it: change the spin and the tilt and watch how little the size moves.</p>
+  <div class="card sky">
+    <div><div id="pic"></div>
+      <ul class="keys" id="keys"></ul></div>
+    <div>
+      <div class="row"><label for="spin">Spin</label><input type="range" id="spin" min="0" max="0.998" step="0.001" value="0.9"><output id="spinO" for="spin"></output></div>
+      <div class="row"><label for="tilt">Tilt</label><input type="range" id="tilt" min="0" max="90" step="1"><output id="tiltO" for="tilt"></output></div>
+      <p class="note"><b>Spin</b> a runs from 0 (none) to 0.998, close to the limit of 1. <b>Tilt</b> is the angle between the spin axis and our line of sight: 0° looks straight down the axis, 90° looks at the hole from the side.</p>
+      <dl class="facts" id="facts"></dl>
+      <p class="note" id="tiltNote"></p>
+    </div>
+  </div>
+  <p class="note" id="point"></p>
+  <p class="note"><b>What is schematic in the drawing.</b> The critical curve, the ring's diameter, the telescope circle and the scale bar are to scale. The ring's glow is not a picture. It is drawn equally bright all round, with a width of 40% of its diameter, a round number that fits the published limits. The real rings are uneven, and M87*'s is brighter in the south. The spin axis is drawn pointing up, not in its real direction on the sky. The ring is centred on the curve, which is an assumption: the picture alone does not show where the hole sits inside the ring.</p>
+
+  <h2>Why the ring factor is not simply 10.4</h2>
+  <p>For a hole without spin, the critical curve is 2√27 = <span id="noSpin"></span> times θ<sub>g</sub> across. The ring in the picture is related to it, but it is not the same thing.</p>
+  <ul class="cannot">
+    <li>The light comes from hot gas around the hole, not from a line exactly at the critical curve. In computer simulations the brightest part of the ring usually lies a little outside it.</li>
+    <li>The telescope's resolution is about half the diameter of the ring. Everything finer is blurred together.</li>
+    <li>Spin and tilt make the critical curve itself up to 7% smaller. The papers quote a range of about 9.6 to 10.4.</li>
+    <li>A handful of telescopes samples the sky only in part, and the methods that turn this into a ring size have biases of their own.</li>
+  </ul>
+  <p style="margin-top:12px">So the team measured α on examples with a known answer. They took many simulated pictures of black holes, made the data the telescope would have recorded, ran their real analysis on those, and compared the ring they found with the θ<sub>g</sub> they had put in.</p>
+
+  <h2>What this page cannot do</h2>
+  <ul class="cannot">
+    <li><b>It borrows the ring factor α.</b> Finding it takes large libraries of simulated black holes. Here it is a published number that you type in, and the mass is only as good as that number.</li>
+    <li><b>It does not make the picture.</b> Turning the telescope's recordings into an image is a separate and much harder job. The page starts from the ring diameter that others measured.</li>
+    <li><b>It cannot tell the spin.</b> One diameter is one number. It cannot fix both mass and spin, and the effect of spin is hidden in the uncertainty of α.</li>
+    <li><b>It needs a distance from elsewhere.</b> The telescope sees only an angle, which depends on mass divided by distance. A hole twice as heavy and twice as far away would have the same ring.</li>
+    <li><b>Sgr A* is harder than this page makes it look.</b> Its gas goes round in 4 to 30 minutes, so the source changes during a single night of observing, and gas between the stars blurs it slightly. Both are dealt with in the published numbers, not here.</li>
+    <li><b>The uncertainty is a simple estimate.</b> It treats the three inputs as independent and small. For Sgr A* the uncertainty of α is not small, so read that result as rough.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <div id="sources"></div>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/ring.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SI = Kerr.SI, $ = id => document.getElementById(id), { PRESETS, weigh, tension, criticalCurve } = Ring;
+
+  // ---------- numbers as text ----------
+  const FIG = 6;                                        // figures carried in the working
+  const round = (x, sig = FIG) => Number(x.toPrecision(sig));
+  function fmt(x, sig = FIG) {                          // sig figures, powers of ten written out, no padding zeros
+    if (x === 0) return '0';
+    const [m, ex] = round(x, sig).toExponential().split('e'), e = Number(ex);
+    return `<span class="n">${(e >= -3 && e <= 5 ? String(round(x, sig)) : `${m} × 10<sup>${e}</sup>`).replaceAll('-', '−')}</span>`;
+  }
+  const pct = (x, d = 1) => (x * 100).toFixed(d).replace('-', '−') + '%';
+  // a mass and its uncertainties in millions or billions of Suns, to the digit where the uncertainty starts
+  function suns(m, places) {
+    const [u, name] = m.v >= 1e9 ? [1e9, 'billion'] : m.v >= 1e6 ? [1e6, 'million'] : [1, ''], least = Math.min(m.plus, m.minus) / u;
+    const d = places ?? (least > 0 ? Math.max(0, Math.min(4, -Math.floor(Math.log10(least)))) : 2), f = x => (x / u).toFixed(d);
+    return `<span class="n">${f(m.v)} ${f(m.plus) === f(m.minus) ? '± ' + f(m.plus) : `+${f(m.plus)} −${f(m.minus)}`}</span> ${name}`;
+  }
+
+  // ---------- state ----------
+  let base = PRESETS[0], now = {}, touched = false;
+  const ROWS = [['d', 'Ring diameter d', () => 'µas', () => 1], ['alpha', 'Ring factor α', () => '', () => 1], ['D', 'Distance D', () => base.unit, () => base.perMpc]];
+  const NAMES = { v: 'value', plus: 'upward uncertainty', minus: 'downward uncertainty' };
+  const load = p => { base = p; now = { d: { ...p.d }, alpha: { ...p.alpha }, D: { ...p.D } }; touched = false; $('tilt').value = p.tiltDeg; fill(); update(); };
+  const boxes = [];
+  const showBox = b => { b.el.value = round(now[b.key][b.part] * b.scale(), 8); };
+  function fill() { for (const b of boxes) showBox(b); $('unitD').textContent = base.unit; }
+
+  for (const p of PRESETS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = p.name; b.dataset.id = p.id; b.onclick = () => load(p); $('presets').append(b);
+  }
+  for (const [key, name, unit, scale] of ROWS) {
+    const line = document.createElement('div'); line.className = 'entry';
+    line.innerHTML = `<span>${name}</span>` + ['v', 'plus', 'minus'].map(part => `<label>${{ v: '', plus: '+', minus: '−' }[part]}<input type="number" id="${key}_${part}" min="0" step="any" inputmode="decimal" aria-label="${name}, ${NAMES[part]}"></label>`).join('') + `<span class="unit" id="unit${key}">${unit()}</span>`;
+    $('entries').append(line);
+    for (const part of ['v', 'plus', 'minus']) {
+      const b = { el: line.querySelector(`#${key}_${part}`), key, part, scale }; boxes.push(b);
+      // while typing, only usable numbers are taken; on leaving the box, anything else is put back
+      b.el.oninput = () => {
+        const x = b.el.value.trim() === '' ? NaN : Number(b.el.value) / scale();
+        const ok = Number.isFinite(x) && (part === 'v' ? x >= 1e-9 && x <= 1e9 : x >= 0 && x <= 1e9);
+        b.el.setAttribute('aria-invalid', !ok); if (ok) { now[key][part] = x; touched = true; update(); }
+      };
+      b.el.onchange = () => { b.el.removeAttribute('aria-invalid'); showBox(b); };
+    }
+  }
+
+  // ---------- the working: every line is worked out again from the rounded numbers printed in it ----------
+  const line = (label, text, value, unit) => `<div>${label} = ${text} = ${fmt(value)}${unit ? ' ' + unit : ''}</div>`;
+  function card(title, means, formula, lines, result, note, pass) {
+    return `<article class="card calc"><h3><span>${title}</span><span class="mark ${pass ? 'ok' : 'fail'}">${pass ? '✓ checks' : '⚠ WARNING'}</span></h3><p>${means}</p><dl>
+      <dt>Formula</dt><dd>${formula}</dd><dt>Working</dt><dd>${lines.join('')}</dd><dt>Result</dt><dd><span class="big">${result}</span></dd>${note ? `<dt>Note</dt><dd class="text">${note}</dd>` : ''}</dl></article>`;
+  }
+  const same = (got, want) => Math.abs(got - want) <= 0.0002 * Math.abs(want);
+  function working(w) {
+    const { d, alpha, D } = now, c = SI.C, thG = '<span class="n">θ<sub>g</sub></span>', out = [];
+    const th = round(d.v / alpha.v), uas = round(Ring.UAS), rad = round(th * uas);
+    out.push(card('1. The angle set by the mass', 'Every mass has a natural length, G M / c², called the gravitational radius. It is half the radius of a hole without spin. θ<sub>g</sub> is how big that length looks from here.',
+      `${thG} = d / α, and from the definition ${thG} = G M / (c² D)`,
+      [line(thG, `${fmt(d.v)} µas / ${fmt(alpha.v)}`, th, 'µas'), line('1 µas', 'π / (180 × 3600 × 10<sup>6</sup>)', uas, 'radians'), line(thG, `${fmt(th)} × ${fmt(uas)}`, rad, 'radians')],
+      `${fmt(w.theta.v, 3)} µas`, touched ? '' : `The published value is ${base.theta.v} ${base.theta.plus === base.theta.minus ? '± ' + base.theta.plus : `+${base.theta.plus} −${base.theta.minus}`} µas.`, same(rad, w.thetaRad)));
+
+    const pc = round(Ring.PC), m = round(D.v * 1e6 * pc), rg = round(rad * m), kg = round(rg * c * c / SI.G), M = round(kg / SI.MSUN);
+    out.push(card('2. The mass', 'Turn the angle and the distance into a length, and the length into a mass.', `M = ${thG} D c² / G`,
+      [line('1 pc', `AU × 648000 / π = ${fmt(SI.AU, 10)} × 648000 / π`, pc, 'm'), line('D', `${fmt(D.v * 1e6)} pc × ${fmt(pc)}`, m, 'm'), line('G M / c²', `${thG} × D = ${fmt(rad)} × ${fmt(m)}`, rg, 'm'),
+        line('M', `${fmt(rg)} × (${fmt(c, 9)})² / ${fmt(SI.G)}`, kg, 'kg'), line('M', `${fmt(kg)} / ${fmt(SI.MSUN)}`, M, 'Suns')],
+      `${fmt(w.mass.v, 3)} Suns`, `The units can be packed into one number: M in Suns = ${fmt(Ring.SUNS_PER_UAS_MPC)} × ${thG} in µas × D in Mpc.`, same(M, w.mass.v)));
+
+    const side = (r, sign) => { const p = [r.d, r.alpha, r.D].map(x => Math.round(x * 1e4) / 1e4), s = Math.hypot(...p); return { s, html: `<div>${sign} √(${p.map(x => pct(x, 2) + '²').join(' + ')}) = ${pct(s, 2)}, times ${fmt(w.mass.v, 4)} = ${fmt(s * w.mass.v, 3)} Suns</div>` }; };
+    const u = side(w.rel.up, 'up:'), l = side(w.rel.down, 'down:'), big = Math.max(...['d', 'alpha', 'D'].flatMap(k => [w.rel.up[k], w.rel.down[k]]));
+    const parts = ['d', 'alpha', 'D'].map(k => Math.max(w.rel.up[k], w.rel.down[k])), top = ['the ring diameter', 'the ring factor α', 'the distance'][parts.indexOf(Math.max(...parts))];
+    out.push(card('3. The uncertainty', 'Each input is uncertain by some percentage. For independent errors, square the percentages, add them, and take the root. The order below is ring diameter, α, distance.',
+      '(ΔM / M)² = (Δd / d)² + (Δα / α)² + (ΔD / D)²', [u.html, l.html], suns(w.mass) + ' Suns',
+      `Dividing by α swaps its sides: a smaller α means a larger mass. ${big > 0 ? `The largest single part comes from ${top}.` : ''}${big > 0.25 ? ' One of these is more than 25%, where this rule is only rough: the true upward range is wider.' : ''}`,
+      Math.abs(u.s - w.rel.up.all) < 1e-4 && Math.abs(l.s - w.rel.down.all) < 1e-4));
+    $('work').innerHTML = out.join('');
+  }
+
+  // ---------- comparison ----------
+  const verdict = t => t <= 1 ? '<span class="ok">Agrees</span> within the combined uncertainty' : t <= 2 ? `Near: ${t.toFixed(1)} times the combined uncertainty apart` : `<span class="fail">Does not agree</span>: ${t > 99 ? 'more than 99' : t.toFixed(1)} times the combined uncertainty apart`;
+  function compare(w) {
+    const rows = [['The ring, on this page', w.mass, ''], ['The ring, as published by the telescope team', base.mass, verdict(tension(w.mass, base.mass))],
+      ...base.others.map(o => [o.name[0].toUpperCase() + o.name.slice(1), o.mass, verdict(tension(w.mass, o.mass)), o.who])];
+    $('points').tBodies[0].innerHTML = rows.map(([n, m, v, who]) => `<tr><td>${n}${who ? `<br><span class="note">${who}</span>` : ''}</td><td class="num">${suns(m)}</td><td>${v}</td></tr>`).join('');
+    const ts = base.others.map(o => tension(w.mass, o.mass)), own = touched ? '' : ' The match with the published ring mass is expected, because the inputs come from the same team. It checks the arithmetic, not nature.';
+    if (base.id === 'sgra') {
+      const [g, k] = ts, both = g <= 1 && k <= 1, none = g > 1 && k > 1;
+      $('compareNote').innerHTML = `<b>${both ? 'The ring and the star agree within their uncertainties.' : none ? 'With these inputs, the ring and the star do not agree within their uncertainties.' : 'With these inputs, the ring agrees with one of the two star measurements and not with the other.'}</b> Even at its closest, the star S2 is about 500 times farther from the hole than the ring is, and it is weighed by how it moves, not by how light bends. <a href="../sgr-a-star/index.html">Weigh it from the star yourself</a>. The star is far more precise: the ring's uncertainty is so wide that this is a mild test. The two star measurements differ from each other by more than their quoted errors, partly because they use different distances.${own}`;
+    } else $('compareNote').innerHTML = `Before the picture, two methods disagreed about M87* by almost a factor of two. Stars moving near the centre gave a high mass and a disk of gas gave a low one. ${touched ? '' : 'The ring sides with the stars.'}${own}`;
+  }
+
+  // ---------- the drawing ----------
+  let shown = null;
+  function draw(w, curve) {
+    const box = $('pic').clientWidth || 480, W = Math.max(260, Math.min(560, box)), H = W, th = w.theta.v, d = now.d.v, beam = base.beamUas;
+    const half = Math.max(d, 0.75 * curve.height * th, 0.75 * curve.width * th), S = W / 2 / half, X = x => (W / 2 + (x - curve.offset) * th * S).toFixed(2), Y = y => (H / 2 - y * th * S).toFixed(2);
+    const up = curve.points, path = 'M' + up.map(([x, y]) => X(x) + ' ' + Y(y)).join('L') + 'L' + up.slice().reverse().map(([x, y]) => X(x) + ' ' + Y(-y)).join('L') + 'Z';
+    // the glow: a bell curve across the ring, 40% of the diameter wide at half its height
+    const R = d / 2 * S, sg = 0.4 * d / 2.355 * S, far = R + 2.6 * sg;
+    const stops = Array.from({ length: 25 }, (_, k) => { const r = far * k / 24; return `<stop offset="${(k / 24).toFixed(4)}" style="stop-color:var(--accent);stop-opacity:${(0.62 * Math.exp(-0.5 * ((r - R) / sg) ** 2)).toFixed(3)}"/>`; }).join('');
+    const bar = [1, 2, 5].flatMap(k => [-3, -2, -1, 0, 1, 2, 3, 4].map(e => k * 10 ** e)).sort((p, s) => s - p).find(b => b * S <= 0.27 * W) || 1e-3, bl = bar * S, by = H - 16;
+    const br = beam / 2 * S, fits = br < 0.2 * W && br > 1, t = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="11" style="fill:var(--muted);font-family:var(--mono)" ${o}>${s}</text>`;
+    const hx = +X(0), hy = H / 2, tilt = +$('tilt').value, len = (up.reduce((m, p) => Math.max(m, p[1]), 0) * th * S + 0.09 * W) * Math.sin(tilt * Math.PI / 180);
+    const axis = +$('spin').value > 0 && len > 14 ? `<path d="M${hx} ${hy}V${hy - len}M${hx - 4} ${hy - len + 7}L${hx} ${hy - len}L${hx + 4} ${hy - len + 7}" fill="none" stroke-dasharray="none" stroke-width="1" style="stroke:var(--muted)"/>` + t(hx + 7, (hy - len + 6).toFixed(1), 'spin axis') : '';
+    $('pic').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The outline of the shadow for spin ${$('spin').value} and tilt ${tilt} degrees, over a ring ${round(d, 3)} microarcseconds across">
+      <defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${H / 2}" r="${far}">${stops}</radialGradient></defs>
+      <rect width="${W}" height="${H}" style="fill:var(--bg)"/><circle cx="${W / 2}" cy="${H / 2}" r="${far}" fill="url(#glow)"/>
+      <circle cx="${W / 2}" cy="${H / 2}" r="${R}" fill="none" stroke-width="1.2" stroke-dasharray="2 4" style="stroke:var(--accent)"/>
+      <circle cx="${hx}" cy="${hy}" r="${Ring.NO_SPIN / 2 * th * S}" fill="none" stroke-width="1.2" stroke-dasharray="6 4" style="stroke:var(--muted)"/>
+      <path d="${path}" fill="none" stroke-width="2" style="stroke:var(--text)"/>${axis}
+      <path d="M${hx - 5} ${hy}H${hx + 5}M${hx} ${hy - 5}V${hy + 5}" stroke-width="1.6" style="stroke:var(--text)"/>
+      <path d="M12 ${by - 5}V${by}H${12 + bl}V${by - 5}" fill="none" stroke-width="1.3" style="stroke:var(--text)"/>${t(12, by - 10, bar + ' µas')}
+      ${fits ? `<circle cx="${W - 12 - br}" cy="${H - 12 - br}" r="${br}" stroke-width="1.3" style="stroke:var(--good);fill:none"/>` + (br > 24 ? t(W - 12 - br, H - 8 - br, beam + ' µas', 'text-anchor="middle"') : '') : ''}</svg>`;
+    const key = (svg, s) => `<li><svg width="26" height="14" aria-hidden="true">${svg}</svg><span>${s}</span></li>`, stroke = (c, x = '') => `<path d="M1 7H25" fill="none" stroke-width="2" ${x} style="stroke:var(--${c})"/>`;
+    $('keys').innerHTML = key(stroke('text'), 'Critical curve for this spin and tilt') + key(stroke('muted', 'stroke-dasharray="6 4"'), 'The same without spin') + key(stroke('accent', 'stroke-dasharray="2 4"'), 'Measured ring diameter, with a schematic glow') +
+      key('<circle cx="13" cy="7" r="5.5" stroke-width="1.6" style="stroke:var(--good);fill:none"/>', fits ? `Finest detail the telescope can separate, ${beam} µas` : `The telescope's resolution (${beam} µas) does not fit this view`) + key('<path d="M8 7H18M13 2V12" stroke-width="1.6" style="stroke:var(--text)"/>', 'The hole itself, at the origin of the curve');
+  }
+
+  const most = Math.abs(criticalCurve(0.998, 0).change);           // face-on at top spin: the largest change of the mean diameter
+  function shadow(w) {
+    const a = +$('spin').value, tilt = +$('tilt').value, c = criticalCurve(a, tilt), th = w.theta.v; shown = [w, c];
+    $('spinO').textContent = a.toFixed(3); $('tiltO').textContent = tilt + '°'; $('tilt').setAttribute('aria-valuetext', tilt + ' degrees');
+    const f = (x, d = 2) => (x + 0).toFixed(d).replace(/^-(0\.0+)$/, '$1').replace('-', '−'), uas = x => fmt(x * th, 3) + ' µas', low = Math.min(w.rel.up.angle, w.rel.down.angle), high = Math.max(w.rel.up.angle, w.rel.down.angle);
+    $('facts').innerHTML = [['Width', f(c.width) + ' θ<sub>g</sub>'], ['Height', f(c.height) + ' θ<sub>g</sub>'], ['Mean diameter', f(c.mean) + ' θ<sub>g</sub>'], ['', uas(c.mean)], ['Against no spin', f(c.change * 100, 1) + '%'],
+      ['Sideways offset', f(c.offset) + ' θ<sub>g</sub>'], ['', uas(Math.abs(c.offset) < 1e-9 ? 0 : c.offset)]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    const range = pct(low) === pct(high) ? pct(low) : `${pct(low)} to ${pct(high)}`;
+    $('point').innerHTML = `<b>The point.</b> ${a > 0 ? `This spin makes the mean diameter ${f(-c.change * 100, 1)}% smaller` : 'Without spin the curve is a circle'}, and no spin on this slider changes it by more than ${pct(most)}. Turning the measured ring into θ<sub>g</sub> is uncertain by ${range}, from the ring diameter and α together. ` +
+      (most < low ? 'The effect of spin is smaller than that, so it is lost in the uncertainty.' : 'With uncertainties this small, spin would matter. The ring still could not show it alone, because a slightly different mass gives the same size.') +
+      ' The sideways offset would be a clue, but there is no mark on the sky to show where the hole really is. "Mean diameter" here is the average of width and height.';
+    draw(w, c);
+  }
+  for (const id of ['spin', 'tilt']) $(id).oninput = () => { shadow(weigh(now)); link(weigh(now)); };
+  const link = w => { $('see').href = `../black-hole/index.html?m=${Number(w.mass.v.toPrecision(3))}&a=${$('spin').value}`; $('see').textContent = `See a black hole of this mass, with the spin chosen below (${(+$('spin').value).toFixed(3)})`; };
+
+  function update() {
+    const w = weigh(now);
+    for (const b of $('presets').children) { const on = !touched && b.dataset.id === base.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    $('presetNote').innerHTML = base.id === 'm87'
+      ? '<b>M87*:</b> all three numbers are from the first Event Horizon Telescope papers (2019). The ± on α is the spread between their methods. They also say each α carries an error of about 10%, so the uncertainty found here comes out slightly smaller than theirs.'
+      : '<b>Sgr A*:</b> the ring diameter is from the 2022 papers. They give no single α. They list 11, one for each way of measuring the ring, from 10.3 to 12.0. This page uses the middle one, with the middle of their uncertainties. That choice is ours. The distance is the one the team used, from radio parallaxes of star-forming regions, and it does not rely on the star S2.';
+    $('answer').innerHTML = suns(w.mass) + ' Suns';
+    $('answerNote').innerHTML = `${touched ? 'Your numbers' : base.name}: a ring ${fmt(now.d.v, 4)} µas across at ${fmt(now.D.v * base.perMpc, 4)} ${base.unit}.`;
+    $('tiltNote').innerHTML = base.id === 'm87' ? '<b>Starting tilt: 17°,</b> the angle of M87\'s jet to our line of sight, which the team used. The spin of 0.9 is only an example.' : '<b>The tilt of Sgr A* is not well known.</b> The team\'s models disfavour more than 50°. The starting 30° and the spin of 0.9 are only examples.';
+    working(w); compare(w); link(w); shadow(w);
+  }
+  let width = innerWidth; addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (shown) draw(...shown); } });
+
+  $('noSpin').textContent = Ring.NO_SPIN.toFixed(3);
+  const arx = (id, s) => `<a href="https://arxiv.org/abs/${id}">${s}</a>`;
+  $('sources').innerHTML = [
+    ['M87*, ring, α and mass', `${arx('1906.11238', 'EHT Collaboration 2019, ApJL 875, L1 (Paper I)')}: abstract, Table 1 and Section 7. ${arx('1906.11243', 'EHT Collaboration 2019, ApJL 875, L6 (Paper VI)')}: distance, calibration of α (Tables 4 and 6) and mass (Table 7). The two older masses are in Table 1 of Paper I.`],
+    ['Sgr A*, ring and mass', `${arx('2311.08680', 'EHT Collaboration 2022, ApJL 930, L12 (Paper I)')}: Table 1, resolution, and how fast it changes. ${arx('2311.08697', 'EHT Collaboration 2022, ApJL 930, L15 (Paper IV)')}: the values of α (Table 5) and the mass.`],
+    ['Sgr A*, shadow size', `${arx('2311.09484', 'EHT Collaboration 2022, ApJL 930, L17 (Paper VI)')}. It splits the step from ring to shadow in two: how the bright ring compares with the shadow, and how the measured ring compares with the true one. It finds a shadow of 48.7 ± 7.0 µas. Against a hole without spin and the mass from S2, that is −8% (±9%) with the GRAVITY numbers and −4% (+9%, −10%) with the Keck numbers, which is consistent with Einstein's theory.`],
+    ['Distance of Sgr A*', `${arx('1910.03357', 'Reid et al. 2019, ApJ 885, 131')}: 8.15 ± 0.15 kpc.`],
+    ['Sgr A* from the star S2', `${arx('2112.07478', 'GRAVITY Collaboration 2022, A&A 657, L12')}: 4.297 ± 0.012 million at 8,277 parsecs, plus a possible common error of about 0.04 million. ${arx('1907.10731', 'Do et al. 2019, Science 365, 664')} (Keck): 3.951 ± 0.047 million at 7,935 parsecs as quoted by the telescope team. The open copy of that paper prints 3.964 million at 7,946 parsecs, which makes no difference here.`],
+    ['The critical curve', `Bardeen 1973, in <i>Black Holes (Les Astres Occlus)</i>. The formulas are written out in ${arx('2105.07101', 'Perlick and Tsupko 2022, Physics Reports 947, 1')}, equations 57 and 58. This page's curve was also compared with light rays traced one by one by <code>lib/kerr.js</code>.`],
+    ['The data themselves', 'Not used here. The calibrated measurements are public: <a href="https://github.com/eventhorizontelescope/2019-D01-01">2019-D01-01</a> for M87* (<a href="https://doi.org/10.25739/g85n-f134">DOI 10.25739/g85n-f134</a>) and <a href="https://github.com/eventhorizontelescope/2022-D02-01">2022-D02-01</a> for Sgr A* (<a href="https://doi.org/10.25739/m140-ct59">DOI 10.25739/m140-ct59</a>).'],
+    ['Constants', '<code>lib/kerr.js</code>, listed on the <a href="../calc-sheet/index.html">calc sheet</a>.'],
+  ].map(([k, v]) => `<p class="note"><b>${k}.</b> ${v}</p>`).join('');
+
+  load(PRESETS[0]);
+})();
+</script>
+</body>
+</html>

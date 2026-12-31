@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale of the universe · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only */
+  .page { overflow-wrap: break-word; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; scroll-margin-top: 12px; }
+  .view { position: relative; }
+  #sky { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; touch-action: pan-y; cursor: pointer; }
+  #readout { position: absolute; left: 8px; top: 8px; font: 12px/1.45 var(--mono); pointer-events: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+  .controls .row { flex: 1 1 100%; grid-template-columns: 44px 1fr; margin: 6px 0 2px; }
+  .controls .chips { flex: 1 1 100%; }
+  #about h3 { margin: 6px 0; font-size: 18px; }
+  #about .facts { grid-template-columns: minmax(92px, auto) minmax(0, 1fr); gap: 5px 10px; margin: 12px 0; font-size: 12.5px; }
+  #about .facts dd { white-space: normal; }
+  .keys { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); }
+  .keys li { display: flex; gap: 7px; align-items: center; }
+  .model { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  #ladder { table-layout: fixed; min-width: 620px; }
+  #ladder th:nth-child(1) { width: 23%; } #ladder th:nth-child(2) { width: 17%; } #ladder th:nth-child(n+3) { width: 20%; text-align: right; }
+  #ladder td.num, #edge td.num { white-space: normal; }
+  #edge td.num { min-width: 150px; }
+  #ladder tr.on td:first-child a { color: var(--text); font-weight: 600; }
+  .plain { padding-left: 20px; margin: 0; } .plain li { margin: 0 0 8px; }
+  sup { line-height: 0; }
+  @media (max-width: 760px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    #ladder { min-width: 0; } #ladder thead, #edge thead { display: none; } #ladder, #ladder tbody, #edge, #edge tbody { display: block; }
+    #ladder tr, #edge tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    #ladder td, #edge td { display: block; padding: 0; border: 0; } #ladder td.num, #edge td.num { text-align: left; white-space: normal; }
+    #ladder td.num::before { color: var(--muted); font-family: var(--sans, inherit); }
+    #ladder td:nth-child(3)::before { content: 'Real size  '; } #ladder td:nth-child(4)::before { content: 'Light takes  '; } #ladder td:nth-child(5)::before { content: 'In the model  '; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Scale of the universe</h1>
+    <p>From a star the size of a city to the edge of everything we can see, drawn to scale round one centre.</p>
+  </div>
+
+  <p>Every circle below is to scale and shares one centre, as if each thing had been set down on the same spot. A solid circle is a thing, and the circle is its outline. A broken circle is a distance: an orbit, or how far away something is. Step outward and watch each circle shrink into the middle while the next one comes in from the edge.</p>
+
+  <div class="card stage" id="stage">
+    <div>
+      <div class="view">
+        <canvas id="sky" tabindex="0" role="img" aria-label="Circles drawn to scale round one centre. This page needs JavaScript."></canvas>
+        <div id="readout" class="on-picture" aria-hidden="true"></div>
+      </div>
+      <div class="controls">
+        <button type="button" id="prev">◀ Smaller</button>
+        <button type="button" id="next">Larger ▶</button>
+        <button type="button" id="play" aria-pressed="false">Play outward</button>
+        <div class="row"><label for="zoom">Zoom</label><input type="range" id="zoom" step="0.005"></div>
+        <div class="chips" id="jumps"></div>
+      </div>
+      <ul class="keys" id="keys"></ul>
+    </div>
+    <div id="about" aria-live="polite"><p>This page needs JavaScript.</p></div>
+  </div>
+  <p class="note">Click a circle or its label to go to it. Once you have clicked the picture, the mouse wheel zooms and the arrow keys step from one circle to the next. On a touch screen, pinch with two fingers. The slider and the buttons do the same.</p>
+
+  <h2>The whole ladder, and a model of it</h2>
+  <p>To get a feel for these sizes, shrink everything by the same amount until one thing is small enough to hold. The last column shows how big everything else would then be.</p>
+  <p class="model">Shrink <select id="what" aria-label="The thing to shrink"></select> to the size of <select id="to" aria-label="The size to shrink it to"></select></p>
+  <p class="note" id="modelNote"></p>
+  <div class="scroll-x"><table class="grid" id="ladder"><thead><tr><th>Circle</th><th>What it is</th><th>Real size</th><th>Light takes</th><th>In the model</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">The list is ordered by the size of the circle. For a thing, "across" is its full width. For a distance, the figure is the radius of its circle. "Light takes" is the time for light to cross a thing, or to cover a distance. Out among the galaxies it counts the light that arrives now. Space was smaller while that light was on its way, so the trip took fewer years than the distance has light-years, and from the edge it took the whole age of the universe.</p>
+
+  <h2>Why the edge is 46 billion light-years away</h2>
+  <p id="edgeText"></p>
+  <div class="scroll-x"><table class="grid" id="edge"><thead><tr><th>Step</th><th style="text-align:right">Value</th></tr></thead><tbody></tbody></table></div>
+  <p class="note"><b>What "away" means out here.</b> It is the distance today: what a tape measure would read if the expansion could be stopped at this moment. Nobody can measure that directly. It is worked out from how much the light has been stretched on the way, together with the measured history of the expansion. The sums are done on this page by <code>lib/cosmos.js</code>, starting from numbers measured by the Planck satellite team together with surveys of galaxies: how fast space expands today, and how much of the universe is matter. The temperature of the oldest light gives the small share that is radiation.</p>
+
+  <h2>What is simplified</h2>
+  <ul class="plain">
+    <li><b>One centre for everything.</b> Real things are not nested like this. Only the orbits and the distances really are centred near here, and even then Earth and the Sun are treated as the same spot. Putting everything on one centre is what makes a comparison such as "this star would swallow that orbit" visible.</li>
+    <li><b>Directions mean nothing.</b> Where a label sits on its circle says nothing about where the thing is in the sky.</li>
+    <li><b>Orbits are drawn as circles</b>, each as wide as the real orbit at its widest. Real orbits are slightly oval, with the Sun or Earth a little off centre.</li>
+    <li><b>Some things have no sharp edge.</b> A giant star, the Oort cloud, a galaxy and a group of galaxies all fade out gradually. Their circles are round figures, and the notes say so.</li>
+    <li><b>Black holes are drawn at the size of the horizon of a hole without spin.</b> Spin makes the horizon smaller. At the fastest spin it has half the radius, by the usual way of marking distance near a hole, and half the surface. A camera far away would see a dark shadow about 2.6 times wider than the circle drawn here, because the hole bends light toward itself. Spin changes the width of that shadow only a little.</li>
+    <li><b>The shading inside the circles is decoration:</b> the planet colours, the spiral, the dots for galaxies. Only the size of each circle carries information.</li>
+    <li><b>Uncertainties are quoted, not drawn.</b> Each entry gives its number as published. The circles use the middle value.</li>
+    <li><b>The largest distances depend on the model of the expansion.</b> This page uses the simplest standard one, with the numbers measured by the Planck satellite. A different measured expansion rate would move the last three circles by a few percent.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <ul class="plain" id="sources"></ul>
+  <p class="note">More reading is in the <a href="../library/index.html">library</a>.</p>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/ring.js"></script>
+<script src="../lib/cosmos.js"></script>
+<script src="../lib/scale.js"></script>
+<script>
+(() => {
+  'use strict';
+  const S = Scale, THINGS = S.THINGS, N = THINGS.length, $ = id => document.getElementById(id);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = s => esc(s).replace(/10\^(-?\d+)/g, '10<sup>$1</sup>');           // powers of ten, raised
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ACCENT = css('--accent') || '#ffb36b', TEXT = css('--text') || '#e8eaf0', MUTED = css('--muted') || '#8a90a2';
+  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+  // ---------- the view: `view` is the logarithm of the half-width of the picture, in metres ----------
+  const FILL = 0.62;                                     // a chosen circle takes up this share of the half-width
+  const fitOf = t => Math.log10(t.r / FILL), MIN = fitOf(THINGS[0]) - 0.3, MAX = fitOf(THINGS[N - 1]) + 0.1;
+  let view = fitOf(S.byId.earth), sel = S.byId.earth.index, anim = 0, playing = 0;
+
+  // ---------- the picture ----------
+  const canvas = $('sky'), ctx = canvas.getContext('2d');
+  let W = 0, dpr = 1, shown = [], boxes = [];
+  // colours of the things that are drawn as lit balls and stars: [bright side, dark side]. Decoration only.
+  const LOOK = { neutron: ['#e6eeff', '#6f8fd8'], pluto: ['#e6d3bd', '#75614f'], moon: ['#dcdcdc', '#666666'], earth: ['#9ccbff', '#17468f'], jupiter: ['#f2d6b3', '#86603f'],
+    sun: ['#fff7dc', '#ffb347'], betelgeuse: ['#ffd3a6', '#e0562a'], vycma: ['#ffc18c', '#c2401c'] };
+  const LINE = { orbit: [rgba('#e8eaf0', 0.72), [7, 5]], far: [rgba('#9fd0ff', 0.8), [2, 5]], ruler: [rgba('#b7bccb', 0.8), [12, 4, 2, 4]], shell: [rgba('#9fd0ff', 0.6), [2, 5]], edge: [ACCENT, []] };
+  const circle = R => { ctx.beginPath(); ctx.arc(0, 0, R, 0, 2 * Math.PI); };
+  // a broken line gets a dark line under it, so that it still shows where it crosses something bright
+  const ring = (R, style, width, dash = []) => {
+    circle(R);
+    if (dash.length) { ctx.lineWidth = width + 2; ctx.strokeStyle = 'rgba(2,3,6,.55)'; ctx.stroke(); }
+    ctx.setLineDash(dash); ctx.lineWidth = width; ctx.strokeStyle = style; ctx.stroke(); ctx.setLineDash([]);
+  };
+  const disc = (R, style, alpha) => { circle(R); ctx.globalAlpha = alpha; ctx.fillStyle = style; ctx.fill(); ctx.globalAlpha = 1; };
+  const band = (inner, outer, style, alpha) => { ctx.beginPath(); ctx.arc(0, 0, outer, 0, 2 * Math.PI); ctx.arc(0, 0, inner, 0, 2 * Math.PI, true); ctx.globalAlpha = alpha; ctx.fillStyle = style; ctx.fill('evenodd'); ctx.globalAlpha = 1; };
+  const fade = (R0, R1, hex, a0) => { const g = ctx.createRadialGradient(0, 0, R0, 0, 0, R1); g.addColorStop(0, rgba(hex, a0)); g.addColorStop(1, rgba(hex, 0)); return g; };
+  // the same scatter of dots every time, for groups of galaxies
+  const DOTS = {};
+  function dots(t) {
+    if (DOTS[t.id]) return DOTS[t.id];
+    let seed = t.index * 7919 + 13;
+    const u = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+    const bell = () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()), out = [];
+    const knots = Array.from({ length: 7 }, () => { const a = 2 * Math.PI * u(), d = 0.75 * Math.sqrt(u()); return [d * Math.cos(a), d * Math.sin(a)]; });
+    while (out.length < 170) {
+      let x, y;
+      if (t.id === 'sloan') { x = 2 * u() - 1; y = 0.2 * Math.sin(2.4 * x + 1) + 0.06 * bell(); }                    // a wall: a wavy band
+      else if (u() < 0.6) { const c = knots[Math.floor(7 * u())]; x = c[0] + 0.09 * bell(); y = c[1] + 0.09 * bell(); }  // clumps
+      else { const a = 2 * Math.PI * u(), d = Math.sqrt(u()); x = d * Math.cos(a); y = d * Math.sin(a); }
+      if (x * x + y * y < 0.94) out.push([x, y, 0.6 + 1.1 * u() ** 3]);
+    }
+    return (DOTS[t.id] = out);
+  }
+  // each painter gets the entry, its radius in pixels, and how strongly to fill it (a thing's filling fades as it outgrows the view)
+  const PAINT = {
+    ball(t, R, a) { const [lit, dark] = LOOK[t.id], g = ctx.createRadialGradient(-0.35 * R, -0.35 * R, 0.05 * R, 0, 0, R); g.addColorStop(0, lit); g.addColorStop(1, dark); disc(R, g, a); ring(R, rgba(lit, 0.9), 1); },
+    star(t, R, a) {
+      const [lit, dark] = LOOK[t.id], g = ctx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, lit); g.addColorStop(0.7, lit); g.addColorStop(1, dark);
+      disc(1.3 * R, fade(R, 1.3 * R, dark, 0.5), a); disc(R, g, a); ring(R, rgba(lit, 0.9), 1);
+    },
+    hole(t, R, a) { disc(1.22 * R, fade(R, 1.22 * R, ACCENT, 0.6), a); disc(R, '#000', a); ring(R, '#ffe2bd', 1.4); },
+    galaxy(t, R, a) {
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      g.addColorStop(0, rgba('#fff4dc', 0.95)); g.addColorStop(0.12, rgba('#ffe2bd', 0.5)); g.addColorStop(0.5, rgba('#9db8ff', 0.16)); g.addColorStop(1, rgba('#9db8ff', 0.03));
+      disc(R, g, a);
+      ctx.globalAlpha = 0.45 * a; ctx.strokeStyle = '#c8d6ff'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.05 * R);
+      for (const turn of [0, Math.PI]) {                                   // two arms that wind outward
+        ctx.beginPath();
+        for (let k = 0; k <= 60; k++) { const th = 3.6 * k / 60, d = 0.12 * R * Math.exp(0.56 * th); ctx.lineTo(d * Math.cos(th + turn), d * Math.sin(th + turn)); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ring(R, rgba('#c8d6ff', 0.6), 1);
+    },
+    swarm(t, R, a) {
+      if (R > 12) { ctx.fillStyle = '#dfe6ff'; ctx.globalAlpha = 0.75 * a; const s = clamp(R / 170, 0.55, 1.5); for (const [x, y, d] of dots(t)) { ctx.beginPath(); ctx.arc(x * R, y * R, d * s, 0, 2 * Math.PI); ctx.fill(); } ctx.globalAlpha = 1; }
+      ring(R, rgba('#c8d6ff', 0.6), 1);
+    },
+    shell(t, R, a, k) { const inner = t.inner * S.UNIT.AU * k; band(inner, R, '#9fd0ff', 0.1 * a); ring(inner, rgba('#9fd0ff', 0.3), 1, [2, 5]); ring(R, ...LINE.shell.slice(0, 1), 1.1, LINE.shell[1]); },
+    orbit(t, R) { ring(R, LINE.orbit[0], 1.1, LINE.orbit[1]); },
+    far(t, R) { ring(R, LINE.far[0], 1.1, LINE.far[1]); },
+    ruler(t, R) { ring(R, LINE.ruler[0], 1, LINE.ruler[1]); },
+    edge(t, R) { band(R, 1.1 * R, fade(R, 1.1 * R, ACCENT, 0.5), 1); ring(R, ACCENT, 2); },
+  };
+  const NAME_FONT = '600 12px system-ui, "Segoe UI", sans-serif', SUB_FONT = '11px ui-monospace, "Cascadia Mono", Consolas, monospace';
+
+  function draw() {
+    if (!W) return;
+    const half = W / 2, k = half / 10 ** view, far = half * Math.SQRT2;       // k: pixels per metre. far: centre to corner.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#020306'; ctx.fillRect(0, 0, W, W);
+    ctx.save(); ctx.translate(half, half);
+    shown = [];
+    for (let i = N - 1; i >= 0; i--) {                                         // largest first, so the smaller lie on top
+      const t = THINGS[i], R = t.r * k;
+      if (R < 1.5 || R > 1.25 * far) continue;
+      PAINT[t.kind](t, R, clamp((1.25 - R / far) / 0.5, 0, 1), k);
+      if (i === sel) ring(R, ACCENT, 2.4, (LINE[t.kind] || [0, []])[1]);
+      if (R < far) shown.push([t, R]);
+    }
+    ctx.restore();
+    labels(half); bar(k);
+    const here = shown.filter(([, R]) => R >= 10).map(([t]) => t.name).reverse();
+    canvas.setAttribute('aria-label', `Circles drawn to scale round one centre. The view is ${S.lengthText(2 * 10 ** view, 2)} across. In view, smallest first: ${here.join(', ') || 'nothing'}. Chosen: ${THINGS[sel].name}.`);
+  }
+
+  // A label sits on its circle, at the first of several angles where it fits in the picture and covers no other label.
+  function labels(half) {
+    const pad = $('readout'), hit = (b, x, y, w, h) => x < b.x + b.w + 3 && b.x < x + w + 3 && y < b.y + b.h + 3 && b.y < y + h + 3;
+    boxes = [{ x: 0, y: 0, w: pad.offsetLeft + pad.offsetWidth + 4, h: pad.offsetTop + pad.offsetHeight + 4 }, { x: 0, y: W - 34, w: 0.36 * W + 20, h: 34 }];   // kept clear: the readout and the scale bar
+    const order = shown.filter(([t, R]) => R >= 10 || t.index === sel).sort((p, q) => (q[0].index === sel) - (p[0].index === sel) || Math.abs(Math.log(p[1] / (0.55 * half))) - Math.abs(Math.log(q[1] / (0.55 * half))));
+    for (const [t, R] of order) {
+      const sub = S.sizeText(t), on = t.index === sel, h = 34;
+      ctx.font = NAME_FONT; let w = ctx.measureText(t.name).width; ctx.font = SUB_FONT; w = Math.ceil(Math.max(w, ctx.measureText(sub).width)) + 14;
+      const base = (t.index * 137.508 + 40) % 360;
+      let at = null;
+      for (let step = 0; step <= 12 && !at; step++) for (const sign of step ? [1, -1] : [1]) for (const side of R < 0.55 * half ? [1, -1] : [-1, 1]) {
+        const a = (base + sign * step * 15) * Math.PI / 180, cx = Math.cos(a), sy = -Math.sin(a), px = half + R * cx, py = half + R * sy, ox = cx * side, oy = sy * side;
+        const x = ox > 0.35 ? px + 7 : ox < -0.35 ? px - 7 - w : px - w / 2, y = oy > 0.35 ? py + 7 : oy < -0.35 ? py - 7 - h : py - h / 2;
+        if (at || x < 4 || y < 4 || x + w > W - 4 || y + h > W - 4 || boxes.some(b => hit(b, x, y, w, h))) continue;
+        at = { x, y, w, h, px, py, t };
+      }
+      if (!at) continue;
+      boxes.push(at);
+      ctx.beginPath(); ctx.arc(at.px, at.py, 2.6, 0, 2 * Math.PI); ctx.fillStyle = on ? ACCENT : TEXT; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(at.x, at.y, w, h, 7); ctx.fillStyle = 'rgba(6,8,13,.8)'; ctx.fill();
+      if (on) { ctx.lineWidth = 1; ctx.strokeStyle = ACCENT; ctx.stroke(); }
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      ctx.font = NAME_FONT; ctx.fillStyle = on ? ACCENT : TEXT; ctx.fillText(t.name, at.x + 7, at.y + 14);
+      ctx.font = SUB_FONT; ctx.fillStyle = MUTED; ctx.fillText(sub, at.x + 7, at.y + 27);
+    }
+  }
+
+  // a scale bar of a round length
+  const BARS = [['km', S.UNIT.km, 8], ['AU', S.UNIT.AU, 4], ['light-years', S.UNIT.ly, 10]].flatMap(([unit, size, top]) =>
+    Array.from({ length: 3 * (top + 1) }, (_, j) => { const v = [1, 2, 5][j % 3] * 10 ** Math.floor(j / 3); return { m: v * size, text: `${S.count(v)} ${v === 1 ? unit.replace(/s$/, '') : unit}` }; })).sort((p, q) => p.m - q.m);
+  function bar(k) {
+    const b = BARS.filter(x => x.m * k <= 0.3 * W).pop() || BARS[0], len = b.m * k, y = W - 12;
+    ctx.beginPath(); ctx.moveTo(10, y - 5); ctx.lineTo(10, y); ctx.lineTo(10 + len, y); ctx.lineTo(10 + len, y - 5); ctx.lineWidth = 1.3; ctx.strokeStyle = TEXT; ctx.stroke();
+    ctx.font = SUB_FONT; ctx.fillStyle = MUTED; ctx.textAlign = 'left'; ctx.fillText(b.text, 10, y - 9);
+  }
+
+  // ---------- the chosen thing, in words ----------
+  const MORE = { sgra: ['../sgr-a-star/index.html', 'Weigh it yourself from the orbit of a star'], m87: ['../m87-ring/index.html', 'Weigh it yourself from its ring'] };
+  const cite = ([label, url]) => url ? `<a href="${url}">${esc(label)}</a>` : esc(label);
+  function about() {
+    const t = THINGS[sel], rows = [], src = S.SOURCES[t.src], also = t.also && S.SOURCES[t.also], before = THINGS[sel - 1], after = THINGS[sel + 1], hole = S.hole(t), far = S.distant(t);
+    const row = (k, v) => rows.push(`<dt>${k}</dt><dd>${v}</dd>`), ratio = (p, q) => S.count(p.r / q.r, p.r / q.r < 100 ? 2 : 3);
+    row(t.solid ? 'Across' : t.kind === 'ruler' && !t.say ? 'Length' : 'Distance', S.lengths(S.size(t), S.figures(t)).map(html).join('<br>'));
+    row(S.lightLabel(t), S.timeText(S.lightTime(t)));
+    if (hole) {
+      row('Horizon', `${html(S.lengthText(hole.rs))} in radius without spin` + (hole.horizon ? `<br>${html(S.lengthText(hole.horizon))} with spin ${hole.spin}` : ''));
+      row('Shadow', `${S.count(hole.shadow / hole.rs, 2)} times wider, seen from far away`);
+    }
+    if (far) {
+      row('Light set out', `${S.timeText(far.lookback)} ago, when the universe was ${S.timeText(far.ageThen)} old`);
+      row('Distance then', html(S.lengthText(far.then)));
+      row('Light stretched', `${S.count(far.stretch, 3)} times on the way`);
+      row('Moving away', `at ${S.count(far.recession, 2)} times the speed of light, today`);
+    }
+    if (before) row('Circle before', `${esc(before.name)}, ${ratio(t, before)} times smaller`);
+    if (after) row('Circle after', `${esc(after.name)}, ${ratio(after, t)} times larger`);
+    if (S.published(t)) row('As published', esc(S.published(t)));
+    const links = [];
+    if (hole) links.push(`<a href="../black-hole/index.html?m=${hole.mass}${hole.spin === null ? '' : '&a=' + hole.spin}">See this black hole</a>`);
+    if (MORE[t.id]) links.push(`<a href="${MORE[t.id][0]}">${MORE[t.id][1]}</a>`);
+    $('about').innerHTML = `<span class="tag">${esc(t.what)}</span><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p><dl class="facts">${rows.join('')}</dl>` +
+      (t.note ? `<p class="note">${esc(t.note)}</p>` : '') + (links.length ? `<p class="note">${links.join(' · ')}</p>` : '') +
+      `<p class="note">Source: ${cite(src)}${also ? '. The later study: ' + cite(also) : ''}</p>`;
+    for (const tr of $('ladder').tBodies[0].rows) tr.classList.toggle('on', +tr.dataset.i === sel);
+    $('prev').disabled = sel === 0; $('next').disabled = sel === N - 1;
+  }
+
+  // ---------- moving ----------
+  function show() {
+    draw();
+    const across = 2 * 10 ** view;
+    $('readout').innerHTML = `View: ${html(S.lengthText(across, 2))} across<br>${S.crossing(across, 2)}`;
+    $('zoom').value = view; $('zoom').setAttribute('aria-valuetext', `${S.lengthText(across, 2)} across`);
+  }
+  function go(to) {                                       // glide to a zoom level, or jump if motion is unwanted or the page is hidden
+    cancelAnimationFrame(anim); to = clamp(to, MIN, MAX);
+    if (still.matches || document.hidden) { view = to; show(); return; }
+    const from = view, t0 = performance.now(), ms = 450 + 200 * Math.min(5, Math.abs(to - from));
+    const step = now => { const u = clamp((now - t0) / ms, 0, 1), e = u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2; view = from + (to - from) * e; show(); if (u < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+  function choose(i) { sel = clamp(i, 0, N - 1); about(); go(fitOf(THINGS[sel])); }
+  function free(v) {                                      // zooming by hand: the chosen thing becomes the largest one that fits in view
+    stop(); cancelAnimationFrame(anim); view = clamp(v, MIN, MAX);
+    let i = 0; while (i + 1 < N && THINGS[i + 1].r <= 0.97 * 10 ** view) i++;
+    if (i !== sel) { sel = i; about(); }
+    show();
+  }
+  function stop() { clearTimeout(playing); playing = 0; $('play').textContent = 'Play outward'; $('play').classList.remove('on'); $('play').setAttribute('aria-pressed', 'false'); }
+  function play() {
+    if (playing) return stop();
+    $('play').textContent = 'Stop'; $('play').classList.add('on'); $('play').setAttribute('aria-pressed', 'true');
+    const step = () => { if (sel >= N - 1) return stop(); choose(sel + 1); playing = setTimeout(step, 2800); };
+    if (sel >= N - 1) choose(0);
+    playing = setTimeout(step, sel === 0 ? 1500 : 60);
+  }
+
+  $('prev').onclick = () => { stop(); choose(sel - 1); };
+  $('next').onclick = () => { stop(); choose(sel + 1); };
+  $('play').onclick = play;
+  $('zoom').min = MIN; $('zoom').max = MAX; $('zoom').oninput = () => free(+$('zoom').value);
+  for (const [name, id] of [['Earth', 'earth'], ['The Sun', 'sun'], ['The planets', 'neptune'], ['Nearest star', 'proxima'], ['Milky Way', 'milkyway'], ['Cosmic web', 'sloan'], ['The edge', 'edge']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => { stop(); choose(S.byId[id].index); }; $('jumps').append(b);
+  }
+  canvas.addEventListener('wheel', e => {
+    // The wheel zooms only once the picture has been clicked. Otherwise a reader scrolling down the page would get stuck on it.
+    if (document.activeElement !== canvas) return;
+    const to = view + clamp(e.deltaY, -120, 120) * 0.0022;
+    if ((to < MIN && view <= MIN) || (to > MAX && view >= MAX)) return;     // at either end, let the page scroll
+    e.preventDefault(); free(to);
+  }, { passive: false });
+  canvas.addEventListener('keydown', e => {
+    const move = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (move) { stop(); choose(sel + move); } else if (e.key === 'Home') { stop(); choose(0); } else if (e.key === 'End') { stop(); choose(N - 1); }
+    else if (e.key === '+' || e.key === '=') free(view - 0.15); else if (e.key === '-') free(view + 0.15); else return;
+    e.preventDefault();
+  });
+  // a click goes to the label or circle under it; two fingers pinch
+  const fingers = new Map(); let pinch = null, moved = 0;
+  const spread = () => { const [p, q] = [...fingers.values()]; return Math.hypot(p.x - q.x, p.y - q.y) || 1; };
+  canvas.addEventListener('pointerdown', e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (fingers.size === 2) pinch = { d: spread(), view }; });
+  canvas.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) return;
+    const f = fingers.get(e.pointerId); moved += Math.abs(e.clientX - f.x) + Math.abs(e.clientY - f.y); f.x = e.clientX; f.y = e.clientY;
+    if (pinch && fingers.size === 2) free(pinch.view - Math.log10(spread() / pinch.d));
+  });
+  const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+  canvas.addEventListener('pointercancel', lift);
+  canvas.addEventListener('pointerup', e => {
+    const wasPinch = !!pinch || fingers.size > 1; lift(e);
+    if (wasPinch || moved > 8) return;
+    const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, d = Math.hypot(x - W / 2, y - W / 2);
+    const label = boxes.find(b => b.t && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    const near = shown.filter(([, R]) => Math.abs(R - d) < 9).sort((p, q) => Math.abs(p[1] - d) - Math.abs(q[1] - d))[0];
+    const t = label ? label.t : near ? near[0] : null;
+    if (t) { stop(); choose(t.index); }
+  });
+  new ResizeObserver(() => {
+    const w = Math.round(canvas.clientWidth); if (!w || w === W) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2); W = w; canvas.width = canvas.height = Math.round(w * dpr); show();
+  }).observe(canvas);
+
+  // ---------- the key ----------
+  const sample = (style, dash, width = 1.3) => `<svg width="30" height="12" aria-hidden="true"><path d="M1 6H29" fill="none" stroke="${style}" stroke-width="${width}" stroke-dasharray="${dash.join(' ')}"/></svg>`;
+  $('keys').innerHTML = [[sample(TEXT, []), 'a thing, at its true size'], [sample(...LINE.orbit), 'an orbit'], [sample(...LINE.far), 'the distance to something'],
+    [sample(...LINE.ruler), 'a unit of length or a limit'], [sample(ACCENT, [], 2.4), 'chosen']].map(([svg, s]) => `<li>${svg}<span>${s}</span></li>`).join('');
+
+  // ---------- the ladder and the model ----------
+  for (const [el, list, first] of [[$('what'), ['earth', 'sun', 'neptune', 'milkyway'].map(id => [id, S.byId[id].name]), 'sun'], [$('to'), S.EVERYDAY.map(e => [e.id, `${e.name} (${S.lengthText(e.m)})`]), 'football']]) {
+    el.innerHTML = list.map(([v, s]) => `<option value="${v}"${v === first ? ' selected' : ''}>${esc(s)}</option>`).join('');
+    el.onchange = ladder;
+  }
+  function ladder() {
+    const thing = S.byId[$('what').value], to = S.EVERYDAY.find(e => e.id === $('to').value), m = S.shrink(thing.id, to.m);
+    $('ladder').tBodies[0].innerHTML = THINGS.map(t => `<tr data-i="${t.index}"><td><a href="#stage" data-i="${t.index}">${esc(t.name)}</a></td><td>${esc(t.what)}</td><td class="num">${html(S.sizeText(t))}</td>` +
+      `<td class="num">${S.timeText(S.lightTime(t))}</td><td class="num">${html(S.lengthText(m.of(S.size(t))))}</td></tr>`).join('');
+    $('modelNote').innerHTML = `With ${esc(thing.name.replace(/^The /, 'the '))} as wide as ${esc(to.name)}, everything is ${html(S.count(m.factor, 2))} times smaller than life. Light, the fastest thing there is, moves through this model at ${html(S.crawl(m.light))}.` +
+      (thing.solid ? '' : ' (For an orbit, the size that is matched is the distance from the centre.)');
+    about();
+  }
+  $('ladder').addEventListener('click', e => { const a = e.target.closest('a[data-i]'); if (!a) return; e.preventDefault(); stop(); choose(+a.dataset.i); $('stage').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); canvas.focus({ preventScroll: true }); });
+
+  // ---------- the edge, step by step ----------
+  {
+    const e = S.edgeFacts(), c = Kerr.SI.C, len = m => html(S.lengthText(m)), pub = e.agePublished, grows = S.count(e.horizon / (c * e.age), 2);
+    $('edgeText').innerHTML = `The universe is ${S.timeText(e.age)} old, so it seems that the farthest thing we can see should be ${len(c * e.age)} away. It is ${grows} times farther than that, because space has been stretching the whole time. ` +
+      `Take the oldest light there is, a faint glow from every direction called the cosmic microwave background. It was released when the universe was ${S.timeText(e.lastAge)} old, by hot gas that was then only ${len(e.lastThen)} from the spot where we are now. ` +
+      `The light set off toward us, but the space in front of it kept growing, and the trip took almost the whole age of the universe. Meanwhile the gas that sent it was carried away. Today that matter, long since gathered into galaxies and the thin gas between them, is ${len(e.last)} from here.`;
+    $('edge').tBodies[0].innerHTML = [
+      ['Age of the universe. The Planck team\'s own figure is ' + `${pub[0]} ± ${pub[1].toFixed(3)} billion years.`, S.timeText(e.age, 4)],
+      ['How far light would get in that time through space that stood still', len(c * e.age)],
+      ['Where the oldest light was released, as far away as it was then', len(e.lastThen)],
+      ['The same place today', len(e.last)],
+      ['The edge: the farthest place from which any signal could have reached us', len(e.horizon)],
+      ['From edge to edge', len(2 * e.horizon)],
+      ['Hubble distance: where galaxies move away at the speed of light today', len(e.hubble)],
+    ].map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join('');
+  }
+
+  // ---------- sources ----------
+  $('sources').innerHTML = Object.entries(S.SOURCES).map(([key, [label, url]]) => {
+    const used = THINGS.filter(t => t.src === key || t.also === key).map(t => t.name.replace(/^The /, 'the ').replace(/^A /, 'a '));
+    return `<li>${cite([label, url])}. <span class="note">For ${esc(used.join(', '))}.</span></li>`;
+  }).join('') + '<li>Constants: <code>lib/kerr.js</code>, listed on the <a href="../calc-sheet/index.html">calc sheet</a>.</li>';
+
+  ladder(); show();
+})();
+</script>
+</body>
+</html>

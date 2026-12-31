@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only */
+  .page { overflow-wrap: break-word; }
+  .books { min-width: 580px; }
+  .books td:nth-child(1) { width: 34%; }
+  .books td:nth-child(2) { width: 22%; }
+  .books td:nth-child(3) { width: 16%; }
+  .papers td:first-child { width: 52%; }
+  .card .tag { display: block; margin-bottom: 8px; }
+  /* phones: each book stacks into one block instead of a sideways-scrolling table */
+  @media (max-width: 600px) {
+    .books { min-width: 0; display: block; }
+    .books thead { display: none; }
+    .books tbody, .books tr, .books td { display: block; }
+    .books td:nth-child(n) { width: auto; }
+    .books tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .books td:nth-child(n) { padding: 0; border: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Library</h1>
+    <p>The books, open data and papers this project draws on, and ideas for what to do next.</p>
+  </div>
+
+  <h2>Books</h2>
+  <p>Start with the first two.</p>
+  <div class="scroll-x">
+    <table class="grid books">
+      <thead><tr><th>Book</th><th>Authors</th><th>Level</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a href="https://wwnorton.com/books/9780393351378">The Science of Interstellar</a> (2014)</td>
+          <td>Kip Thorne</td>
+          <td>Popular</td>
+          <td>The science behind the film, including its black hole. Closest to what this site built.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.eftaylor.com/exploringblackholes">Exploring Black Holes</a>, 2nd ed. (2018)</td>
+          <td>Edwin F. Taylor, John Archibald Wheeler, Edmund Bertschinger</td>
+          <td>Calculus, no tensors. Free online.</td>
+          <td>Work through orbits, light paths and spin yourself.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.cambridge.org/highereducation/books/gravity/F9085ABB699F7A3A05ADD0B3930D98E0">Gravity: An Introduction to Einstein’s General Relativity</a> (2003; Cambridge reissue 2021)</td>
+          <td>James B. Hartle</td>
+          <td>Undergraduate</td>
+          <td>The next proper step in general relativity.</td>
+        </tr>
+        <tr>
+          <td><a href="https://academic.oup.com/book/52805">The Mathematical Theory of Black Holes</a> (1983; Oxford Classic Texts 1998)</td>
+          <td>S. Chandrasekhar</td>
+          <td>Advanced reference</td>
+          <td>The full mathematics of light and particle paths.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.cambridge.org/core/books/accretion-power-in-astrophysics/947D22ABED5F539344E230AD5D02A7F5">Accretion Power in Astrophysics</a>, 3rd ed. (2002)</td>
+          <td>Juhan Frank, Andrew King, Derek Raine</td>
+          <td>Advanced undergraduate and graduate</td>
+          <td>Accretion disks.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.cambridge.org/core/books/an-introduction-to-modern-astrophysics/140DDF8A480C3841DCCD76D66984D858">An Introduction to Modern Astrophysics</a>, 2nd ed. (Cambridge, 2017)</td>
+          <td>Bradley W. Carroll, Dale A. Ostlie</td>
+          <td>Undergraduate</td>
+          <td>Future pages: neutron stars, galaxies, cosmology.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Open data</h2>
+  <div class="cards">
+    <section class="card">
+      <h3>The orbit of the star S2</h3>
+      <p>Positions and line-of-sight speeds of a star circling the black hole at the centre of the Milky Way. Published by Gillessen and colleagues in 2009.</p>
+      <p>Use: fit the orbit and weigh the black hole. The <a href="../sgr-a-star/index.html">Weigh Sagittarius A*</a> page does this with rows you paste in.</p>
+      <p><a href="https://vizier.cfa.harvard.edu/viz-bin/VizieR?-source=J/ApJ/707/L114">VizieR J/ApJ/707/L114</a> · <a href="https://arxiv.org/abs/0910.3069">paper</a></p>
+    </section>
+    <section class="card">
+      <h3>First M87 EHT Results: Calibrated Data</h3>
+      <p>The Event Horizon Telescope’s calibrated radio measurements of M87* from April 2017. Data set DOI 10.25739/g85n-f134.</p>
+      <p>Use: compare the measured ring size with what the simulation predicts for that mass. The <a href="../m87-ring/index.html">Weigh M87*</a> page starts from the published ring size, not from these measurements.</p>
+      <p><a href="https://github.com/eventhorizontelescope/2019-D01-01">EHT data release 2019-D01-01</a></p>
+    </section>
+    <section class="card">
+      <h3>Pantheon+ and SH0ES supernovae</h3>
+      <p>Brightness and redshift for 1,701 measurements of Type Ia supernovae, with the table of how their errors are tied together. Published by the Pantheon+ and SH0ES teams in 2022. The release states no licence.</p>
+      <p>Use: measure how fast space expands and how much of the universe is matter. The <a href="../expansion/index.html">Measure the expansion</a> page does this with a summary of the release, built by <code>tools/supernovae-build.js</code>.</p>
+      <p><a href="https://github.com/PantheonPlusSH0ES/DataRelease">Pantheon+ and SH0ES data release</a></p>
+    </section>
+    <section class="card">
+      <h3>GW150914</h3>
+      <p>LIGO’s first detection of gravitational waves, from two black holes merging. Published by the Gravitational Wave Open Science Center.</p>
+      <p>Use: plot the signal, hear the chirp, load the final black hole’s spin into the simulation. The <a href="../merger/index.html">Hear two black holes merge</a> page plays and draws three seconds of the two recordings, cleaned, beside a signal built from formulas, and weighs the pair from both. Its step on the hole that is left opens the black hole page with that hole’s mass and spin.</p>
+      <p><a href="https://gwosc.org/events/GW150914/">gwosc.org event page</a> · <a href="https://doi.org/10.7935/K5MW2F23">DOI 10.7935/K5MW2F23</a> · licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+      <p>With the recordings the Center publishes the wave of one full solution of Einstein’s equations for a pair like this one: simulation SXS:BBH:0305 from the <a href="https://www.black-holes.org/waveforms">SXS Gravitational Waveform Database</a>, courtesy of the SXS Collaboration (<a href="https://doi.org/10.5281/zenodo.3301877">its public record</a>, also CC BY 4.0). The merger page lays that wave over the recording, weighs the pair with it, and uses it to show why the simple weighing comes out heavy.</p>
+    </section>
+    <section class="card">
+      <h3>Deep Star Maps 2020</h3>
+      <p>All-sky star maps built from star catalogues by NASA’s Scientific Visualization Studio.</p>
+      <p>Use: put a real sky behind the black hole.</p>
+      <p><a href="https://science.nasa.gov/svs/deep-star-maps-2020">NASA SVS 4851</a></p>
+    </section>
+  </div>
+
+  <h2>Papers behind the pages</h2>
+  <table class="grid papers">
+    <thead><tr><th>Paper</th><th>What it gives this project</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://articles.adsabs.harvard.edu/pdf/1972ApJ...178..347B">Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation</a><br>Bardeen, Press, Teukolsky. ApJ 178, 347 (1972).</td>
+        <td>Formulas for the innermost stable orbit and the light orbit around a spinning hole.</td>
+      </tr>
+      <tr>
+        <td>Timelike and null geodesics in the Kerr metric<br>Bardeen. In <i>Black Holes (Les Astres Occlus)</i>, eds. DeWitt and DeWitt, Gordon and Breach, pp. 215–239 (1973). No open copy linked; see <a href="https://arxiv.org/abs/1902.11196">Luminet’s history</a>, which cites it.</td>
+        <td>The outline of a spinning black hole’s shadow.</td>
+      </tr>
+      <tr>
+        <td><a href="https://articles.adsabs.harvard.edu/pdf/1974ApJ...191..499P">Disk-accretion onto a black hole. Time-averaged structure of accretion disk</a><br>Page, Thorne. ApJ 191, 499 (1974).</td>
+        <td>How bright a thin disk is at each radius, with relativity included. The black hole page uses this formula for the glow of its disk.</td>
+      </tr>
+      <tr>
+        <td><a href="https://articles.adsabs.harvard.edu/pdf/1979A%26A....75..228L">Image of a spherical black hole with thin accretion disk</a><br>Luminet. A&amp;A 75, 228 (1979).</td>
+        <td>An early computed image of a black hole with a disk, to check our picture against.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1502.03808">Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar</a><br>James, von Tunzelmann, Franklin, Thorne. Class. Quantum Grav. 32, 065001 (2015).</td>
+        <td>How to trace light around a spinning hole and turn it into an image.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.3847/2041-8213/ab0ec7">First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole</a><br>EHT Collaboration. ApJL 875, L1 (2019).</td>
+        <td>The measured ring around M87*, the real picture to compare with.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.3847/2041-8213/ac6674">First Sagittarius A* Event Horizon Telescope results. I. The shadow of the supermassive black hole in the center of the Milky Way</a><br>EHT Collaboration. ApJL 930, L12 (2022).</td>
+        <td>The same kind of picture for our own galaxy’s black hole.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.3847/2041-8213/ac6756">First Sagittarius A* Event Horizon Telescope results. VI. Testing the black hole metric</a><br>EHT Collaboration. ApJL 930, L17 (2022).</td>
+        <td>Tests of whether the shadow matches general relativity.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1906.11243">First M87 Event Horizon Telescope results. VI. The shadow and mass of the central black hole</a><br>EHT Collaboration. ApJL 875, L6 (2019).</td>
+        <td>How the size of the ring was turned into a mass: the distance, and the factor between ring and mass. The Weigh M87* page uses its numbers.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2311.08697">First Sagittarius A* Event Horizon Telescope results. IV. Variability, morphology, and black hole mass</a><br>EHT Collaboration. ApJL 930, L15 (2022).</td>
+        <td>The ring of Sagittarius A*, and eleven values of that factor, one for each way of measuring the ring.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2105.07101">Calculating black hole shadows: review of analytical studies</a><br>Perlick, Tsupko. Physics Reports 947, 1 (2022).</td>
+        <td>Bardeen’s formulas for the outline of the shadow, written out. The Weigh M87* page draws that outline.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/9910099">A new form of the Kerr solution</a><br>Doran. Phys. Rev. D 61, 067503 (2000).</td>
+        <td>A spinning hole described by observers who fall in from rest far away. The camera that arrives from far away on the black hole page is one of them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/0411060">The river model of black holes</a><br>Hamilton, Lisle. Am. J. Phys. 76, 519 (2008).</td>
+        <td>A way to picture falling in: space flows into the hole like a river, and at the horizon it flows at the speed of light.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1807.09409">Detection of the gravitational redshift in the orbit of the star S2</a><br>GRAVITY Collaboration. A&amp;A 615, L15 (2018).</td>
+        <td>S2’s light is shifted by relativity, a check beyond Newton’s orbit.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2004.07187">Detection of the Schwarzschild precession in the orbit of the star S2</a><br>GRAVITY Collaboration. A&amp;A 636, L5 (2020).</td>
+        <td>S2’s orbit slowly turns, as general relativity predicts.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1602.03837">Observation of Gravitational Waves from a Binary Black Hole Merger</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. Lett. 116, 061102 (2016).</td>
+        <td>The first recorded gravitational wave, GW150914: the masses, the distance, the hole that was left, the energy radiated, and the case that the two bodies were black holes. The merger page compares its own numbers with these.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1602.03840">Properties of the Binary Black Hole Merger GW150914</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. Lett. 116, 241102 (2016).</td>
+        <td>The chirp mass of GW150914 at the source and as received, and the expanding universe assumed for its redshift.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1602.03841">Tests of General Relativity with GW150914</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. Lett. 116, 221101 (2016).</td>
+        <td>The pitch and fading time of the final hole’s ringing, worked out from its mass and spin.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1608.01940">The basic physics of the binary black hole merger GW150914</a><br>LIGO Scientific and Virgo Collaborations. Annalen der Physik 529, 1600209 (2017).</td>
+        <td>The weighing done by hand: the chirp mass from the moments the signal changes sign, and why the pair must be black holes. The merger page follows it step by step.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1606.04855">GW151226: Observation of Gravitational Waves from a 22-Solar-Mass Binary Black Hole Coalescence</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. Lett. 116, 241103 (2016).</td>
+        <td>A lighter pair with dozens of swings. A preset on the merger page.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2009.01075">GW190521: A Binary Black Hole Merger with a Total Mass of 150 Suns</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. Lett. 125, 101102 (2020).</td>
+        <td>A pair so heavy that only a few swings were recorded. A preset on the merger page.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1811.12907">GWTC-1: A Gravitational-Wave Transient Catalog of Compact Binary Mergers</a><br>LIGO Scientific and Virgo Collaborations. Phys. Rev. X 9, 031040 (2019).</td>
+        <td>A second analysis of the first events, with slightly different numbers. The merger page keeps the numbers of the first papers.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.1016/j.softx.2021.100658">Open data from the first and second observing runs of Advanced LIGO and Advanced Virgo</a><br>LIGO Scientific and Virgo Collaborations. SoftwareX 13, 100658 (2021).</td>
+        <td>How the public recordings are made and what is in them. The paper the Open Science Center asks to be cited by those who use its data, as the merger page does for GW150914.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1607.05377">Modeling the source of GW150914 with targeted numerical-relativity simulations</a><br>Lovelace and others. Class. Quantum Grav. 33, 244002 (2016).</td>
+        <td>A supercomputer solution of Einstein’s full equations for a pair like GW150914: its masses, its spins and the hole it leaves. It is the solution whose wave the Open Science Center publishes with the recording, and the merger page weighs the recording with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1904.04831">The SXS Collaboration catalog of binary black hole simulations</a><br>Boyle and others. Class. Quantum Grav. 36, 195006 (2019).</td>
+        <td>The public catalogue that solution belongs to. Its record there names this paper and the one above as the two to credit.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/9501027">Gravitational-Radiation Damping of Compact Binary Systems to Second Post-Newtonian Order</a><br>Blanchet, Damour, Iyer, Will, Wiseman. Phys. Rev. Lett. 74, 3515 (1995).</td>
+        <td>The first three corrections to the chirp formula, for bodies that are no longer slow, with what spins along the orbit’s axis add.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/0907.0700">Comparison of post-Newtonian templates for compact binary inspiral signals in gravitational-wave detectors</a><br>Buonanno, Iyer, Ochsner, Pan, Sathyaprakash. Phys. Rev. D 80, 084043 (2009).</td>
+        <td>The fourth, fifth and sixth corrections, for holes without spin. The merger page makes a wave that follows the whole series and reads it beside the full solution above: the two read nearly alike where the holes are still slow. The paper itself remarks that this form of the series, carried this far, agrees better with simulations, and that this is a coincidence.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/9709032">Gravitational waves from inspiraling compact binaries: The quadrupole-moment term</a><br>Poisson. Phys. Rev. D 57, 5287 (1998). With <a href="https://arxiv.org/abs/astro-ph/0504538">Self-interaction spin effects in inspiralling compact binaries</a>, Mikóczi, Vasúth, Gergely. Phys. Rev. D 71, 124043 (2005).</td>
+        <td>What each hole’s own spin adds to the third correction: its bulge, and the spin’s pull on itself.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.1103/PhysRev.131.435">Gravitational Radiation from Point Masses in a Keplerian Orbit</a><br>Peters, Mathews. Phys. Rev. 131, 435 (1963). With <a href="https://doi.org/10.1103/PhysRev.136.B1224">Gravitational Radiation and the Motion of Two Point Masses</a>, Peters. Phys. Rev. 136, B1224 (1964). Neither is open to read.</td>
+        <td>The waves that two circling masses send out, and how fast their orbit shrinks because of it: the chirp.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/0512160">Gravitational-wave spectroscopy of massive black holes with the space interferometer LISA</a><br>Berti, Cardoso, Will. Phys. Rev. D 73, 064030 (2006).</td>
+        <td>Fits for the pitch and fading time of a spinning hole’s ringing, and a table of the exact values behind them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/0904.2577">Predicting the direction of the final spin from the coalescence of two black holes</a><br>Barausse, Rezzolla. ApJ Letters 704, L40 (2009).</td>
+        <td>A fit for the spin of the hole that two merging holes leave.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1206.3803">On the mass radiated by coalescing black hole binaries</a><br>Barausse, Morozova, Rezzolla. ApJ 758, 63 (2012).</td>
+        <td>A fit for the mass that a merging pair radiates away.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1106.1021">Inspiral-merger-ringdown multipolar waveforms of nonspinning black-hole binaries using the effective-one-body formalism</a><br>Pan and others. Phys. Rev. D 84, 124052 (2011).</td>
+        <td>The pitch and strength of the wave at its loudest moment, from supercomputer runs. The merger page places its join by them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/0810.1767">High-accuracy waveforms for binary black hole inspiral, merger, and ringdown</a><br>Scheel and others. Phys. Rev. D 79, 024003 (2009).</td>
+        <td>A supercomputer run of two equal holes. The two fits above are checked against its final mass and spin.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1510.07674">IAU 2015 Resolution B3 on Recommended Nominal Conversion Constants for Selected Solar and Planetary Properties</a><br>Mamajek and others, International Astronomical Union (2015).</td>
+        <td>The Sun's mass as these pages use it: the product G × mass, which is measured far better than G or the mass alone.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Sources for the spin presets</h2>
+  <p class="note">Spin estimates depend on the method and its assumptions.</p>
+  <table class="grid papers">
+    <thead><tr><th>Paper</th><th>What it gives this project</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://doi.org/10.3847/1538-4357/abbcd6">Re-estimating the spin parameter of the black hole in Cygnus X-1</a><br>Zhao et al. ApJ 908, 117 (2021).</td>
+        <td>The very high spin used for Cygnus X-1.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2102.09091">Cygnus X-1 contains a 21-solar mass black hole: implications for massive star winds</a><br>Miller-Jones et al. Science 371, 1046 (2021).</td>
+        <td>The mass used for Cygnus X-1.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2310.12108">New black hole spin values for Sagittarius A* obtained with the outflow method</a><br>Daly et al. MNRAS 527, 428 (2024).</td>
+        <td>The spin used for Sagittarius A*.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1904.07923">Measurement of the spin of the M87 black hole from its observed twisted light</a><br>Tamburini, Thidé, Della Valle. MNRAS Letters 492, L22 (2020).</td>
+        <td>The spin used for M87*.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2505.17035">New estimates of the spin and accretion rate of the black hole M87*</a><br>Drew et al. ApJL 984, L31 (2025).</td>
+        <td>A second, lower estimate for M87*, which the authors think is probably a lower limit.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Sources for the scale page</h2>
+  <p class="note">Every size and distance on the <a href="../scale/index.html">Scale of the universe</a> page, with where it was read. The numbers themselves are in <code>lib/scale.js</code>. Distances beyond the nearest galaxies depend on how fast space is taken to expand, and the two largest circles are worked out, not measured.</p>
+  <table class="grid papers">
+    <thead><tr><th>Source</th><th>What it gives the page</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1912.05702">Riley et al. 2019, ApJL 887, L21 (NICER)</a></td>
+        <td>A neutron star.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2102.09091">Miller-Jones et al. 2021, Science 371, 1046</a></td>
+        <td>Cygnus X-1.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1603.00821">Nimmo et al. 2017, Icarus 287, 12 (New Horizons)</a></td>
+        <td>Pluto.</td>
+      </tr>
+      <tr>
+        <td><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html">NASA NSSDC Moon fact sheet</a></td>
+        <td>The Moon, the Moon's orbit.</td>
+      </tr>
+      <tr>
+        <td><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html">NASA NSSDC Earth fact sheet</a></td>
+        <td>Earth.</td>
+      </tr>
+      <tr>
+        <td><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html">NASA NSSDC Jupiter fact sheet</a></td>
+        <td>Jupiter.</td>
+      </tr>
+      <tr>
+        <td><a href="https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits">NASA Earth Observatory, Catalog of Earth Satellite Orbits</a></td>
+        <td>Geostationary orbit.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1510.07674">IAU 2015 Resolution B3, nominal solar and planetary values</a></td>
+        <td>The Sun.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2112.07478">GRAVITY Collaboration 2022, A&amp;A 657, L12</a></td>
+        <td>Sagittarius A*, the centre of the Milky Way.</td>
+      </tr>
+      <tr>
+        <td><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL, Approximate Positions of the Planets, Table 1</a></td>
+        <td>Mercury's orbit, Jupiter's orbit, Neptune's orbit.</td>
+      </tr>
+      <tr>
+        <td>IAU 2012 Resolution B2: the astronomical unit is 149,597,870,700 m by definition</td>
+        <td>Earth's orbit.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2006.09837">Joyce et al. 2020, ApJ 902, 63</a></td>
+        <td>Betelgeuse, the distance to Betelgeuse.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1203.5194">Wittkowski et al. 2012, A&amp;A 540, L12</a></td>
+        <td>VY Canis Majoris.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1906.11238">Event Horizon Telescope Collaboration 2019, ApJL 875, L1</a></td>
+        <td>M87*.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1906.11243">Event Horizon Telescope Collaboration 2019, ApJL 875, L6</a></td>
+        <td>M87 and the Virgo cluster.</td>
+      </tr>
+      <tr>
+        <td><a href="https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/">JPL Horizons (predicted position), and NASA, Voyager 1: What Is a Light-Day?</a></td>
+        <td>Voyager 1.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1903.08830">Ge et al. 2019, AJ 157, 148, Table 2</a></td>
+        <td>TON 618.</td>
+      </tr>
+      <tr>
+        <td><a href="https://science.nasa.gov/solar-system/oort-cloud/facts/">NASA Science, Oort Cloud facts</a></td>
+        <td>The Oort cloud.</td>
+      </tr>
+      <tr>
+        <td>A definition: the path of light in a year of 365.25 days</td>
+        <td>One light-year.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2104.14972">Gaia EDR3, as listed by Reylé et al. 2021, A&amp;A 650, A201</a></td>
+        <td>Proxima Centauri.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1703.10625">Bond et al. 2017, ApJ 840, 70</a></td>
+        <td>Sirius.</td>
+      </tr>
+      <tr>
+        <td><a href="https://science.nasa.gov/universe/galaxies/">NASA Science, Galaxies</a></td>
+        <td>The Milky Way.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1903.08096">Pietrzyński et al. 2019, Nature 567, 200</a></td>
+        <td>Large Magellanic Cloud.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2107.08029">Li et al. 2021, ApJ 920, 84</a></td>
+        <td>Andromeda galaxy.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/0811.4610">Karachentsev et al. 2009, MNRAS 393, 1265</a></td>
+        <td>The Local Group.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1409.0880">Tully et al. 2014, Nature 513, 71</a></td>
+        <td>Laniakea.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2409.17261">Valade et al. 2024, Nature Astronomy 8, 1610</a></td>
+        <td>Laniakea: a later map that leans toward it being part of a much larger region.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1807.06209">Planck Collaboration 2020, A&amp;A 641, A6 (Planck 2018 results VI), Table 2</a></td>
+        <td>The sound horizon, Hubble distance, the edge of the observable universe.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/0310571">Gott et al. 2005, ApJ 624, 463</a></td>
+        <td>Sloan Great Wall.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2505.11263">Naidu et al. 2025, MoM-z14</a></td>
+        <td>MoM-z14.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Sources for the expansion page</h2>
+  <p class="note">The measurements and the published results on the <a href="../expansion/index.html">Measure the expansion</a> page, with where each was read. The published numbers are in <code>lib/supernova.js</code>, and the measurements in <code>data/supernovae.js</code>.</p>
+  <table class="grid papers">
+    <thead><tr><th>Source</th><th>What it gives the page</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://github.com/PantheonPlusSH0ES/DataRelease">Pantheon+ and SH0ES data release</a></td>
+        <td>Every measurement on the page: the brightness and redshift of each supernova, the Cepheid distances, and the table of tied errors that the summary is built with.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2112.03863">Scolnic et al. 2022, ApJ 938, 113 (Pantheon+: the supernovae)</a></td>
+        <td>What the release contains: 1,701 light curves of 1,550 supernovae from 18 surveys.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2202.04077">Brout et al. 2022, ApJ 938, 110 (Pantheon+: the fit)</a></td>
+        <td>The teams' own fit, which the page's fit is held against: expansion rate 73.6 ± 1.1, share of matter 0.334 ± 0.018. Also the cut at redshift 0.01.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2112.04510">Riess et al. 2022, ApJL 934, L7 (SH0ES)</a></td>
+        <td>The first rung of the ladder: 42 supernovae in 37 galaxies with Cepheid distances, and the brightness of a standard supernova, −19.253 ± 0.027.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/9805201">Riess et al. 1998, AJ 116, 1009</a></td>
+        <td>One of the two discoveries that the expansion is speeding up: share of matter 0.32 ± 0.10 in a flat universe.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/9812133">Perlmutter et al. 1999, ApJ 517, 565</a></td>
+        <td>The other discovery: share of matter 0.28 +0.09 −0.08 in a flat universe.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.pnas.org/doi/10.1073/pnas.15.3.168">Hubble 1929, PNAS 15, 168</a></td>
+        <td>The expansion rate Hubble published, 500 km/s per megaparsec, from 24 galaxies.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.1093/mnras/91.5.483">Lemaître 1927, in its English translation, MNRAS 91, 483 (1931)</a></td>
+        <td>That Lemaître found the same rule two years before Hubble, with a first estimate of the rate. His paper of 1927 is in French (Annales de la Société Scientifique de Bruxelles A47, 49). The translation, which he made himself, leaves the estimate out.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2106.15656">Freedman 2021, ApJ 919, 16</a></td>
+        <td>An expansion rate from supernovae whose brightness is set by red giant stars in place of Cepheids: 69.8 ± 0.6, with a further ± 1.6 for errors shared by every distance.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">The Planck figures on that page are from Planck 2018 results VI, listed above with the sources for the scale page.</p>
+
+  <h2>Research ideas</h2>
+  <div class="cards">
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../black-hole/index.html">Black hole simulation</a></h3>
+      <p>A real-time view of a black hole and its disk.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../black-hole/index.html">Fall in</a></h3>
+      <p>A camera on the black hole page that lets go, crosses the horizon and keeps looking.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../ray-lab/index.html">Ray lab</a></h3>
+      <p>A 2-D page where you fire light rays and watch them bend, circle or fall in.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done in part</span>
+      <h3><a href="../sgr-a-star/index.html">Weigh Sagittarius A*</a></h3>
+      <p>Fit the 16-year orbit of the star S2. The page fits rows you paste in; it has been tried on made-up measurements, not yet on the real table.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../calc-sheet/index.html">Calc sheet</a></h3>
+      <p>A printable page for a chosen black hole: every number, its formula, the working and its source.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../m87-ring/index.html">Weigh M87*</a></h3>
+      <p>Work out the mass from the size of its ring, using the published ring size, and see why the ring cannot give the spin.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../scale/index.html">Scale of the universe</a></h3>
+      <p>Thirty-six things, from a neutron star to the edge of what can be seen, drawn to scale round one centre.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../expansion/index.html">Measure the expansion</a></h3>
+      <p>Fit the expansion rate and the share of matter to 1,701 supernova measurements, and see the gap between that rate and the one from the oldest light.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../merger/index.html">Black hole mergers</a></h3>
+      <p>Hear and see the first detection, as the two detectors recorded it and rebuilt from its formulas, and weigh the pair from its swings and with a full solution of Einstein’s equations. The recordings of the two other events on the page are not stored.</p>
+    </section>
+    <section class="card">
+      <span class="tag quiet">Idea</span>
+      <h3>Reproduce classic results</h3>
+      <p>Check the code against Luminet’s 1979 image, Bardeen’s 1973 shadow outline and the 2015 Interstellar paper.</p>
+    </section>
+    <section class="card">
+      <span class="tag quiet">Idea</span>
+      <h3>Measure the photon ring</h3>
+      <p>Use our own tool. Each extra loop of light should be far thinner than the last.</p>
+    </section>
+    <section class="card">
+      <span class="tag quiet">Idea</span>
+      <h3>Offline renderer</h3>
+      <p>Full-precision stills and video.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

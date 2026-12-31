@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure the expansion · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only */
+  .page { overflow-wrap: break-word; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; scroll-margin-top: 12px; }
+  .view { position: relative; margin-top: 10px; }
+  #plot, #map { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 10px; touch-action: manipulation; }
+  #plot { cursor: crosshair; } #map { cursor: pointer; }
+  #readout { min-height: 1.5em; margin: 8px 0 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .controls { margin-top: 12px; }
+  .controls .row { grid-template-columns: 150px 1fr 100px; margin: 8px 0; font-size: 13.5px; }
+  .controls .chips { margin-top: 10px; }
+  #about h3 { margin: 6px 0; font-size: 18px; }
+  #about .facts { display: block; margin: 12px 0; font-size: 12.5px; }
+  #about .facts dt { margin-top: 9px; } #about .facts dd { white-space: normal; text-align: left; font-size: 13px; }
+  .keys { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); }
+  .keys li { display: flex; gap: 7px; align-items: center; }
+  .keys svg { flex: none; }
+  .mapcard { max-width: 640px; }
+  #history td.num { min-width: 96px; }
+  #history td:last-child { white-space: nowrap; }
+  .plain { padding-left: 20px; margin: 0; } .plain li { margin: 0 0 8px; }
+  @media (max-width: 760px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    #plot, #map { aspect-ratio: 1; } #readout { min-height: 3em; }
+    .controls .row { grid-template-columns: 1fr 96px; } .controls .row input { grid-column: 1 / -1; grid-row: 2; }
+    #history thead { display: none; } #history, #history tbody { display: block; }
+    #history tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    #history td { display: block; padding: 0; border: 0; } #history td.num { text-align: left; }
+    #history td[data-label]::before { content: attr(data-label) '  '; color: var(--muted); font-family: system-ui, "Segoe UI", sans-serif; }
+    #history td:empty { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Measure the expansion</h1>
+    <p>How fast space is growing, read from <span data-v="curves"></span> measurements of exploding stars. Two careful answers, and they disagree.</p>
+  </div>
+
+  <p>Some exploding stars, called Type Ia supernovae, all reach very nearly the same peak power. So how faint one looks tells how far away it is, once you know how powerful they really are. That is learned from a few dozen that went off in nearby galaxies whose distances are known another way. A supernova's light also arrives stretched, because space grew while the light was on its way, and the amount of stretch tells how fast its galaxy is being carried away from us. Put the two together for many supernovae and you can measure how fast space is expanding. Below are the <span data-v="curves"></span> measurements that two teams of astronomers published in 2022, and a universe of your own to hold against them.</p>
+
+  <div class="card stage" id="stage">
+    <div>
+      <div class="bar">
+        <div class="chips" id="views" role="group" aria-label="Which picture">
+          <button type="button" data-view="near">Nearby: speed against distance</button>
+          <button type="button" data-view="far">All the way out</button>
+        </div>
+        <div class="chips" id="reaches" role="group" aria-label="How far the nearby picture reaches"></div>
+      </div>
+      <div class="view">
+        <canvas id="plot" tabindex="0" role="img" aria-label="Supernova measurements against a universe you choose. This page needs JavaScript."></canvas>
+      </div>
+      <p class="note" id="readout" aria-live="polite"></p>
+      <ul class="keys" id="keys"></ul>
+      <p class="note" id="viewNote"></p>
+      <div class="controls">
+        <span class="tag">Choose a universe</span>
+        <div class="row"><label for="h0">Expansion rate today</label><input type="range" id="h0" step="0.05"><output id="h0Out" for="h0"></output></div>
+        <div class="row"><label for="om">Share that is matter</label><input type="range" id="om" step="0.002"><output id="omOut" for="om"></output></div>
+        <div class="chips" id="presets" role="group" aria-label="Universes to try"></div>
+      </div>
+    </div>
+    <div id="about">
+      <span class="tag" id="aboutTag">Your universe</span>
+      <h3 id="verdict" aria-live="polite">This page needs JavaScript.</h3>
+      <p id="chance"></p>
+      <dl class="facts" id="facts"></dl>
+    </div>
+  </div>
+  <p class="note">Each dot is one measurement of one supernova. The time given for a dot's light is worked out from its distance in the best-fitting universe. The sliders change your universe, and its line moves against the dots. The stretch of the light is called its redshift: light stretched by a tenth has redshift 0.1, and light stretched to twice its length has redshift 1.</p>
+
+  <h2>How a supernova gives a distance</h2>
+  <p>Light spreads out as it travels. The same lamp twice as far away looks four times fainter. Astronomers count brightness in magnitudes, an old scale that runs backwards: 5 magnitudes fainter means 100 times less light, which for the same lamp means 10 times farther. On the second picture, 0.1 magnitude fainter means <span data-v="tenth"></span>% farther.</p>
+  <p>Supernovae are not perfect lamps. One that is a little more powerful also fades a little more slowly and looks a little bluer, and the teams correct each one for that. After the corrections a single measurement is still uncertain by about <span data-v="scatter"></span> magnitude, or <span data-v="scatterPercent"></span>% in distance. That is the scatter of the dots, and it is why it takes hundreds of supernovae to settle anything.</p>
+  <p>Nearby, the rule is simple: twice as far, twice as fast. The steepness of the line in the first picture is the expansion rate. The green line is the rate Edwin Hubble published in 1929, <span data-v="hubble"></span> km/s per megaparsec. Georges Lemaître had found the same rule, and made a first estimate of the rate, two years earlier. Hubble's rate is about <span data-v="hubbleTimes"></span> times today's figure, mostly because the distances he had to work with were far too short. The dots nearest to us do not sit on any line. Galaxies also fall toward their neighbours at a few hundred km/s, and close to home that swamps the expansion. So the teams leave everything nearer than redshift <span data-v="cut"></span> out of the fit of the expansion. The nearby supernovae with a Cepheid distance stay in, but only to tell how powerful a supernova is.</p>
+
+  <h2>The expansion is speeding up</h2>
+  <p>Switch the picture to "All the way out". The level line there is a universe that coasts: its galaxies keep the speeds they have, never slowing and never speeding up. A supernova above the line is fainter, and so farther away, than coasting would put it. That can happen only if, for at least part of the light's journey, galaxies were parting more slowly than they are now. If gravity had been slowing the expansion all along, as nearly everyone expected before 1998, galaxies would have been parting faster all through the past, and the dots would fall below the line. They do not. Beyond redshift <span data-v="aboveFrom"></span>, every one of the bold points that gather them sits above it. Around redshift <span data-v="peakZ"></span>, in light that set out about <span data-v="peakAgo"></span> ago, the best-fitting curve runs <span data-v="peakMag"></span> magnitude above the line, which is about <span data-v="peakPercent"></span>% farther away. The expansion has sped up.</p>
+  <p>Two teams found this in 1998 and 1999 with a few dozen distant supernovae. Whatever does the pushing is called dark energy. In the simplest account, the one this page uses, it is an energy of empty space itself that never thins out. The best fit is a universe of <span data-v="fitMatter"></span>% matter and <span data-v="fitDark"></span>% dark energy. Matter slowed its expansion at first. As space grew the matter thinned out, and about <span data-v="turnAgo"></span> ago the push won. That early slowing is why the curve stops climbing near redshift 1 and bends back down: the light of the farthest supernovae also crossed part of that era.</p>
+  <p>Try "All matter" under the sliders. A universe with no dark energy has only ever slowed, so its line can only fall away to the right, and the dots do not. Even at the rate that suits it best, <span data-v="allRate"></span>, it misses them badly. It would also be only <span data-v="allAge"></span> old, younger than the oldest stars are thought to be.</p>
+
+  <h2>A map of every universe you can pick</h2>
+  <p>The two sliders pick one universe out of many. This map shows them all at once: across is the expansion rate today, up is the share of matter. For each universe the page works out a misfit. That is how far its curve misses the measurements, with each miss counted in units of that measurement's uncertainty, squared and added up, in a way that allows for errors shared between measurements. The brighter the map, the smaller the misfit.</p>
+  <div class="card mapcard">
+    <div class="chips" id="zooms" role="group" aria-label="How much of the map to show">
+      <button type="button" data-zoom="close">Close-up</button>
+      <button type="button" data-zoom="wide">Everything the sliders reach</button>
+    </div>
+    <div class="view"><canvas id="map" role="img" aria-label="Map of how well each universe fits the supernovae. This page needs JavaScript."></canvas></div>
+    <ul class="keys" id="mapKeys"></ul>
+    <p class="note" id="mapNote"></p>
+  </div>
+  <p class="note">The three lines ring the universes these supernovae favour. If the true universe is one of this family, and the measurements' errors are as the teams state them, it lies inside the inner line 68 times in 100, inside the middle one 95 times in 100, and inside the outer one 997 times in 1,000. Click or tap the map to move your universe there. With a mouse you can also drag.</p>
+
+  <h2>Two answers that disagree</h2>
+  <p>These supernovae put the expansion rate at <span data-v="fitH0"></span> km/s per megaparsec. A megaparsec is <span data-v="megaparsec"></span> million light-years, so every extra million light-years of distance adds <span data-v="fitPerMly"></span> km/s. The teams' own fit of the same measurements gives <span data-v="pubH0"></span>.</p>
+  <p>The team behind the Planck satellite worked the rate out in a completely different way: from the pattern of warm and cool patches in the oldest light in the universe, together with the spacing of galaxies today. They got <span data-v="planckH0"></span>. The supernova figure is <span data-v="percentGap"></span>% higher. The two differ by <span data-v="gap"></span> times their combined uncertainty, and physicists usually treat a gap of 5 as too large to put down to chance. On the map, Planck's universe sits far outside all three lines: its misfit is <span data-v="planckWorse"></span> above the best, and the outer line is at <span data-v="outer"></span>.</p>
+  <p>Nobody yet knows why. A fluke this large would be very rare. So either one of the two measurements has an error that has not been found, or the simple universe that both sides assume is missing something. The puzzle is called the Hubble tension.</p>
+  <p>Two things are worth noticing. The two sides agree about the share of matter: <span data-v="fitOm"></span> here against <span data-v="planckOm"></span> from Planck, <span data-v="gapOm"></span> combined uncertainties apart. And the rate is the one number the supernovae cannot give alone. The shape of their curve gives the share of matter. Its height depends on how powerful a supernova really is, and that comes from the first rung of a ladder: <span data-v="calibrators"></span> measurements of supernovae in <span data-v="hosts"></span> nearby galaxies whose distances are known from another kind of star, the Cepheid variables. They are the orange dots in the first picture. If those distances were all too short by a little under a tenth, the two answers would agree. A measurement of 2021 that built the first rung on red giant stars in place of Cepheids got <span data-v="giantsH0"></span>, with a further ± <span data-v="giantsShared"></span> for errors shared by all its distances. That is in between the two.</p>
+
+  <h2>Who measured what</h2>
+  <div class="scroll-x"><table class="grid" id="history"><thead><tr><th>Who</th><th>From what</th><th style="text-align:right">Rate, km/s per megaparsec</th><th style="text-align:right">Share of matter</th><th></th></tr></thead><tbody></tbody></table></div>
+  <p class="note">The share of matter is for a universe whose space is flat, which is what each row that gives one assumed. Hubble's rate is too large for the sliders.</p>
+
+  <h2>How this page does the fit</h2>
+  <p>The teams publish one row for each time a survey watched a supernova brighten and fade: <span data-v="curves"></span> rows for about <span data-v="supernovae"></span> supernovae, since some were watched by more than one survey. The errors in those rows are tied together. A flaw in how one telescope was calibrated moves all of its supernovae at once, for example. So the teams also publish a table that says how the error of every row is tied to the error of every other: <span data-v="curves"></span> times <span data-v="curves"></span>, or <span data-v="matrix"></span> numbers. They warn that a fit which ignores that table gives the wrong answer.</p>
+  <p>That table is too large for a web page, so it is used once, ahead of time. A tool in this project (<code>tools/supernovae-build.js</code>) boils the <span data-v="fitted"></span> rows the teams fit down to <span data-v="nodes"></span> points along the curve, with a small table of how those points' errors are tied together. Those are the bold points in the second picture, and they are what this page fits. When the page opens it searches for the universe that misses those points least. Every slider movement then works out the misfit of your universe afresh, in your browser.</p>
+  <p>The result is checked two ways. The fit of the <span data-v="nodes"></span> points gives the same answer as a fit of all <span data-v="fitted"></span> rows with the whole table, done separately in another language: <span data-v="fitH0"></span> and <span data-v="fitOm"></span>. And it lands close to what the teams published, <span data-v="pubH0"></span> and <span data-v="pubOm"></span>: both within a fifth of the quoted uncertainty. This page does not account for that small difference.</p>
+
+  <h2>What is simplified</h2>
+  <ul class="plain">
+    <li><b>Only one family of universes.</b> Space is taken to be flat, and dark energy to be an energy of empty space that never changes. The teams also try curved space and dark energy that changes with time. This page does not.</li>
+    <li><b>"Speed" is a way of writing the stretch.</b> The first picture plots the speed that would stretch light that much if the stretch were an ordinary Doppler shift. Nearby that is how fast the distance really grows. By the right-hand edge of the widest view it is off by a few percent, and the lines for each universe take that into account.</li>
+    <li><b>"Distance" is the distance today,</b> what a tape measure would read if the expansion could be stopped now. A supernova's own distance comes from how faint it looks, corrected for the stretch.</li>
+    <li><b>The dots are for looking at.</b> Each carries the error the teams print for plotting, and the page does not fit them. The fit uses the <span data-v="nodes"></span> bold points and their table.</li>
+    <li><b>The bars on the bold points are tied together.</b> The largest shared part is the first rung of the ladder, which would move every point up or down at once by about <span data-v="rung"></span> magnitude.</li>
+    <li><b>The summary is very slightly approximate.</b> It records how far the measurements depart from one reference universe, and between one bold point and the next it joins those departures with a straight line. Its misfit was compared with the full calculation for seven universes. For the three near the best fit it agreed to within a hundredth, and for four far from the data to within 1% of how much worse they fit.</li>
+    <li><b>The chances quoted rest on three assumptions:</b> that the errors follow a bell curve, that they are as large as the teams state, and that the true universe is one of this family. Far from the best fit none of these can be leaned on, so there the page says only "<span data-v="rare"></span>". The map also treats the universe you picked as exact. Planck's own uncertainty is not folded into its misfit on the map. It is folded into the gap of <span data-v="gap"></span>.</li>
+    <li><b>Radiation is left out of the fit.</b> Over these distances it changes a supernova's brightness by less than three thousandths of a magnitude anywhere the sliders reach, and by less than one thousandth for the universes inside the outer line of the map. The age and the edge shown for your universe do include it.</li>
+    <li><b>The coasting universe is only a yardstick.</b> It is flat like every other universe on this page, its galaxies keep their speeds for ever, and it is set to the best-fitting rate today. Nothing known would make a universe behave that way. A universe with nothing in it also coasts, and the 1999 paper drew its line among others. But its space is curved, and the curvature alone lifts its line above this one, by <span data-v="emptyLift"></span> magnitude at redshift 1.</li>
+    <li><b>Planck's figures also rest on a model.</b> They are worked out by assuming the same family of universes as this page. That is why the disagreement may point to something missing from the model.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <ul class="plain" id="sources"></ul>
+  <p class="note">The measurements are from the Pantheon+ and SH0ES data release. More reading is in the <a href="../library/index.html">library</a>. The same expanding universe sets the largest distances on the <a href="../scale/index.html">Scale of the universe</a> page.</p>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/cosmos.js"></script>
+<script src="../lib/supernova.js"></script>
+<script src="../data/supernovae.js"></script>
+<script>
+(() => {
+  'use strict';
+  const S = Supernova, D = SupernovaData, SUM = D.summary, MLY = S.MLY, $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ACCENT = css('--accent') || '#ffb36b', TEXT = css('--text') || '#e8eaf0', MUTED = css('--muted') || '#8a90a2', GOOD = css('--good') || '#4dd68c', MONO = css('--mono') || 'monospace';
+  const SKY = '#9fd0ff', GROUND = '#080a11', GRID = 'rgba(255,255,255,.07)';
+  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+  const whole = n => n.toLocaleString('en-US'), percent = x => `${Math.round(100 * x)}%`;
+
+  // ---------- the measurements, and the universes that stay put ----------
+  const CAT = S.catalogue(D), BEST = S.fit(SUM), PLANCK = S.measured.planck, HUBBLE = S.measured.hubble, PANTHEON = S.measured.pantheon, GIANTS = S.measured.giants;
+  const LIMIT = S.REACH;                                                // what the sliders reach
+  const COAST = Cosmos.coasting(BEST.H0);                               // the yardstick: a universe that coasts at the best-fitting rate
+  const ZLO = D.cut, ZHI = SUM.nodes[SUM.nodes.length - 1] * 1.04;      // the second picture runs from the teams' cut to just past the farthest supernova
+  const bestU = S.universe(BEST.H0, BEST.Om), planckU = S.universe(PLANCK.H0[0], PLANCK.Om[0]);
+  const ALL = S.profile(SUM, 1), THIN = S.profile(SUM, LIMIT.Om[0]);    // all matter, and hardly any, each at the rate that suits it best
+  const PRESETS = [['Best fit', BEST.H0, BEST.Om], ["Planck's universe", PLANCK.H0[0], PLANCK.Om[0]], ['All matter', ALL.H0, 1], ['Hardly any matter', THIN.H0, LIMIT.Om[0]]]
+    .map(([name, H0, Om]) => ({ name, H0: clamp(H0, ...LIMIT.H0), Om }));
+  const state = { H0: BEST.H0, Om: BEST.Om, view: 'near', reach: 600, zoom: 'close', pick: -1 };
+  const REACHES = [150, 600, 1500];                                     // million light-years
+
+  // where each measurement sits in the two pictures
+  const FAR = CAT.map(p => p.z > ZLO ? [Math.log10(p.z), p.mu - COAST.modulus(p.z, p.seen)] : null);
+  const NEAR = CAT.map(p => [S.today(p.ceph ?? p.mu, p.seen) / MLY, S.speed(p.z)]);
+  const BINS = S.binned(SUM).map(b => ({ x: Math.log10(b.z), y: b.mu - COAST.modulus(b.z), s: b.sigma }));
+  const ZS = Array.from({ length: 73 }, (_, k) => ZLO * (ZHI / ZLO) ** (k / 72)), COASTING = ZS.map(z => COAST.modulus(z));
+  const bend = u => ZS.map((z, k) => [Math.log10(z), u.modulus(z) - COASTING[k]]);       // a universe's curve in the second picture
+  const line = (u, reach) => { const end = u.redshiftAt(reach * 1.02 * MLY); return Array.from({ length: 25 }, (_, k) => { const z = end * k / 24; return [u.comoving(z) / MLY, S.speed(z)]; }); };
+  const BEND = { best: bend(bestU), planck: bend(planckU) }, LINES = {};
+  const fixedLine = (name, u) => (LINES[name + state.reach] ||= line(u, state.reach));
+
+  // ---------- numbers in the text ----------
+  const bestFull = S.full(BEST.H0, BEST.Om), planckWorse = S.worse(SUM, PLANCK.H0[0], PLANCK.Om[0]), peak = BEND.best.reduce((a, b) => b[1] > a[1] ? b : a);
+  const errs = CAT.filter(p => p.fitted).map(p => p.err).sort((a, b) => a - b), scatter = errs[errs.length >> 1];
+  const FILL = {
+    curves: whole(CAT.length), fitted: whole(SUM.fitted), calibrators: SUM.calibrators, hosts: new Set(CAT.filter(p => p.ceph).map(p => p.ceph)).size, nodes: SUM.nodes.length, cut: D.cut,
+    supernovae: whole(PANTHEON.supernovae), matrix: S.amount(CAT.length ** 2),
+    fitH0: `${BEST.H0.toFixed(1)} ± ${BEST.sigmaH0.toFixed(1)}`, fitOm: `${BEST.Om.toFixed(3)} ± ${BEST.sigmaOm.toFixed(3)}`, fitPerMly: S.perMly(BEST.H0).toFixed(1),
+    fitMatter: Math.round(100 * bestU.Om), fitDark: Math.round(100 * bestU.OL),
+    pubH0: S.quoted(PANTHEON.H0, 1), pubOm: S.quoted(PANTHEON.Om, 3), planckH0: S.quoted(PLANCK.H0, 2), planckOm: S.quoted(PLANCK.Om, 4),
+    gap: S.apart(BEST.H0, BEST.sigmaH0, PLANCK.H0[0], PLANCK.H0[2]).toFixed(1), gapOm: S.apart(BEST.Om, BEST.sigmaOm, PLANCK.Om[0], PLANCK.Om[2]).toFixed(1),
+    percentGap: Math.round(100 * (BEST.H0 / PLANCK.H0[0] - 1)), planckWorse: Math.round(planckWorse), outer: Math.round(S.level(S.SIGMAS[2])), rare: S.odds(0),
+    aboveFrom: S.above(SUM, COAST), emptyLift: (Cosmos.empty(BEST.H0).modulus(1) - COAST.modulus(1)).toFixed(2),
+    giantsH0: S.quoted(GIANTS.H0, 1), giantsShared: GIANTS.shared.toFixed(1),
+    hubble: S.quoted(HUBBLE.H0, 0), hubbleTimes: Math.round(HUBBLE.H0[0] / BEST.H0), megaparsec: (Cosmos.MPC / MLY).toFixed(2),
+    tenth: (100 * S.farther(0.1)).toFixed(1), scatter: scatter.toFixed(2), scatterPercent: Math.round(100 * S.farther(scatter)),
+    peakZ: (10 ** peak[0]).toFixed(1), peakMag: peak[1].toFixed(2), peakPercent: Math.round(100 * S.farther(peak[1])), peakAgo: S.years(bestU.lookback(10 ** peak[0])),
+    turnAgo: S.years(bestFull.lookback(bestFull.turn())), allRate: ALL.H0.toFixed(0), allAge: S.years(S.full(ALL.H0, 1).age()), rung: SUM.sigmaM.toFixed(2),
+  };
+  document.querySelectorAll('[data-v]').forEach(el => { el.textContent = FILL[el.dataset.v] ?? '?'; });
+
+  // ---------- drawing ----------
+  const PAD = { l: 54, r: 12, t: 12, b: 40 };                           // l is set again by each frame, to fit its numbers
+  function ready(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const g = canvas.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { g, w, h };
+  }
+  const stride = (span, about) => { const raw = span / about, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const ticks = (lo, hi, about, label) => { const s = stride(hi - lo, about), out = []; for (let k = Math.ceil(lo / s - 1e-9); k * s <= hi + 1e-9 * s; k++) out.push([k * s + 0, label(k * s + 0)]); return out; };   // + 0 turns a minus zero into zero
+  // the frame: background, grid, numbers and names of the two axes. Returns where a value lands, in CSS pixels.
+  function frame(g, w, h, ax) {
+    g.font = `11px ${MONO}`;
+    const l = Math.ceil(Math.max(...ax.yt.map(t => g.measureText(t[1]).width))) + 30, box = { ...PAD, l };
+    const X = v => l + (v - ax.x[0]) / (ax.x[1] - ax.x[0]) * (w - l - PAD.r), Y = v => h - PAD.b - (v - ax.y[0]) / (ax.y[1] - ax.y[0]) * (h - PAD.t - PAD.b);
+    g.clearRect(0, 0, w, h); g.fillStyle = GROUND; g.fillRect(0, 0, w, h);
+    g.lineWidth = 1; g.strokeStyle = GRID; g.fillStyle = MUTED;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const [v, label] of ax.xt) { const x = Math.round(X(v)) + 0.5; g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, h - PAD.b); g.stroke(); g.fillText(label, x, h - PAD.b + 5); }
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const [v, label] of ax.yt) { const y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(l, y); g.lineTo(w - PAD.r, y); g.stroke(); g.fillText(label, l - 6, y); }
+    g.font = '12px system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(ax.xn, (l + w - PAD.r) / 2, h - 8);
+    g.save(); g.translate(14, (PAD.t + h - PAD.b) / 2); g.rotate(-Math.PI / 2); g.fillText(ax.yn, 0, 0); g.restore();
+    return { X, Y, box };
+  }
+  const inside = (g, w, h, box) => { g.save(); g.beginPath(); g.rect(box.l, box.t, w - box.l - box.r, h - box.t - box.b); g.clip(); };
+  function path(g, pts, X, Y, style, width, dash = []) {
+    g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+    g.setLineDash(dash); g.lineWidth = width; g.strokeStyle = style; g.lineJoin = 'round'; g.stroke(); g.setLineDash([]);
+  }
+  const STYLE = { you: [ACCENT, 2.4, []], best: [rgba(TEXT, 0.9), 1.3, []], planck: [SKY, 1.5, [7, 4]], hubble: [GOOD, 1.5, [2, 3]], coast: [MUTED, 1, [2, 4]] };
+
+  // ---------- the two pictures of the supernovae ----------
+  const plot = $('plot'), readout = $('readout');
+  let hits = [];                                                        // [x, y, index] of every dot drawn, for pointing at
+  function drawPlot() {
+    const { g, w, h } = ready(plot), you = S.universe(state.H0, state.Om), small = w < 430, far = state.view === 'far';
+    let X, Y, box, spots;
+    if (far) {
+      ({ X, Y, box } = frame(g, w, h, { x: [Math.log10(ZLO), Math.log10(ZHI)], y: [-0.8, 1], xt: (small ? [0.01, 0.03, 0.1, 0.3, 1, 2] : [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2]).map(z => [Math.log10(z), String(z)]),
+        yt: ticks(-0.8, 1, 9, v => Math.abs(v) < 1e-9 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1)), xn: small ? 'Redshift' : 'Redshift: how much the light has been stretched',
+        yn: small ? 'Fainter than coasting ↑' : 'Fainter than coasting ↑  (magnitudes)' }));
+      spots = FAR;
+    } else {
+      const top = S.perMly(BEST.H0) * state.reach * 1.3;
+      ({ X, Y, box } = frame(g, w, h, { x: [0, state.reach], y: [0, top], xt: ticks(0, state.reach, small ? 3 : 5, whole), yt: ticks(0, top, 5, whole),
+        xn: small ? 'Distance (million light-years)' : 'Distance today (million light-years)', yn: 'Speed (km/s)' }));
+      spots = NEAR.map(([x, y]) => x <= state.reach && y <= top ? [x, y] : null);
+    }
+    inside(g, w, h, box);
+    // the dots, in three kinds
+    hits = [];
+    const kinds = [[], [], []];
+    spots.forEach((s, i) => { if (!s) return; const p = CAT[i], x = X(s[0]), y = Y(s[1]); hits.push([x, y, i]); kinds[far ? 0 : p.ceph ? 2 : p.fitted ? 0 : 1].push([x, y]); });
+    const r = far ? (small ? 1.1 : 1.4) : state.reach > 1000 ? 1.5 : 2;
+    g.fillStyle = rgba(TEXT, far ? 0.34 : 0.5); g.beginPath(); for (const [x, y] of kinds[0]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 2 * Math.PI); } g.fill();
+    g.strokeStyle = rgba(TEXT, 0.55); g.lineWidth = 1; g.beginPath(); for (const [x, y] of kinds[1]) { g.moveTo(x + r + 0.5, y); g.arc(x, y, r + 0.5, 0, 2 * Math.PI); } g.stroke();
+    g.fillStyle = ACCENT; g.beginPath(); for (const [x, y] of kinds[2]) { g.moveTo(x + r + 1, y); g.arc(x, y, r + 1, 0, 2 * Math.PI); } g.fill();
+    // the lines
+    if (far) {
+      path(g, [[Math.log10(ZLO), 0], [Math.log10(ZHI), 0]], X, Y, ...STYLE.coast);
+      path(g, BEND.planck, X, Y, ...STYLE.planck); path(g, BEND.best, X, Y, ...STYLE.best); path(g, bend(you), X, Y, ...STYLE.you);
+      g.strokeStyle = TEXT; g.fillStyle = TEXT; g.lineWidth = 1.2;
+      for (const b of BINS) {
+        const x = X(b.x), y = Y(b.y);
+        g.beginPath(); g.moveTo(x, Y(b.y - b.s)); g.lineTo(x, Y(b.y + b.s)); g.stroke();
+        g.beginPath(); g.moveTo(x, y - 3.6); g.lineTo(x + 3.6, y); g.lineTo(x, y + 3.6); g.lineTo(x - 3.6, y); g.closePath(); g.fill();
+      }
+    } else {
+      const top = S.perMly(BEST.H0) * state.reach * 1.3;
+      path(g, [[0, 0], [top / S.perMly(HUBBLE.H0[0]), top]], X, Y, ...STYLE.hubble);
+      path(g, fixedLine('planck', planckU), X, Y, ...STYLE.planck); path(g, fixedLine('best', bestU), X, Y, ...STYLE.best); path(g, line(you, state.reach), X, Y, ...STYLE.you);
+    }
+    // the dot that was pointed at
+    const at = hits.find(hit => hit[2] === state.pick);
+    if (at) { g.beginPath(); g.arc(at[0], at[1], 6, 0, 2 * Math.PI); g.lineWidth = 2; g.strokeStyle = ACCENT; g.stroke(); }
+    g.restore();
+    const told = at ? describe(state.pick) : 'Point at a dot, or tap it, to see which supernova it is. With the picture in focus, the arrow keys step from one to the next.';
+    if (readout.innerHTML !== told) readout.innerHTML = told;
+    plot.setAttribute('aria-label', (far ? `How much fainter than in a coasting universe ${whole(hits.length)} supernova measurements are, against the stretch of their light.`
+      : `Speed against distance for ${whole(hits.length)} supernova measurements within ${whole(state.reach)} million light-years.`) + ' ' + summary());
+  }
+  const named = name => (/^(19|20)\d\d[A-Za-z]+$/.test(name) ? 'SN ' : 'Supernova ') + name;
+  function describe(i) {
+    // the time its light took is worked out from its own measured distance, in the best-fitting universe
+    const p = CAT[i], d = S.today(p.ceph ?? p.mu, p.seen), rows = [`<b>${esc(named(p.name))}</b>`, `redshift ${p.z}`, `${S.lightYears(d)} away today`, `its light took ${S.years(bestU.travel(d))}`];
+    if (p.ceph) rows.push('its galaxy has a Cepheid distance'); else if (!p.fitted) rows.push('too near to use in the fit');
+    return rows.join(' · ');
+  }
+  function nearest(e) {
+    const b = plot.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    let best = -1, d = 14 * 14;
+    for (const [hx, hy, i] of hits) { const q = (hx - x) ** 2 + (hy - y) ** 2; if (q < d) { d = q; best = i; } }
+    return best;
+  }
+  const pick = i => { if (i !== state.pick) { state.pick = i; paint('plot'); } };
+  // A mouse picks as it moves. A finger picks only with a tap, so that a swipe to scroll the page picks nothing.
+  let tap = null;
+  plot.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || (e.pointerType === 'pen' && !e.buttons)) { const i = nearest(e); if (i >= 0) pick(i); } });
+  plot.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') pick(nearest(e)); else tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  plot.addEventListener('pointerup', e => { if (tap && e.pointerId === tap.id) { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) pick(nearest(e)); tap = null; } });
+  plot.addEventListener('pointercancel', e => { if (tap && e.pointerId === tap.id) tap = null; });
+  // the arrow keys step through the dots from left to right; Page Up and Page Down take 25 at a time
+  plot.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { pick(-1); return; }
+    const step = { ArrowRight: 1, ArrowLeft: -1, PageUp: 25, PageDown: -25 }[e.key];
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const order = [...hits].sort((a, b) => a[0] - b[0] || a[2] - b[2]).map(hit => hit[2]), last = order.length - 1, at = order.indexOf(state.pick);
+    if (last >= 0) pick(order[e.key === 'Home' ? 0 : e.key === 'End' ? last : at < 0 ? (step > 0 ? 0 : last) : clamp(at + step, 0, last)]);
+  });
+
+  // ---------- the map of universes ----------
+  const map = $('map'), ZOOMS = { close: { H0: [65, 79], Om: [0.22, 0.44] }, wide: LIMIT }, shades = {};
+  const RINGS = S.SIGMAS.map(p => S.contour(SUM, p));
+  let mapBox = PAD;                                                     // where the map itself sits in its canvas, for the pointer
+  function shade(zoom) {                                                // the misfit of every universe on the map, as a small picture
+    if (shades[zoom]) return shades[zoom];
+    const nx = 150, ny = 100, r = ZOOMS[zoom], c = document.createElement('canvas'), g = c.getContext('2d');
+    const H0s = Array.from({ length: nx }, (_, i) => r.H0[0] + (i + 0.5) / nx * (r.H0[1] - r.H0[0])), Oms = Array.from({ length: ny }, (_, j) => r.Om[1] - (j + 0.5) / ny * (r.Om[1] - r.Om[0]));
+    const worse = S.grid(SUM, H0s, Oms), image = g.createImageData(c.width = nx, c.height = ny);
+    for (let k = 0; k < nx * ny; k++) { const t = 1 / (1 + Math.sqrt(worse[k]) / 2); image.data.set([159, 208, 255, Math.round(190 * t ** 1.3)], 4 * k); }   // SKY, brighter for a better fit
+    g.putImageData(image, 0, 0);
+    return (shades[zoom] = c);
+  }
+  function drawMap() {
+    const { g, w, h } = ready(map), r = ZOOMS[state.zoom], small = w < 430;
+    const { X, Y, box } = frame(g, w, h, { x: r.H0, y: r.Om, xt: ticks(r.H0[0], r.H0[1], small ? 4 : 7, String), yt: ticks(r.Om[0], r.Om[1], 5, percent),
+      xn: small ? 'Rate (km/s per megaparsec)' : 'Expansion rate today (km/s per megaparsec)', yn: 'Share that is matter' });
+    mapBox = box;
+    g.imageSmoothingEnabled = true; g.drawImage(shade(state.zoom), box.l, box.t, w - box.l - box.r, h - box.t - box.b);
+    inside(g, w, h, box);
+    RINGS.forEach((ring, k) => { g.beginPath(); ring.forEach(([H0, Om], i) => (i ? g.lineTo(X(H0), Y(Om)) : g.moveTo(X(H0), Y(Om)))); g.closePath(); g.lineWidth = 1.2; g.strokeStyle = rgba(TEXT, 0.95 - 0.25 * k); g.stroke(); });
+    // Planck's universe, with its own uncertainty as a cross
+    const px = X(PLANCK.H0[0]), py = Y(PLANCK.Om[0]);
+    g.strokeStyle = SKY; g.fillStyle = SKY; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(X(PLANCK.H0[0] - PLANCK.H0[1]), py); g.lineTo(X(PLANCK.H0[0] + PLANCK.H0[2]), py); g.moveTo(px, Y(PLANCK.Om[0] - PLANCK.Om[1])); g.lineTo(px, Y(PLANCK.Om[0] + PLANCK.Om[2])); g.stroke();
+    g.beginPath(); g.arc(px, py, 3, 0, 2 * Math.PI); g.fill();
+    // the best fit
+    const bx = X(BEST.H0), by = Y(BEST.Om);
+    g.strokeStyle = TEXT; g.beginPath(); g.moveTo(bx - 5, by); g.lineTo(bx + 5, by); g.moveTo(bx, by - 5); g.lineTo(bx, by + 5); g.stroke();
+    g.font = '12px system-ui, "Segoe UI", sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = SKY; g.textAlign = px > w / 2 ? 'right' : 'left'; g.fillText('Planck', px + (px > w / 2 ? -9 : 9), py - 11);
+    g.restore();
+    // your universe: a ring, held at the edge if it is off this part of the map
+    const off = state.H0 < r.H0[0] || state.H0 > r.H0[1] || state.Om < r.Om[0] || state.Om > r.Om[1];
+    const ux = X(clamp(state.H0, ...r.H0)), uy = Y(clamp(state.Om, ...r.Om));
+    g.beginPath(); g.arc(ux, uy, 7, 0, 2 * Math.PI); g.lineWidth = 2.4; g.strokeStyle = ACCENT; g.setLineDash(off ? [3, 3] : []); g.stroke(); g.setLineDash([]);
+    $('mapNote').textContent = off ? 'Your universe is off this part of the map. The broken ring marks the edge nearest to it.' : '';
+    map.setAttribute('aria-label', `Map of how well each universe fits the supernovae: expansion rate across, share of matter up. The best fit is ${FILL.fitH0} and ${FILL.fitOm}. Planck's universe lies outside the allowed region. ${summary()}`);
+  }
+  let held = null;                                                      // the pointer that is down on the map: its id, where it went down, and whether it is a finger or a pen
+  const mapAt = e => {
+    const b = map.getBoundingClientRect(), r = ZOOMS[state.zoom], fx = (e.clientX - b.left - mapBox.l) / (b.width - mapBox.l - mapBox.r), fy = 1 - (e.clientY - b.top - mapBox.t) / (b.height - mapBox.t - mapBox.b);
+    choose(r.H0[0] + clamp(fx, 0, 1) * (r.H0[1] - r.H0[0]), r.Om[0] + clamp(fy, 0, 1) * (r.Om[1] - r.Om[0]));
+  };
+  // A mouse moves your universe as it drags. A finger or a pen moves it only with a tap: their drags belong to the
+  // page's scrolling, and the browser takes them away half-way.
+  map.addEventListener('pointerdown', e => {
+    if (held) return;
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, finger: e.pointerType !== 'mouse' };
+    if (!held.finger) { try { map.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that is already gone */ } mapAt(e); }
+  });
+  map.addEventListener('pointermove', e => { if (held && e.pointerId === held.id && !held.finger) mapAt(e); });
+  map.addEventListener('pointerup', e => { if (held && e.pointerId === held.id) { if (held.finger && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 10) mapAt(e); held = null; } });
+  for (const type of ['pointercancel', 'lostpointercapture']) map.addEventListener(type, e => { if (held && e.pointerId === held.id) held = null; });
+
+  // ---------- your universe ----------
+  const h0 = $('h0'), om = $('om');
+  [h0.min, h0.max] = LIMIT.H0; [om.min, om.max] = LIMIT.Om;
+  const summary = () => { const d = S.worse(SUM, state.H0, state.Om); return `Your universe: ${state.H0.toFixed(1)} km/s per megaparsec, ${percent(state.Om)} matter. ${S.VERDICTS[S.verdict(d)]}.`; };
+  function about() {
+    const u = S.full(state.H0, state.Om), lean = S.universe(state.H0, state.Om), d = S.worse(SUM, state.H0, state.Om), v = S.verdict(d), turn = u.turn(), exact = state.H0 === BEST.H0 && state.Om === BEST.Om;
+    const facts = [['Expansion rate', `${state.H0.toFixed(1)} km/s per megaparsec`], ['The same, for each million light-years', `${S.perMly(state.H0).toFixed(1)} km/s`],
+      ['Matter', percent(lean.Om)], ['Dark energy', percent(lean.OL)], ['Age', S.years(u.age())], ['Today the expansion is', u.slowing > 0 ? 'slowing down' : 'speeding up'],
+      ['Speeding up since', Number.isNaN(turn) ? 'never' : `${S.years(u.lookback(turn))} ago`], ['Edge of what can be seen', S.lightYears(u.horizon())], ['Misfit above the best', d.toFixed(1)]];
+    $('aboutTag').classList.toggle('quiet', v === 3);
+    if ($('verdict').textContent !== S.VERDICTS[v]) $('verdict').textContent = S.VERDICTS[v];       // written only when it changes, so that it is read out only then
+    $('chance').textContent = exact ? 'This is the universe that fits these supernovae best.'
+      : `If this were the true universe, and the errors are as the teams state them, a miss this large or larger would turn up ${S.odds(S.chance(d))}.`;
+    $('facts').innerHTML = facts.map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('');
+  }
+  // Drawing is put off to the next frame, so that a drag which reports many positions in one frame draws once.
+  // A page that is not on show gets no frames, so there it draws at once.
+  const jobs = { about, plot: drawPlot, map: drawMap }, wanted = new Set();
+  let queued = 0;
+  function paint(...names) {
+    names.forEach(name => wanted.add(name));
+    const run = () => { queued = 0; for (const name of [...wanted]) { wanted.delete(name); jobs[name](); } };
+    if (document.hidden) run(); else if (!queued) queued = requestAnimationFrame(run);
+  }
+  function show() {
+    h0.value = state.H0; om.value = state.Om;
+    $('h0Out').textContent = state.H0.toFixed(2) + ' km/s/Mpc'; $('omOut').textContent = (100 * state.Om).toFixed(1) + '%';
+    h0.setAttribute('aria-valuetext', `${state.H0.toFixed(2)} kilometres per second per megaparsec`); om.setAttribute('aria-valuetext', `${(100 * state.Om).toFixed(1)}% matter`);
+    for (const b of $('presets').querySelectorAll('button[data-i]')) { const p = PRESETS[+b.dataset.i], on = Math.abs(p.H0 - state.H0) < 1e-9 && Math.abs(p.Om - state.Om) < 1e-9; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    paint('about', 'plot', 'map');
+  }
+  function choose(H0, Om) { state.H0 = clamp(H0, ...LIMIT.H0); state.Om = clamp(Om, ...LIMIT.Om); show(); }
+  h0.addEventListener('input', () => choose(+h0.value, state.Om));
+  om.addEventListener('input', () => choose(state.H0, +om.value));
+  $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(p.name)}</button>`).join('') + '<button type="button" id="suit">Best rate for this much matter</button>';
+  $('presets').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'suit') choose(S.profile(SUM, state.Om).H0, state.Om); else { const p = PRESETS[+b.dataset.i]; choose(p.H0, p.Om); }
+  });
+
+  // ---------- which picture, how far, how much of the map ----------
+  const NOTES = {
+    near: 'Across: how far away each supernova is today. Up: how fast its galaxy is carried away, read from the stretch of its light. Here the share of matter hardly matters, and only the expansion rate moves your line. Orange dots are supernovae in galaxies with a Cepheid distance, drawn at that distance. Rings are too near to use.',
+    far: 'Across: the stretch of the light, with each doubling given the same room. Up: how much fainter each supernova is than it would be in a universe that coasts. Above the level line means farther away than coasting would put it. The share of matter bends your line, and the expansion rate lifts or lowers all of it. The bold points gather every measurement at ' + FILL.nodes + ' redshifts, with the uncertainty of each.',
+  };
+  const swatch = (color, dash = '', kind = 'line') => `<svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">${kind === 'line' ? `<line x1="1" y1="5" x2="25" y2="5" stroke="${color}" stroke-width="2" stroke-dasharray="${dash}"/>`
+    : kind === 'dot' ? `<circle cx="13" cy="5" r="3" fill="${color}"/>` : kind === 'ring' ? `<circle cx="13" cy="5" r="3.5" fill="none" stroke="${color}" stroke-width="1.6"/>` : kind === 'plus' ? `<path d="M8 5H18M13 0V10" stroke="${color}" stroke-width="1.5"/>` : `<path d="M13 0.5 17.5 5 13 9.5 8.5 5Z" fill="${color}"/><line x1="13" y1="0" x2="13" y2="10" stroke="${color}"/>`}</svg>`;
+  const key = items => items.map(([mark, text]) => `<li>${mark}<span>${text}</span></li>`).join('');
+  function frameUp() {
+    const far = state.view === 'far';
+    for (const b of $('views').querySelectorAll('button')) { const on = b.dataset.view === state.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const b of $('reaches').querySelectorAll('button')) { const on = +b.dataset.reach === state.reach; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const b of $('zooms').querySelectorAll('button')) { const on = b.dataset.zoom === state.zoom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    $('reaches').hidden = far;
+    $('viewNote').textContent = NOTES[state.view];
+    const lines = [[swatch(ACCENT), 'your universe'], [swatch(TEXT), 'the best fit'], [swatch(SKY, '7 4'), "Planck's universe"]];
+    $('keys').innerHTML = key(far ? [[swatch(rgba(TEXT, 0.6), '', 'dot'), 'one measurement'], [swatch(TEXT, '', 'bin'), 'all of them, gathered'], ...lines, [swatch(MUTED, '2 4'), 'coasting']]
+      : [[swatch(rgba(TEXT, 0.7), '', 'dot'), 'one measurement'], [swatch(ACCENT, '', 'dot'), 'with a Cepheid distance'], [swatch(rgba(TEXT, 0.7), '', 'ring'), 'too near to use'], ...lines, [swatch(GOOD, '2 3'), "Hubble's rate, 1929"]]);
+  }
+  $('reaches').innerHTML = REACHES.map(r => `<button type="button" data-reach="${r}" aria-pressed="false">${r < 1000 ? r + ' million' : r / 1000 + ' billion'} light-years</button>`).join('');
+  $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.view = b.dataset.view; frameUp(); paint('plot'); } });
+  $('reaches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.reach = +b.dataset.reach; frameUp(); paint('plot'); } });
+  $('zooms').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.zoom = b.dataset.zoom; frameUp(); paint('map'); } });
+  $('mapKeys').innerHTML = key([[swatch(TEXT), 'allowed 68, 95 and 99.7 times in 100, from the inside out'], [swatch(TEXT, '', 'plus'), 'the best fit'], [swatch(SKY, '', 'dot'), "Planck's universe, with its own uncertainty"], [swatch(ACCENT, '', 'ring'), 'your universe']]);
+
+  // ---------- who measured what ----------
+  const rows = [...S.MEASURED.map(m => ({ who: `${m.who}, ${m.year}`, from: m.from, note: m.note, H0: m.H0 && S.quoted(m.H0, m.H0[0] > 100 ? 0 : m.id === 'planck' ? 2 : 1), Om: m.Om && S.quoted(m.Om, m.id === 'planck' ? 4 : m.id === 'pantheon' ? 3 : 2), set: [m.H0 && m.H0[0], m.Om && m.Om[0]], src: m.src })),
+    { who: 'This page', from: 'The same measurements as Pantheon+ with SH0ES, boiled down', note: 'Worked out in your browser just now.', H0: FILL.fitH0, Om: FILL.fitOm, set: [BEST.H0, BEST.Om] }];
+  rows.splice(rows.length - 2, 0, rows.pop());                          // this page's fit goes next to the fit it repeats
+  $('history').querySelector('tbody').innerHTML = rows.map((r, i) => {
+    const reach = r.set[0] == null || (r.set[0] >= LIMIT.H0[0] && r.set[0] <= LIMIT.H0[1]), source = r.src ? ` <a href="${S.SOURCES[r.src][1]}">${esc(S.SOURCES[r.src][0].split(' (')[0])}</a>.` : '';
+    return `<tr><td><b>${esc(r.who)}</b></td><td>${esc(r.from)}. ${esc(r.note)}${source}</td><td class="num" data-label="Rate">${r.H0 ? esc(r.H0) : ''}</td><td class="num" data-label="Matter">${r.Om ? esc(r.Om) : ''}</td>`
+      + `<td>${reach ? `<button type="button" data-row="${i}">Try it</button>` : ''}</td></tr>`;
+  }).join('');
+  $('history').addEventListener('click', e => {
+    const b = e.target.closest('button[data-row]'); if (!b) return;
+    const [H0, Om] = rows[+b.dataset.row].set;
+    choose(H0 ?? state.H0, Om ?? state.Om);
+    $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  $('sources').innerHTML = Object.values(S.SOURCES).map(([cite, url]) => `<li><a href="${url}">${esc(cite)}</a></li>`).join('');
+
+  frameUp(); show();
+  new ResizeObserver(() => paint('plot')).observe(plot);
+  new ResizeObserver(() => paint('map')).observe(map);
+})();
+</script>
+</body>
+</html>

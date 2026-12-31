@@ -1,0 +1,128 @@
+/* SPACE UI KIT: the shared look for every page in this folder.
+   New UI uses these classes. A page's own <style> block is for layout only (position, size, grid);
+   colours, type, buttons and panels come from here. Missing a variant? Add it here, not in the page. */
+
+:root {
+  --bg: #05060a; --panel: rgba(16,18,26,.72); --border: rgba(255,255,255,.09);
+  --text: #e8eaf0; --muted: #8a90a2; --accent: #ffb36b;
+  --good: #4dd68c; --bad: #ff6b6b;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }                 /* the hidden attribute wins over a class that sets display */
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- page title with the link back to the hub ---- */
+.title a { color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; }
+.title a:hover { color: var(--accent); text-decoration: none; }
+.title h1 { margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: .01em; }
+.title p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+
+/* ---- text laid straight over a picture (a title, a readout): add class "on-picture". Its dark backing cannot be
+   seen against a dark picture and keeps the text readable when something bright passes behind it. ---- */
+.on-picture { background: rgba(6,8,13,.78); border-radius: 10px; padding: 8px 12px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* ---- glass panel (controls) and its section headings ---- */
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 14px 14px 10px; scrollbar-width: thin; }
+.panel h2 { margin: 14px 0 8px; font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+/* ---- buttons; toggled state = class "on" ---- */
+button { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--border);
+  border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+button:hover { background: rgba(255,255,255,.11); }
+button.on { border-color: var(--accent); color: var(--accent); background: rgba(255,179,107,.1); }
+button:disabled { opacity: .45; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips button { font-size: 11.5px; }
+
+/* ---- drop-down: <select> ---- */
+select { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+select option { background: #10121a; color: var(--text); }
+
+/* ---- labelled slider row: <div class="row"><label>…</label><input type="range"><output>…</output></div> ---- */
+.row { display: grid; grid-template-columns: 104px 1fr 62px; align-items: center; gap: 8px; margin: 5px 0; }
+.row label { color: var(--muted); }
+.row output { font: 11px var(--mono); text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 16px; margin: 0; }
+
+/* ---- facts: <dl class="facts"><dt>name</dt><dd>value</dd>…</dl> ---- */
+.facts { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font: 11.5px var(--mono); text-align: right; white-space: nowrap; }
+.big { font: 500 15px var(--mono); color: var(--accent); }
+
+/* ---- small explanatory text ---- */
+.note { color: var(--muted); font-size: 11.5px; margin: 8px 0 4px; }
+.note b { color: var(--text); font-weight: 500; }
+.tag { font: 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tag.quiet { color: var(--muted); }
+.ok { color: var(--good); } .fail { color: var(--bad); }
+
+/* ---- fold-away detail: <details><summary>…</summary>…</details> ---- */
+details > summary { cursor: pointer; color: var(--muted); font-size: 11.5px; margin: 6px 0; }
+details > summary:hover { color: var(--text); }
+
+/* ---- list of self-check results: <ul class="checks"><li class="head">Group</li><li><b>name</b> what it measured</li><li class="bad">…</li></ul> ---- */
+.checks { margin: 0 0 6px; padding: 0; list-style: none; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.checks li { margin: 0 0 5px; padding-left: 16px; position: relative; }
+.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--good); }
+.checks li.bad::before { content: "✗"; color: var(--bad); }
+.checks li.head { padding-left: 0; margin: 9px 0 4px; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.checks li.head::before { content: none; }
+.checks li b { color: var(--text); font-weight: 500; display: block; }
+
+/* ---- reading pages: <main class="page"> … <section class="card"> ---- */
+.page { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; font-size: 15px; line-height: 1.6; }
+.page .title { margin-bottom: 26px; }
+.page .title h1 { font-size: 30px; }
+.page .title p { font-size: 15px; }
+.page h2 { margin: 34px 0 10px; font-size: 18px; font-weight: 600; }
+.page p { margin: 0 0 12px; }
+.page .lead { color: var(--muted); }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.card p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.card p:last-child { margin-bottom: 0; }
+table.grid { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.grid th { text-align: left; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
+table.grid td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.grid td.num { font-family: var(--mono); font-size: 13px; text-align: right; white-space: nowrap; }
+.scroll-x { overflow-x: auto; }
+
+/* ---- a worked step on a reading page:
+   <article class="card calc"><h3><span>Title</span><span class="mark ok">✓ checks</span></h3><p>what it means</p>
+   <dl><dt>Formula</dt><dd>…</dd><dt>Working</dt><dd><div>one line</div>…</dd><dt>Result</dt><dd><span class="big">…</span></dd>
+   <dt>Note</dt><dd class="text">…</dd></dl></article>          class "n" keeps a number on one line ---- */
+.calc { margin: 0 0 12px; }
+.calc h3 { display: flex; justify-content: space-between; gap: 10px; }
+.calc h3 .mark { font: 12px var(--mono); white-space: nowrap; }
+.calc dl { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; }
+.calc dt { color: var(--muted); font-size: 12px; }
+.calc dd { margin: 0; min-width: 0; font: 13px/1.75 var(--mono); }
+.calc dd.text { font: inherit; font-size: 13px; color: var(--muted); }
+.calc dd div { padding-left: 1.4em; text-indent: -1.4em; }
+.calc dd div * { text-indent: 0; }
+.n { white-space: nowrap; }
+@media (max-width: 560px) { .calc dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .calc dt { margin-top: 6px; } }
+
+/* ---- lists on a reading page: what the page cannot do (<ul class="cannot">), and the key to a drawing
+   (<ul class="keys"><li><svg width="26" height="14">…</svg><span>what it shows</span></li></ul>) ---- */
+.cannot { padding-left: 20px; margin: 0; }
+.cannot li { margin: 0 0 8px; }
+.keys { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; color: var(--muted); display: grid; gap: 4px; }
+.keys li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; }
+
+/* ---- the one main button of a page (class "lead"), and a drawing on a canvas inside a reading page (class "plot") ---- */
+button.lead { font-size: 15px; padding: 8px 18px; border-color: var(--accent); color: var(--accent); }
+canvas.plot { display: block; width: 100%; }
+
+@media (max-width: 480px) { .page { padding: 28px 14px 48px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calc sheet · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout, plus what the kit lacks: a number box, a printable variant */
+  .page { overflow-wrap: break-word; }
+  .inputs { display: grid; gap: 10px; padding-bottom: 14px; }
+  .inputs .row { grid-template-columns: 150px 140px 1fr; margin: 0; }
+  .inputs .chips { grid-column: 2 / -1; }
+  input[type=number] { width: 100%; min-width: 0; font: 13px var(--mono); color: var(--text); background: rgba(255,255,255,.06);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .selfcheck { margin: 16px 0 0; font-weight: 600; }
+  .printhead { display: none; }
+  .calc { margin: 0 0 12px; break-inside: avoid; }
+  .calc h3 { display: flex; justify-content: space-between; gap: 10px; }
+  .calc h3 .mark { font: 12px var(--mono); white-space: nowrap; }
+  .calc dl { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; }
+  .calc dt { color: var(--muted); font-size: 12px; }
+  .calc dd { margin: 0; min-width: 0; font: 13px/1.75 var(--mono); }
+  .calc dd div { padding-left: 1.4em; text-indent: -1.4em; }
+  .calc dd div * { text-indent: 0; }
+  .calc dd.text { font: inherit; font-size: 13px; color: var(--muted); }
+  .num { white-space: nowrap; }
+  sup, sub { line-height: 0; }
+  .group h2 { break-after: avoid; }
+  .keep { break-inside: avoid; }
+  .consts td.num { text-align: left; white-space: normal; }
+  @media (max-width: 600px) {
+    .inputs .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .inputs .chips { grid-column: auto; }
+    .calc dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .calc dt { margin-top: 6px; }
+    .consts thead { display: none; }
+    .consts, .consts tbody { display: block; }
+    .consts tr { display: grid; grid-template-columns: 52px minmax(0, 1fr); padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .consts td:nth-child(n) { padding: 0; border: 0; }
+    .consts td.num { grid-column: 2; }
+  }
+  @page { margin: 14mm; }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --border: #999; --text: #000; --muted: #333; --accent: #000; --good: #000; --bad: #000; color-scheme: light; }
+    html, body { background: #fff; color: #000; }
+    .page { max-width: none; padding: 0; font-size: 11pt; line-height: 1.4; }
+    .page .title { margin-bottom: 10px; }
+    .page .title a, .inputs, button, input, .screen-only { display: none; }
+    .page .title h1 { font-size: 20pt; }
+    .page h2 { margin: 14px 0 8px; font-size: 14pt; }
+    .printhead { display: block; font-weight: 600; margin: 0; }
+    .selfcheck { margin: 4px 0 0; }
+    .card { border-radius: 4px; padding: 8px 10px; backdrop-filter: none; }
+    .calc { margin-bottom: 8px; }
+    .calc dd { font-size: 9.5pt; line-height: 1.7; }
+    .calc dd.text, .calc dt { font-size: 9.5pt; }
+    .big { font-size: 11pt; font-weight: 700; }
+    a { color: #000; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="title">
+    <a href="../index.html">← SPACE</a>
+    <h1>Calc sheet</h1>
+    <p>Every number for one black hole, with the formula and the working.</p>
+  </div>
+
+  <div class="panel inputs">
+    <div class="row">
+      <label for="mass">Mass (solar masses)</label>
+      <input id="mass" type="number" min="1e-6" max="1e11" step="any" inputmode="decimal">
+      <span></span>
+      <span></span><div class="chips" id="presets"></div>
+    </div>
+    <div class="row">
+      <label for="spin">Spin a (0 to 0.998)</label>
+      <input id="spin" type="number" min="0" max="0.998" step="0.001" inputmode="decimal">
+      <input id="spinRange" type="range" min="0" max="0.998" step="0.001" aria-label="Spin a, slider">
+    </div>
+    <div class="actions">
+      <button type="button" id="print">Print</button>
+      <a id="see" href="../black-hole/index.html">See this black hole</a>
+    </div>
+  </div>
+
+  <p class="printhead" id="printhead"></p>
+  <p class="selfcheck" id="selfcheck" role="status">This sheet needs JavaScript.</p>
+  <p class="note">The working on each row is done again from the rounded numbers printed there. A tick means it lands within 0.02 % of the checked number.</p>
+
+  <div id="sheet"></div>
+
+  <div class="keep">
+    <h2>Constants</h2>
+    <table class="grid consts">
+      <thead><tr><th>Symbol</th><th>Name</th><th>Value</th></tr></thead>
+      <tbody id="consts"></tbody>
+    </table>
+    <p class="note">The working lines print these to 6 significant figures, or more on the rare row that needs it to get the last figure right.</p>
+  </div>
+
+  <div class="keep">
+    <h2>What this sheet is</h2>
+    <p>The result on each row comes from the same checked library the black hole page uses (<code>lib/kerr.js</code>, checked by <code>node tests/selftest.js</code>). The working is here so you can follow it with a calculator.</p>
+    <p><a href="../library/index.html">Sources in full</a></p>
+  </div>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script>
+(() => {
+  'use strict';
+  const K = window.Kerr, SI = K.SI, $ = id => document.getElementById(id);
+  const TOL = 0.0002;
+  const DIGITS = 6;                                  // figures carried in the working
+
+  // ---------- numbers as text ----------
+  // Text for x to `sig` significant figures, with powers of ten written out.
+  function fmt(x, sig = 4) {
+    if (x === 0) return '0';
+    const [mant, ex] = x.toExponential(sig - 1).split('e'), e = Number(ex);
+    if (e >= -3 && e <= 3) return Number(x.toPrecision(sig)).toFixed(Math.max(0, sig - 1 - e)).replace('-', '−');
+    return `${mant.replace('-', '−')} × 10<sup>${String(e).replace('-', '−')}</sup>`;
+  }
+  const show = (x, sig) => `<span class="num">${fmt(x, sig)}</span>`;
+  // An exact number (an input or a constant), with no padding zeros.
+  function exact(x) {
+    if (x === 0) return '0';
+    const [mant, ex] = x.toExponential().split('e'), e = Number(ex);
+    return e >= -4 && e <= 4 ? String(x) : `${mant} × 10<sup>${String(e).replace('-', '−')}</sup>`;
+  }
+
+  // ---------- working lines ----------
+  // Each node holds the text it prints (h) and the value of that text (v), so the value is always worked out from
+  // exactly the rounded numbers on the page. p is how tightly it binds, for brackets: 1 sum, 2 product, 4 single item.
+  const node = (h, v, p = 4) => ({ h, v, p });
+  const inp = x => node(`<span class="num">${exact(x)}</span>`, x, exact(x).includes('×') ? 2 : 4);
+  const lit = k => node(String(k), k);
+  const PI = node('π', Math.PI);
+  const paren = (x, need) => need ? `(${x.h})` : x.h;
+  const mul = (...xs) => node(xs.map(x => paren(x, x.p < 2)).join(' × '), xs.reduce((s, x) => s * x.v, 1), 2);
+  const div = (x, y) => node(`${paren(x, x.p < 2)} / ${paren(y, y.p <= 2)}`, x.v / y.v, 2);
+  const add = (...xs) => node(xs.map(x => x.h).join(' + '), xs.reduce((s, x) => s + x.v, 0), 1);
+  const sub = (x, y) => node(`${x.h} − ${paren(y, y.p <= 1)}`, x.v - y.v, 1);
+  const neg = x => node(`−${paren(x, x.p < 4)}`, -x.v, 2);
+  const pow = (x, e, label) => node(`${paren(x, x.p < 4)}<sup>${label || e}</sup>`, x.v ** e, 3);
+  const sq = x => pow(x, 2, '2');
+  const sqrt = x => node(`√(${x.h})`, Math.sqrt(x.v));
+  const cbrt = x => node(`(${x.h})<sup>1/3</sup>`, Math.cbrt(x.v), 3);
+  const cos = x => node(`cos(${x.h})`, Math.cos(x.v));
+  const acos = x => node(`arccos(${x.h})`, Math.acos(x.v));
+  const box = x => node(`[${x.h}]`, x.v);
+
+  // ---------- friendlier units ----------
+  const q = (x, unit) => `${show(x)} ${unit}`;
+  function length(m) {
+    if (m < 1) return [q(m * 1000, 'mm')];
+    if (m < 1000) return [];
+    const out = [q(m / 1000, 'km')];
+    if (m >= 0.01 * SI.AU) out.push(q(m / SI.AU, 'AU'));
+    return out;
+  }
+  function time(s) {
+    if (s >= SI.YEAR) return [q(s / SI.YEAR, 'years')];
+    if (s >= 86400) return [q(s / 86400, 'days')];
+    if (s >= 3600) return [q(s / 3600, 'hours')];
+    if (s >= 60) return [q(s / 60, 'minutes')];
+    if (s >= 1) return [];
+    if (s >= 1e-3) return [q(s * 1e3, 'milliseconds')];
+    if (s >= 1e-6) return [q(s * 1e6, 'microseconds')];
+    if (s >= 1e-9) return [q(s * 1e9, 'nanoseconds')];
+    return [q(s * 1e12, 'picoseconds')];
+  }
+
+  // ---------- the rows ----------
+  const agrees = (got, want) => got === want || Math.abs(got - want) <= TOL * Math.abs(want);
+
+  // S is the number of figures the working carries
+  function build(m, a, S) {
+    const f = K.facts(m, a), groups = [];
+    const n = (x, sig = S) => {                     // a measured or worked number, rounded as printed
+      const v = x === 0 ? 0 : Number(x.toPrecision(sig)), h = fmt(x, sig);
+      return node(`<span class="num">${h}</span>`, v, h.includes('×') ? 2 : 4);
+    };
+    // a constant, to S figures or as many as it has
+    const k = x => inp(Number(x.toPrecision(S)));
+    // figures needed so that (ref − x) still has S of them
+    const near = (x, ref) => x === ref ? S : Math.min(15, S + Math.max(0, Math.floor(Math.log10(Math.abs(ref / (ref - x))))));
+    let rows, number = 0;
+    const group = title => { rows = []; groups.push({ title, rows }); };
+    // lines: [label, node, unit, the library's number for this line (the last line is the row's result), figures shown after '=']
+    const row = r => { r.number = ++number; rows.push(r); };
+    const c = () => k(SI.C), G = () => k(SI.G), a_ = () => inp(a);
+
+    group('Size');
+    const M = mul(inp(m), k(SI.MSUN));
+    row({ name: 'Mass', means: 'The mass of the hole as its gravity shows it today, in kilograms.',
+      formula: 'M = m × M<sub>sun</sub>', lines: [['M', M, 'kg', f.M, S]],
+      result: q(f.M, 'kg'), also: [q(m, 'Suns')].concat(m < 0.01 ? [q(f.M / SI.MEARTH, 'Earths')] : []), source: 'Definition.' });
+    const Mn = n(M.v);
+    const rg = div(mul(G(), Mn), sq(c()));
+    row({ name: 'Gravitational radius', means: 'The basic size set by the mass.',
+      formula: 'r<sub>g</sub> = G M / c²', lines: [['r<sub>g</sub>', rg, 'm', f.rg, S]],
+      result: q(f.rg, 'm'), also: length(f.rg), note: 'This is the length unit of the spin formulas.', source: 'Definition.' });
+    const rgn = n(rg.v);
+    const rs = div(mul(lit(2), G(), Mn), sq(c()));
+    row({ name: 'Horizon radius without spin (Schwarzschild radius)', means: 'How big the point of no return would be if the hole did not spin.',
+      formula: 'r<sub>s</sub> = 2 G M / c²', lines: [['r<sub>s</sub>', rs, 'm', f.rs, S]],
+      result: q(f.rs, 'm'), also: length(f.rs), source: 'Schwarzschild 1916.' });
+
+    const rpRaw = add(lit(1), sqrt(sub(lit(1), sq(a_()))));
+    // one figure more than near() asks, because 1 − √(r₊ / 2) on row 15 magnifies the rounding
+    const rpSig = rpRaw.v === 2 ? S : Math.min(15, near(rpRaw.v, 2) + 1), rpN = () => n(rpRaw.v, rpSig);
+    const horizon = mul(rgn, rpN());
+    row({ name: 'Event horizon', means: 'The point of no return for this spinning hole.',
+      formula: 'r<sub>+</sub> = r<sub>g</sub> (1 + √(1 − a²))',
+      lines: [['r<sub>+</sub> / r<sub>g</sub>', rpRaw, '', K.rHorizon(a), rpSig], ['r<sub>+</sub>', horizon, 'm', f.horizon, S]],
+      result: q(f.horizon, 'm'), also: length(f.horizon),
+      note: 'This radius is a label from the usual coordinates, not a ruler distance from the centre. A tape laid round the horizon’s equator would read 2π r<sub>s</sub>, whatever the spin.',
+      source: 'Kerr 1963.' });
+    const shadow = mul(lit(3), sqrt(lit(3)), n(rs.v));
+    row({ name: 'Shadow diameter seen from far away', means: 'How wide the dark patch looks, turned into a length.',
+      formula: 'D = 3√3 r<sub>s</sub>', lines: [['D', shadow, 'm', f.shadowDiameter]],
+      result: q(f.shadowDiameter, 'm'), also: length(f.shadowDiameter),
+      note: 'This is the value for no spin. Spin changes the width by a few percent and shifts it sideways.', source: 'Synge 1966.' });
+    const cross = div(mul(lit(2), n(horizon.v)), c());
+    row({ name: 'Horizon width, as light-travel time', means: 'The width of the horizon divided by the speed of light. It is a size written as a time, and a rough guide to how fast such a hole can flicker.',
+      formula: 't = 2 r<sub>+</sub> / c', lines: [['t', cross, 's', f.lightCrossing]],
+      result: q(f.lightCrossing, 's'), also: time(f.lightCrossing),
+      note: 'The width used is 2 r<sub>+</sub>, from the coordinate radius of row 4. For a spinning hole read this as a typical timescale, not an exact crossing time.',
+      source: 'Definition: distance divided by speed.' });
+
+    group('Orbits');
+    const rphRaw = mul(lit(2), box(add(lit(1), cos(mul(node('⅔', 2 / 3), acos(neg(a_())))))));
+    const photon = mul(rgn, n(rphRaw.v));
+    row({ name: 'Closest orbit of light', means: 'The tightest circle light can make: in the plane of the equator, going round with the spin.',
+      formula: 'r<sub>ph</sub> = 2 r<sub>g</sub> [1 + cos(⅔ arccos(−a))]',
+      lines: [['r<sub>ph</sub> / r<sub>g</sub>', rphRaw, '', K.rPhoton(a), S], ['r<sub>ph</sub>', photon, 'm', f.photonOrbit]],
+      result: q(f.photonOrbit, 'm'), also: length(f.photonOrbit), note: 'Angles are in radians.', source: 'Bardeen, Press, Teukolsky 1972.' });
+
+    const Z1 = add(lit(1), mul(cbrt(sub(lit(1), sq(a_()))), box(add(cbrt(add(lit(1), a_())), cbrt(sub(lit(1), a_()))))));
+    const zSig = near(Z1.v, 3), z1 = () => n(Z1.v, zSig);
+    const Z2 = sqrt(add(mul(lit(3), sq(a_())), sq(z1())));
+    const z2 = () => n(Z2.v, zSig);
+    const iscoRaw = sub(add(lit(3), z2()), sqrt(mul(sub(lit(3), z1()), add(lit(3), z1(), mul(lit(2), z2())))));
+    const isco = mul(rgn, n(iscoRaw.v));
+    row({ name: 'Innermost stable orbit', means: 'The closest circle where gas can keep orbiting without falling in, going with the spin.',
+      formula: 'Z<sub>1</sub> = 1 + (1 − a²)<sup>1/3</sup> [(1 + a)<sup>1/3</sup> + (1 − a)<sup>1/3</sup>]<br>' +
+        'Z<sub>2</sub> = √(3a² + Z<sub>1</sub>²)<br>r<sub>isco</sub> = r<sub>g</sub> [3 + Z<sub>2</sub> − √((3 − Z<sub>1</sub>)(3 + Z<sub>1</sub> + 2 Z<sub>2</sub>))]',
+      lines: [['Z<sub>1</sub>', Z1, '', null, zSig], ['Z<sub>2</sub>', Z2, '', null, zSig],
+        ['r<sub>isco</sub> / r<sub>g</sub>', iscoRaw, '', K.rIsco(a), S], ['r<sub>isco</sub>', isco, 'm', f.isco]],
+      result: q(f.isco, 'm'), also: length(f.isco), source: 'Bardeen, Press, Teukolsky 1972.' });
+    const r = () => n(iscoRaw.v);
+
+    const period = div(mul(lit(2), PI, box(add(pow(r(), 1.5, '3/2'), a_())), rgn), c());
+    row({ name: 'Time for one orbit there', means: 'How long one lap of that orbit takes, as timed by someone far away.',
+      formula: 'T = 2π (r<sup>3/2</sup> + a) r<sub>g</sub> / c, with r = r<sub>isco</sub> in units of r<sub>g</sub>',
+      lines: [['T', period, 's', f.iscoPeriod]],
+      result: q(f.iscoPeriod, 's'), also: time(f.iscoPeriod), source: 'Bardeen, Press, Teukolsky 1972.' });
+
+    const still = a === 0;
+    row({ name: 'Time for the horizon to turn once', means: 'How long the hole itself takes to spin round.',
+      formula: 'T<sub>H</sub> = 4π r<sub>+</sub> r<sub>g</sub> / (a c), with r<sub>+</sub> in units of r<sub>g</sub>',
+      lines: still ? [] : [['T<sub>H</sub>', div(mul(lit(4), PI, rpN(), rgn), mul(a_(), c())), 's', f.horizonPeriod]],
+      working: still ? 'Spin a is 0, so there is nothing to work out.' : '',
+      result: still ? 'does not turn' : q(f.horizonPeriod, 's'), also: still ? [] : time(f.horizonPeriod), skip: still,
+      source: 'Follows from Kerr’s 1963 solution.' });
+
+    group('Extremes');
+    const density = div(Mn, mul(div(lit(4), lit(3)), PI, pow(n(rs.v), 3)));
+    row({ name: 'Average density inside the horizon', means: 'The mass divided by the space inside a ball of radius r<sub>s</sub>.',
+      formula: 'ρ = M / (4/3 π r<sub>s</sub>³)', lines: [['ρ', density, 'kg/m³', f.density]],
+      result: q(f.density, 'kg/m³'), also: [q(f.density / 1000, 'times water')],
+      note: 'This is the value for no spin. The volume is that of an ordinary ball of radius r<sub>s</sub>. Space inside a black hole is not like that, and the mass is not spread out, so this is a convention for comparing holes, not a density anyone could measure.', source: 'Definition of density.' });
+    const tide = div(div(mul(lit(2), G(), Mn, lit(2)), pow(n(rs.v), 3)), k(SI.GRAVITY));
+    row({ name: 'Stretch across a 2 m body at the horizon', means: 'How much harder your feet are pulled than your head, compared with gravity on Earth.',
+      formula: `Δg = 2 G M h / r<sub>s</sub>³, with h = 2 m, then divided by ${SI.GRAVITY} m/s² to give it in g`, lines: [['Δg', tide, 'g', f.tidalG]],
+      result: q(f.tidalG, 'g'), also: [], note: 'This is the value for no spin.', source: 'Newton’s tidal stretch, taken at r<sub>s</sub>.' });
+    const root = () => sqrt(sub(lit(1), sq(a_())));
+    const hawking = mul(div(mul(k(SI.HBAR), pow(c(), 3)), mul(lit(8), PI, G(), Mn, k(SI.KB))), div(mul(lit(2), root()), add(lit(1), root())));
+    row({ name: 'Hawking temperature', means: 'The faint warmth the hole is predicted to give off.',
+      formula: 'T = ħ c³ / (8π G M k<sub>B</sub>) × 2√(1 − a²) / (1 + √(1 − a²))', lines: [['T', hawking, 'K', f.hawking]],
+      result: q(f.hawking, 'K'), also: [], source: 'Hawking 1975.' });
+    const evap = div(mul(lit(5120), PI, sq(G()), pow(n(M.v), 3)), mul(k(SI.HBAR), pow(c(), 4)));
+    row({ name: 'Time to evaporate', means: 'How long that glow would take to use up the whole hole.',
+      formula: 't = 5120 π G² M³ / (ħ c⁴)', lines: [['t', evap, 's', f.evaporation]],
+      result: q(f.evaporation, 's'), also: f.evaporation >= SI.YEAR ? [q(f.evaporation / SI.YEAR, 'years')] : time(f.evaporation),
+      note: 'This is the value for no spin, with nothing falling in. It treats the hole as a perfect black body with the area of its horizon that gives off light only. A real hole is not a perfect black body and gives off other particles too, so its true lifetime differs.', source: 'Hawking 1975, with the Stefan-Boltzmann law for the glow.' });
+    const spinE = sub(lit(1), sqrt(div(rpN(), lit(2))));
+    row({ name: 'Share of the mass that is spin energy', means: 'The part of the hole’s mass that could in theory be taken out by slowing its spin.',
+      formula: '1 − √(r<sub>+</sub> / 2), with r<sub>+</sub> in units of r<sub>g</sub>', lines: [['share', spinE, '', f.spinEnergy]],
+      result: q(f.spinEnergy * 100, '%'), also: [], source: 'Christodoulou 1970.' });
+
+    group('Feeding and shining');
+    const eta = sub(lit(1), sqrt(sub(lit(1), div(lit(2), mul(lit(3), r())))));
+    row({ name: 'Share of infalling mass turned into light', means: 'How much of the fuel a flat disk of gas turns into light.',
+      formula: 'η = 1 − √(1 − 2 / (3 r<sub>isco</sub>)), with r<sub>isco</sub> in units of r<sub>g</sub>', lines: [['η', eta, '', f.efficiency, S]],
+      result: q(f.efficiency * 100, '%'), also: [],
+      note: 'For a thin disk that radiates away all the energy its gas gives up on the way in, and stops shining at the innermost stable orbit. Hot, puffy or thinly fed flows turn far less into light.',
+      source: 'Novikov and Thorne 1973.' });
+    const edd = div(mul(lit(4), PI, G(), Mn, k(SI.MP), c()), k(SI.SIGMA_T));
+    row({ name: 'Brightest steady glow gravity can hold together (Eddington limit)', means: 'Any brighter, and the light would blow the incoming gas away.',
+      formula: 'L = 4π G M m<sub>p</sub> c / σ<sub>T</sub>', lines: [['L', edd, 'W', f.eddington, S]],
+      result: q(f.eddington, 'W'), also: [q(f.eddington / SI.LSUN, 'Suns')],
+      note: 'Assumes ionised hydrogen falling in evenly from all sides.', source: 'Eddington’s limit.' });
+    const rate = div(n(edd.v), mul(n(eta.v), sq(c())));
+    row({ name: 'Mass fed in to shine that brightly', means: 'How fast gas has to be supplied to keep up that glow.',
+      formula: 'Ṁ = L / (η c²)', lines: [['Ṁ', rate, 'kg/s', f.eddingtonRate, S]],
+      result: q(f.eddingtonRate, 'kg/s'), also: [q(f.eddingtonRate * SI.YEAR / SI.MSUN, 'solar masses per year')],
+      note: 'The hole itself grows a little more slowly: the share η of what is fed in leaves as light.',
+      source: 'Definition of η.' });
+    const phi = K.diskModel(a).fluxPeak;
+    const flux = div(mul(n(phi), n(rate.v), sq(c())), sq(rgn));
+    const temp = pow(div(n(flux.v), k(SI.SIGMA_SB)), 0.25, '1/4');
+    row({ name: 'Hottest ring of a thin disk fed at that rate', means: 'The temperature of the brightest ring of gas around the hole.',
+      formula: 'T<sub>max</sub> = (F<sub>max</sub> / σ<sub>SB</sub>)<sup>1/4</sup>, with F<sub>max</sub> = φ(a) × Ṁ c² / r<sub>g</sub>²<br>' +
+        `φ(a) = ${show(phi, S)} here: the peak of the Page and Thorne brightness profile for unit feeding rate (<code>Kerr.diskModel(a).fluxPeak</code>)`,
+      lines: [['F<sub>max</sub>', flux, 'W/m²', null, S], ['T<sub>max</sub>', temp, 'K', f.diskPeakTemp]],
+      result: q(f.diskPeakTemp, 'K'), also: [],
+      note: 'A thin, opaque disk. Real disks are hotter in colour than this.', source: 'Page and Thorne 1974.' });
+    return groups;
+  }
+
+  // does every checked line of the row, rounded to 4 figures, read the same as the library's number?
+  const lands = r => r.lines.every(([, x, , want, sig = 4]) => want === null || fmt(Number(x.v.toPrecision(sig))) === fmt(want));
+  // Rows carry 6 figures. Now and then a result sits so close to a rounding edge that 6 is not enough for the 4th
+  // figure to come out the same, and that row alone carries more.
+  function sheet(m, a) {
+    const groups = build(m, a, DIGITS);
+    for (let S = DIGITS + 1; S <= 12 && !groups.every(g => g.rows.every(lands)); S++) {
+      const finer = build(m, a, S);
+      groups.forEach((g, i) => g.rows.forEach((r, j) => { if (!lands(r) && lands(finer[i].rows[j])) g.rows[j] = finer[i].rows[j]; }));
+    }
+    return groups;
+  }
+
+  // ---------- draw ----------
+  function card(r) {
+    let pass = true;
+    const work = r.lines.map(([label, x, unit, want, sig = 4]) => {
+      const ok = want === null || agrees(x.v, want);
+      pass = pass && ok;
+      const data = want === null ? '' : ` data-diff="${want === 0 ? Math.abs(x.v) : Math.abs(x.v / want - 1)}"`;
+      return `<div class="line"${data}>${label} = <span class="expr">${x.h}</span> = ${show(x.v, sig)}${unit ? ' ' + unit : ''}</div>`;
+    }).join('');
+    r.pass = pass;
+    const mark = r.skip ? '<span class="mark tag quiet">no check needed</span>'
+      : pass ? '<span class="mark ok">✓ checks</span>' : '<span class="mark fail">⚠ WARNING</span>';
+    return `<article class="card calc" id="row${r.number}">
+      <h3><span>${r.number}. ${r.name}</span>${mark}</h3>
+      <p>${r.means}</p>
+      <dl>
+        <dt>Formula</dt><dd>${r.formula}</dd>
+        <dt>Working</dt><dd>${work || r.working}</dd>
+        <dt>Result</dt><dd><span class="big">${r.result}</span>${r.also.length ? ' &nbsp;=&nbsp; ' + r.also.join(' &nbsp;=&nbsp; ') : ''}</dd>
+        ${r.note ? `<dt>Simplified</dt><dd class="text">${r.note}</dd>` : ''}
+        <dt>Source</dt><dd class="text">${r.source}</dd>
+      </dl>
+      ${pass ? '' : '<p class="fail"><b>Warning:</b> the printed working does not reproduce the checked number on this row. Trust neither until it is looked into.</p>'}
+    </article>`;
+  }
+
+  let mass = 4.3e6, spin = 0.9, urlTimer = 0;
+
+  function render() {
+    const groups = sheet(mass, spin);
+    // the heading stays with its first row on paper
+    $('sheet').innerHTML = groups.map(g => {
+      const cards = g.rows.map(card);
+      return `<section class="group"><div class="keep"><h2>${g.title}</h2>${cards[0]}</div>${cards.slice(1).join('')}</section>`;
+    }).join('');
+    const checked = groups.flatMap(g => g.rows).filter(r => !r.skip), good = checked.filter(r => r.pass).length;
+    const skipped = groups.flatMap(g => g.rows).filter(r => r.skip);
+    $('selfcheck').className = 'selfcheck ' + (good === checked.length ? 'ok' : 'fail');
+    $('selfcheck').textContent = `${good} of ${checked.length} rows: the printed working reproduces the checked number.` +
+      (skipped.length ? ` Row ${skipped.map(r => r.number).join(', ')} has nothing to check.` : '');
+    $('printhead').innerHTML = `Mass: ${exact(mass)} solar masses. Spin a = ${exact(spin)} (fraction of the maximum).`;
+    const query = `?m=${mass}&a=${spin}`;
+    $('see').href = '../black-hole/index.html' + query;
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', Number(b.dataset.m) === mass));
+    return query;
+  }
+
+  // Inputs are held to what the sheet prints and its controls can show: mass to 4 significant figures, spin to 3 decimals
+  // (the step of both spin controls, and of the black hole page's slider). The 1e-7 makes a decimal half such as 0.0005 round up.
+  const cleanMass = x => Number(Math.min(1e11, Math.max(1e-6, x)).toPrecision(4));
+  const cleanSpin = x => Math.round(Math.min(0.998, Math.max(0, x)) * 1e3 + 1e-7) / 1e3 + 0;
+  const read = s => s === null || String(s).trim() === '' || !Number.isFinite(Number(s)) ? null : Number(s);
+
+  function set(m, a, from) {
+    mass = cleanMass(m); spin = cleanSpin(a);
+    if (from !== $('mass')) $('mass').value = mass;
+    if (from !== $('spin')) $('spin').value = spin;
+    if (from !== $('spinRange')) $('spinRange').value = spin;
+    const query = render();
+    // wait for a pause, because browsers limit how often the address can change (dragging the slider would hit that)
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => { try { history.replaceState(null, '', query); } catch (e) { /* some browsers refuse this for local files */ } }, 250);
+  }
+
+  for (const [name, m] of [['Earth-mass', 3.003e-6], ['Cygnus X-1', 21.2], ['Sagittarius A*', 4.3e6], ['M87*', 6.5e9], ['TON 618', 4.07e10]]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = name; b.dataset.m = m;
+    b.onclick = () => set(m, spin);
+    $('presets').appendChild(b);
+  }
+  // while typing, only take values already in range; on leaving the box, clamp or put the old value back
+  $('mass').oninput = () => { const v = read($('mass').value); if (v !== null && v >= 1e-6 && v <= 1e11) set(v, spin, $('mass')); };
+  $('spin').oninput = () => { const v = read($('spin').value); if (v !== null && v >= 0 && v <= 0.998) set(mass, v, $('spin')); };
+  $('mass').onchange = () => { const v = read($('mass').value); set(v === null ? mass : v, spin); };
+  $('spin').onchange = () => { const v = read($('spin').value); set(mass, v === null ? spin : v); };
+  $('spinRange').oninput = () => set(mass, Number($('spinRange').value), $('spinRange'));
+  $('print').onclick = () => window.print();
+
+  $('consts').innerHTML = [['G', 'Gravitational constant', SI.G, 'm³ kg⁻¹ s⁻²'], ['c', 'Speed of light', SI.C, 'm/s'],
+    ['M<sub>sun</sub>', 'Solar mass', SI.MSUN, 'kg'], ['ħ', 'Reduced Planck constant', SI.HBAR, 'J s'], ['k<sub>B</sub>', 'Boltzmann constant', SI.KB, 'J/K'],
+    ['m<sub>p</sub>', 'Proton mass', SI.MP, 'kg'], ['σ<sub>T</sub>', 'Thomson cross-section', SI.SIGMA_T, 'm²'],
+    ['σ<sub>SB</sub>', 'Stefan-Boltzmann constant', SI.SIGMA_SB, 'W m⁻² K⁻⁴'], ['g', 'Standard gravity', SI.GRAVITY, 'm/s²'],
+    ['AU', 'Astronomical unit', SI.AU, 'm'], ['year', 'Year', SI.YEAR, 's'],
+    ['L<sub>sun</sub>', 'Brightness of the Sun', SI.LSUN, 'W'], ['M<sub>earth</sub>', 'Earth mass', SI.MEARTH, 'kg']]
+    .map(([s, name, v, unit]) => `<tr><td>${s}</td><td>${name}</td><td class="num">${exact(v)} ${unit}</td></tr>`).join('');
+
+  const params = new URLSearchParams(location.search), qm = read(params.get('m')), qa = read(params.get('a'));
+  set(qm === null ? mass : qm, qa === null ? spin : qa);
+})();
+</script>
+</body>
+</html>

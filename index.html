@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space</title>
+<meta name="claude:search" content="Space is a set of interactive astronomy pages about black holes and the wider universe. You fly around a ray-traced spinning black hole, fire light rays past it, weigh Sagittarius A* and M87* from real measurements, hear and weigh the first recorded gravitational wave, and measure the expansion of the universe from exploding stars. Dark pages with warm orange accents, sliders, charts and worked arithmetic. An astrophysics explorer and physics notebook.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #05060a;
+    --panel: rgba(16,18,26,.72);
+    --line: rgba(255,255,255,.09);
+    --text: #e8eaf0;
+    --muted: #8a90a2;
+    --accent: #ffb36b;
+    --mono: ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); color-scheme: dark; }
+  body { min-height: 100vh; color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  #stars { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 20px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; }
+  header p { color: var(--muted); }
+  #grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); list-style: none; }
+  #grid li { display: flex; }
+  .card {
+    display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 16px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    color: inherit; text-decoration: none;
+  }
+  a.card { transition: border-color .15s, transform .15s; }
+  a.card:hover { border-color: rgba(255,179,107,.45); transform: translateY(-2px); }
+  a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .card h2 { font-size: 17px; font-weight: 600; }
+  .card p { color: var(--muted); font-size: 14px; }
+  .tag { font: 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-top: auto; padding-top: 6px; }
+  .soon { border-style: dashed; background: rgba(16,18,26,.4); }
+  .soon h2 { color: var(--muted); }
+  .soon .tag { color: var(--muted); }
+  .art { height: 120px; border-radius: 12px; background: #020306; display: grid; place-items: center; overflow: hidden; position: relative; }
+  .art svg { width: 100%; height: 100%; }
+  /* black hole: tilted disk, bright photon ring, black shadow, near side of disk in front */
+  .hole { width: 62px; height: 62px; border-radius: 50%; background: #000; z-index: 1;
+    box-shadow: 0 0 0 2px #ffe2bd, 0 0 10px 5px var(--accent), 0 0 30px 12px rgba(255,120,40,.35); }
+  .disk, .front { position: absolute; left: 50%; top: 50%; width: 176px; height: 44px; margin: -22px 0 0 -88px; border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 38%, #ffd9a8 48%, var(--accent) 62%, rgba(200,80,20,.45) 82%, transparent 100%);
+    transform: rotate(-8deg); }
+  .front { z-index: 2; clip-path: inset(50% 0 0 0); }
+  @media (max-width: 480px) { main { padding: 32px 14px; } #grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { a.card { transition: none; } a.card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1>Space</h1>
+    <p>Interactive astrophysics visualizations.</p>
+  </header>
+  <ul id="grid"></ul>
+</main>
+<script>
+// Add a page: add an entry here. Entries without an href show as "coming later".
+// "art" is optional and names a CSS illustration in ART below.
+const CARDS = [
+  { title: 'Black Hole', blurb: 'Light bending around a spinning black hole and its accretion disk, drawn in real time. Hover, measure, let go and fall in, or throw something in.',
+    href: 'black-hole/index.html', tag: 'WebGL simulation', art: 'blackHole' },
+  { title: 'Ray Lab', blurb: 'Fire light past a spinning black hole, seen from above, and watch it bend, circle or fall in.',
+    href: 'ray-lab/index.html', tag: 'Experiment', art: 'rays' },
+  { title: 'Weigh Sagittarius A*', blurb: 'Work out the mass of the black hole at the centre of the Milky Way from the orbit of one star.',
+    href: 'sgr-a-star/index.html', tag: 'Experiment', art: 'orbit' },
+  { title: 'Weigh M87*', blurb: 'Work out the mass of the black hole in the first picture from the size of its ring, and see why the ring cannot give its spin.',
+    href: 'm87-ring/index.html', tag: 'Experiment', art: 'ring' },
+  { title: 'Hear two black holes merge', blurb: 'Play the chirp of the first gravitational wave ever recorded, real and rebuilt from formulas. Weigh the pair from its swings, then with a published full solution of Einstein\'s equations.',
+    href: 'merger/index.html', tag: 'Experiment', art: 'chirp' },
+  { title: 'Calc Sheet', blurb: 'Every number for one black hole, with its formula and the working, ready to print.',
+    href: 'calc-sheet/index.html', tag: 'Reference', art: 'sheet' },
+  { title: 'Scale of the universe', blurb: 'From a star the size of a city out to the edge of what can be seen, drawn to scale round one centre.',
+    href: 'scale/index.html', tag: 'Explorer', art: 'scale' },
+  { title: 'Measure the expansion', blurb: 'Hold a universe of your own against 1,701 measurements of exploding stars, and meet two answers for how fast space grows that do not agree.',
+    href: 'expansion/index.html', tag: 'Experiment', art: 'expansion' },
+  { title: 'Library', blurb: 'The books, open data and papers behind these pages, and ideas for what to build next.',
+    href: 'library/index.html', tag: 'Reading', art: 'books' },
+  { title: 'Neutron stars', blurb: 'City-sized stellar cores with more mass than the Sun.', tag: 'Coming later' },
+  { title: 'Galaxy collisions', blurb: 'Tides, tails and mergers over hundreds of millions of years.', tag: 'Coming later' }
+];
+const ART = {
+  blackHole: '<div class="art" aria-hidden="true"><div class="disk"></div><div class="hole"></div><div class="front"></div></div>',
+  // light from the left bending round a hole; the dashed ray is caught
+  rays: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round">' +
+    '<g stroke="#ffb36b" stroke-width="1.4" opacity=".85"><path d="M0 16 C100 16 165 18 240 30"/><path d="M0 34 C100 34 150 36 240 84"/>' +
+    '<path d="M0 86 C100 86 150 84 240 36"/><path d="M0 104 C100 104 165 102 240 90"/></g>' +
+    '<path d="M0 52 C80 52 128 50 146 57" stroke="#ff7a5c" stroke-width="1.4" stroke-dasharray="4 4"/>' +
+    '<circle cx="154" cy="60" r="11" fill="#000" stroke="#ffe2bd" stroke-width="1.2"/></svg></div>',
+  // a star on a long ellipse round an unseen mass at one focus
+  orbit: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none">' +
+    '<ellipse cx="120" cy="60" rx="78" ry="30" transform="rotate(-18 120 60)" stroke="#ffb36b" stroke-width="1.4" opacity=".85"/>' +
+    '<path d="M183 38 h11 M188.5 32.5 v11" stroke="#e8eaf0" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<circle cx="45.8" cy="84.1" r="7" fill="#bcd4ff" opacity=".25"/><circle cx="45.8" cy="84.1" r="2.6" fill="#fff"/></svg></div>',
+  // the glowing ring of the picture, the edge of the shadow inside it, and a scale bar
+  ring: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none">' +
+    '<circle cx="120" cy="58" r="33" stroke="#ffb36b" stroke-width="20" opacity=".2"/><circle cx="120" cy="58" r="33" stroke="#ffb36b" stroke-width="9" opacity=".4"/>' +
+    '<circle cx="122" cy="58" r="30" stroke="#e8eaf0" stroke-width="1.4"/>' +
+    '<path d="M166 106 v4 h36 v-4" stroke="#8a90a2" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>',
+  // a chirp: swings that come faster and taller, then the short ringing of the hole that is left
+  chirp: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M24 60Q39 46 54 60Q66.7 75.6 79.5 60Q90.3 42.6 101.1 60Q110.4 79.4 119.6 60Q127.4 38.4 135.2 60Q141.8 84.1 148.5 60Q154.1 33.1 159.8 60Q164.6 89.9 169.4 60' +
+    'Q173.4 26.6 177.5 60Q181 97.2 184.4 60Q187.4 18.5 190.3 60Q192.8 106.2 195.3 60Q197.8 8 200.3 60Q202.8 83.4 205.3 60Q207.8 49.5 210.3 60Q212.8 64.7 215.3 60H228" stroke="#ffb36b" stroke-width="1.4" opacity=".9"/></svg></div>',
+  // a sheet of working: lines of figures, a result, a tick
+  sheet: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="82" y="13" width="76" height="94" rx="4" fill="#0e1119" stroke="#8a90a2" stroke-width="1.2"/>' +
+    '<path d="M93 30 H127 M93 44 H147 M93 58 H137" stroke="#8a90a2" stroke-width="1.4" opacity=".8"/>' +
+    '<path d="M93 75 H115" stroke="#ffe2bd" stroke-width="1.4"/><path d="M121 72 H127 M121 78 H127" stroke="#ffb36b" stroke-width="1.4"/>' +
+    '<path d="M133 75 H147" stroke="#ffb36b" stroke-width="2.4"/>' +
+    '<path d="M93 92 H111" stroke="#8a90a2" stroke-width="1.4" opacity=".8"/><path d="M132 90 l4 5 l9 -11" stroke="#ffb36b" stroke-width="1.6"/></svg></div>',
+  // circles of very different sizes round one centre: a thing, two distances, and the edge
+  scale: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none">' +
+    '<circle cx="120" cy="60" r="150" stroke="#ffb36b" stroke-width="2" opacity=".9"/><circle cx="120" cy="60" r="92" stroke="#9fd0ff" stroke-width="1.2" stroke-dasharray="2 5" opacity=".8"/>' +
+    '<circle cx="120" cy="60" r="50" stroke="#e8eaf0" stroke-width="1.2" stroke-dasharray="7 5" opacity=".7"/><circle cx="120" cy="60" r="24" fill="#000" stroke="#ffe2bd" stroke-width="1.4"/>' +
+    '<circle cx="120" cy="60" r="9" fill="#ffb347"/><circle cx="120" cy="60" r="2.4" fill="#9ccbff"/></svg></div>',
+  // measurements scattered along a rising line, and a second line that disagrees with it
+  expansion: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none">' +
+    '<path d="M58 22 V100 H190" stroke="#8a90a2" stroke-width="1.2" opacity=".7"/><path d="M58 100 L186 44" stroke="#9fd0ff" stroke-width="1.4" stroke-dasharray="6 4" opacity=".85"/>' +
+    '<g fill="#e8eaf0" opacity=".75"><circle cx="72" cy="95" r="2.2"/><circle cx="81" cy="86" r="2.2"/><circle cx="92" cy="85" r="2.2"/><circle cx="101" cy="74" r="2.2"/><circle cx="111" cy="73" r="2.2"/>' +
+    '<circle cx="120" cy="62" r="2.2"/><circle cx="129" cy="63" r="2.2"/><circle cx="139" cy="51" r="2.2"/><circle cx="148" cy="52" r="2.2"/><circle cx="157" cy="40" r="2.2"/><circle cx="167" cy="42" r="2.2"/><circle cx="177" cy="29" r="2.2"/></g>' +
+    '<path d="M58 100 L186 26" stroke="#ffb36b" stroke-width="2"/></svg></div>',
+  books: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none">' +
+    '<rect x="82" y="36" width="15" height="56" rx="2" fill="#ffb36b" opacity=".9"/><rect x="100" y="28" width="13" height="64" rx="2" fill="#ffe2bd" opacity=".85"/>' +
+    '<rect x="116" y="42" width="17" height="50" rx="2" fill="#8a90a2" opacity=".8"/><rect x="138" y="33" width="14" height="59" rx="2" fill="#ffb36b" opacity=".55" transform="rotate(13 145 92)"/>' +
+    '<path d="M70 93 H172" stroke="#8a90a2" stroke-width="1.4" stroke-linecap="round"/></svg></div>'
+};
+
+const grid = document.getElementById('grid');
+for (const c of CARDS) {
+  const li = document.createElement('li');
+  const card = document.createElement(c.href ? 'a' : 'div');
+  card.className = c.href ? 'card' : 'card soon';
+  if (c.href) card.href = c.href;
+  if (c.art) card.innerHTML = ART[c.art];
+  for (const [el, cls, text] of [['h2', '', c.title], ['p', '', c.blurb], ['span', 'tag', c.tag]]) {
+    const node = document.createElement(el);
+    node.className = cls;
+    node.textContent = text;
+    card.appendChild(node);
+  }
+  li.appendChild(card);
+  grid.appendChild(li);
+}
+
+// Starfield
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let w = 0, h = 0, stars = [], frame = 0, last = 0;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const oldW = w, oldH = h;
+  w = window.innerWidth;
+  h = window.innerHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Keep existing stars in place proportionally (mobile toolbars resize often).
+  for (const s of stars) { s.x *= w / oldW; s.y *= h / oldH; }
+  const count = Math.max(150, Math.min(500, Math.round(w * h / 3000)));
+  while (stars.length < count) {
+    stars.push({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 0.3 + Math.pow(Math.random(), 3) * 1.3,
+      a: 0.25 + Math.random() * 0.6,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.3 + Math.random() * 1.2,
+      color: Math.random() < 0.08 ? '#ffd2a6' : Math.random() < 0.15 ? '#bcd0ff' : '#e8eaf0'
+    });
+  }
+  stars.length = count;
+  draw(last);
+}
+
+function draw(t) {
+  const dt = Math.min(t - last, 100) / 1000;
+  last = t;
+  ctx.clearRect(0, 0, w, h);
+  for (const s of stars) {
+    let alpha = s.a;
+    if (!still.matches) {
+      s.x = (s.x + dt * s.r * 2) % w;
+      alpha *= 0.75 + 0.25 * Math.sin(t / 1000 * s.speed + s.phase);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function tick(t) {
+  draw(t);
+  frame = requestAnimationFrame(tick);
+}
+function start() {
+  cancelAnimationFrame(frame);
+  if (still.matches) draw(last);
+  else frame = requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', resize);
+still.addEventListener('change', start);
+resize();
+start();
+</script>
+</body>
+</html>

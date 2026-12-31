@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weigh Sagittarius A* · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only; the look comes from lib/space.css */
+  html, body { height: 100%; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .title { position: fixed; left: 18px; top: 14px; right: 350px; pointer-events: none; }
+  .title a { pointer-events: auto; }
+  #panel { position: fixed; right: 14px; top: 14px; bottom: 14px; width: 318px; overflow-y: auto; overscroll-behavior: contain; }
+  #panel h2:first-of-type { margin-top: 26px; }
+  #togglePanel { position: fixed; right: 22px; top: 22px; z-index: 2; }
+  .no-panel #panel { display: none; }
+  #time { position: fixed; left: 14px; right: 346px; bottom: 14px; padding: 10px 14px; }
+  .no-panel #time { right: 14px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  #play { width: 62px; }
+  #year { min-width: 128px; }
+  .bar .row { flex: 0 1 230px; margin: 0 0 0 auto; grid-template-columns: auto 1fr 62px; }
+  #now { margin: 4px 0; min-height: 1.45em; }
+  #ticks { position: relative; height: 26px; margin-top: 3px; }
+  #ticks button { position: absolute; transform: translateX(-50%); font-size: 11px; padding: 1px 6px; white-space: nowrap; }
+  #t { display: block; }
+  #sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 10px 0; }
+  #sum dt { color: var(--muted); } #sum dd { margin: 0; font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
+  #mass { font-size: 25px; line-height: 1.2; margin-top: 8px; }
+  .facts dd small { display: block; color: var(--muted); font-size: 10.5px; }
+  .facts { gap: 7px 10px; }
+  #seeHole { display: block; text-align: center; padding: 8px; margin: 12px 0 4px; border: 1px solid var(--accent); border-radius: 8px; }
+  #paste { display: block; width: 100%; height: 108px; resize: vertical; margin: 8px 0; font: 11px/1.4 var(--mono); white-space: pre; overflow: auto; }
+  .opts { display: grid; gap: 6px; margin: 9px 0; }
+  .opts label { display: flex; gap: 7px; align-items: flex-start; }
+  .opts input { margin: 2px 0 0; }
+  .units { display: flex; align-items: center; gap: 8px; }
+  #fitDist { width: 100%; font: 12px var(--mono); }
+  #fitTable { margin-top: 10px; }
+  #fitTable th, #fitTable td { padding: 5px 0 5px 6px; } #fitTable th:first-child, #fitTable td:first-child { padding-left: 0; font-size: 12px; }
+  #fitTable th { text-align: right; } #fitTable th:first-child { text-align: left; }
+  #fitTable td.num { font-size: 11.5px; } #fitTable small { display: block; font-size: 10.5px; }
+  #fitMass { font-size: 21px; line-height: 1.2; margin-top: 10px; }
+  #fitPoor { border: 1px solid; border-radius: 8px; padding: 8px 10px; margin: 10px 0; font-size: 13px; }
+  #fitMass.doubt { opacity: .55; }
+  #fitTable td.undef { font-size: 11px; line-height: 1.35; text-align: right; color: var(--muted); }
+  .steps { padding-left: 18px; }
+  @media (max-width: 760px) {
+    .title { right: 90px; }
+    #togglePanel { top: 12px; right: 12px; }
+    #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 42vh; }
+    #panel h2:first-of-type { margin-top: 0; }
+    #time, .no-panel #time { left: 8px; right: 8px; padding: 8px 12px; }
+    #time { bottom: calc(42vh + 16px); }
+    .no-panel #time { bottom: 8px; }
+    .bar .row { flex-basis: 120px; grid-template-columns: 1fr 52px; }
+    .bar .row label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    #year { min-width: 112px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky" role="img" aria-label="The orbit of the star S2 around Sagittarius A*, as seen on the sky"></canvas>
+
+<div class="title">
+  <a href="../index.html">← SPACE</a>
+  <h1>Weigh Sagittarius A*</h1>
+  <p>One star's orbit is enough to weigh the black hole at the centre of the Milky Way.</p>
+</div>
+
+<button id="togglePanel" title="Show or hide the panel (H)" aria-controls="panel" aria-expanded="true">Hide</button>
+
+<section class="panel" id="time" aria-label="Time">
+  <div class="bar">
+    <button id="play" aria-label="Play or pause">Pause</button>
+    <span class="big" id="year"></span>
+    <div class="row"><label for="rate">Speed</label><input type="range" id="rate" min="-1.3" max="0.7" step="any" value="0"><output id="rateO" for="rate"></output></div>
+  </div>
+  <p class="note" id="now"></p>
+  <input type="range" id="t" step="0.01" aria-label="Year">
+  <div id="ticks"></div>
+</section>
+
+<aside class="panel" id="panel">
+  <h2>Weigh it</h2>
+  <p class="note">The star is called S2. It loops around something dark and heavy: Sagittarius A*, or Sgr A* for short. Pick a published measurement of its orbit, or move the sliders.</p>
+  <div class="chips" id="presets"></div>
+  <div class="row" style="margin-top:12px"><label for="a">Orbit size</label><input type="range" id="a" min="0.09" max="0.17" step="any"><output id="aO" for="a"></output></div>
+  <div class="row"><label for="P">Period</label><input type="range" id="P" min="10" max="24" step="any"><output id="PO" for="P"></output></div>
+  <div class="row"><label for="R">Distance</label><input type="range" id="R" min="6000" max="10000" step="any"><output id="RO" for="R"></output></div>
+  <p class="note"><b>Orbit size</b> is the semi-major axis: half the long width of the ellipse. It is measured as an angle, in arcseconds (″). One arcsecond is 1/3600 of a degree, about a coin seen from 4 km away. <b>Period</b> is the time for one lap. <b>Distance</b> is from us to the galactic centre, in parsecs (pc). One parsec is 3.26 light-years.</p>
+  <dl id="sum"></dl>
+  <div class="big" id="mass" aria-live="off"></div>
+  <p class="note" id="compare"></p>
+  <a id="seeHole" href="../black-hole/index.html">See this black hole</a>
+
+  <h2>Weigh it from raw measurements</h2>
+  <p class="note">Above, somebody else had already worked out the orbit. Here you start one step earlier, from a table of dates and positions of the star. The page searches for the orbit that passes closest to all of them, and the mass follows from its size and period.</p>
+  <div class="chips"><button id="sample">Use a synthetic sample</button><button id="clearFit">Clear</button></div>
+  <textarea id="paste" spellcheck="false" autocomplete="off" aria-label="Measurements, one row per line" placeholder="Paste rows here, one date per line:&#10;year  east  ±  north  ±"></textarea>
+  <div class="units"><span class="note" style="margin:0">Positions in</span><div class="chips" id="units"><button data-u="auto">Detect</button><button data-u="mas">mas</button><button data-u="arcsec">arcsec</button></div></div>
+  <div class="opts">
+    <label><input type="checkbox" id="optFrame" checked><span>Also fit a zero-point offset and drift</span></label>
+    <label><input type="checkbox" id="opt2002"><span>Leave out positions from 2002</span></label>
+  </div>
+  <div class="chips"><button id="fit">Fit</button></div>
+  <p class="note" id="fitMsg" role="status"></p>
+  <div id="fitOut" hidden>
+    <div class="row"><label for="fitDist">Distance (pc)</label><input type="number" id="fitDist" min="1000" max="20000" step="10"><span></span></div>
+    <p class="fail" id="fitPoor" hidden></p>
+    <div class="big" id="fitMass"></div>
+    <p class="note" id="fitMassNote"></p>
+    <p class="note"><b>Why you have to choose a distance.</b> Positions on the sky are angles, so on their own they only give the mass divided by the distance cubed. A distance 1% larger makes the mass 3% larger.</p>
+    <div class="scroll-x"><table class="grid" id="fitTable"></table></div>
+    <p class="note" id="fitNode"></p>
+    <dl class="facts" id="fitFacts"></dl>
+    <p class="note" id="fitWarn"></p>
+  </div>
+  <p class="note"><b>Where to get real measurements.</b> A public table of S2 positions from 1992 to 2009 is in the VizieR catalogue service: <a href="https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=J/ApJ/707/L114/table1">J/ApJ/707/L114, table1</a> (Gillessen et al. 2009). It has 96 rows.</p>
+  <ol class="note steps">
+    <li>On that page, set the maximum number of rows to unlimited, because the usual limit is lower than 96. Choose a plain text or tab-separated layout and submit.</li>
+    <li>Copy the rows with these columns, in this order: <b>Ep.A</b> (year), <b>oRA</b> and <b>e_oRA</b> (east offset and its error), <b>oDE</b> and <b>e_oDE</b> (north offset and its error). They are in milliarcseconds (mas).</li>
+    <li>You can copy everything: a record number in front, the telescope (<b>Tel.A</b>) and the speeds behind (<b>Ep.V</b>, <b>VLSR</b>, <b>e_VLSR</b>, <b>Tel.V</b>) are understood. The speeds are used only to tell which way the orbit is tilted. That test leaves out relativity and any error shared by all the speeds, which can add up to a few hundred km/s, so slow speeds are not allowed to decide.</li>
+  </ol>
+  <p class="note"><b>The two options.</b> The black hole is hard to see in the images, so the zero point of a real table can be slightly off and can drift. Fitting that too gives a fairer answer with a larger uncertainty. In 2002 the star passed so close to the black hole that the two blurred together, and those positions are less reliable. Try it with and without them.</p>
+
+  <h2>How close, how fast</h2>
+  <dl class="facts" id="facts"></dl>
+  <p class="note"><b>Pericentre</b> is the point of the orbit closest to the black hole; apocentre is the farthest. An <b>AU</b> is the distance from the Earth to the Sun. The <b>horizon radius</b> is the size of a non-spinning black hole of this mass: inside it, nothing gets out.</p>
+  <p class="note"><b>Redshift</b> here is the part caused by relativity: light loses energy climbing out of the gravity, and the star's clock runs slow because it moves fast. Astronomers quote it as the speed that would give the same shift. The ordinary Doppler shift from the star moving toward or away from us comes on top.</p>
+  <p class="note"><b>Precession</b> is how far the whole ellipse turns each lap because of relativity. An arcminute (′) is 1/60 of a degree.</p>
+
+  <h2>What is simplified</h2>
+  <p class="note"><b>The orange orbit is not fitted here.</b> It is drawn from numbers other people published. They worked them out from years of telescope positions and speeds. Only the green orbit, if you make one, is fitted on this page.</p>
+  <p class="note"><b>The fit on this page is simpler than theirs.</b> It uses positions only, and Newton's laws without relativity. The professional fits use speeds as well, which is how they can measure the distance too.</p>
+  <p class="note"><b>The drawing is a closed ellipse</b> that follows Newton's laws. The precession is only quoted, not drawn. With the size, period and distance chosen above, one lap would shift the far end of the orbit by at most <span id="shift"></span> thousandths of an arcsecond.</p>
+  <p class="note"><b>Light travel time is ignored.</b> The star's distance from us changes along its orbit, so on the published orbits its light takes up to about a week more or less to arrive.</p>
+  <p class="note"><b>Size, period and distance are not independent.</b> In the real work they are fitted together with the mass. Moving one slider alone usually gives an orbit that no longer matches the observations.</p>
+  <p class="note"><b>All the mass is put in the black hole.</b> S2 itself is far too light to matter, and the stars and gas inside its orbit add less than about 0.1%.</p>
+
+  <h2>Sources</h2>
+  <div id="sources"></div>
+</aside>
+
+<script src="../lib/orbit.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id), { ELEMENT_SETS, skyPosition, massFromOrbit, relativity } = Orbit;
+  const T0 = 1992, T1 = 2038, MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const num = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const month = y => { const Y = Math.floor(y), s = Date.UTC(Y, 0, 1); return MONTHS[new Date(s + (y - Y) * (Date.UTC(Y + 1, 0, 1) - s)).getUTCMonth()]; };
+  const css = getComputedStyle(document.documentElement), COL = Object.fromEntries(['text', 'muted', 'accent', 'good'].map(k => [k, css.getPropertyValue('--' + k).trim()]));
+
+  // ---------- state: the chosen published set, and the orbit on screen (that set with the three slider values) ----------
+  let base = ELEMENT_SETS.find(s => s.id === 'gravity2020'), el = { ...base }, touched = false;
+  let t = T0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, rate = 1, dirty = true;
+
+  // ---------- panel ----------
+  for (const s of ELEMENT_SETS) {
+    const b = document.createElement('button');
+    b.textContent = s.name; b.dataset.id = s.id; b.title = s.citation;
+    b.onclick = () => { base = s; el = { ...s }; touched = false; syncSliders(); update(); showFit(); };
+    $('presets').append(b);
+  }
+  $('sources').innerHTML = ELEMENT_SETS.map(s => `<p class="note"><b>${s.name}.</b> <a href="${s.url}">${s.citation}</a>. ${s.where}</p>`).join('') +
+    '<p class="note">The direction of the orbit on the sky was checked against measured positions in Gillessen et al. 2009, ApJ 707, L114. No measured table is stored in this page.</p>';
+
+  const SLIDERS = { a: 'aArcsec', P: 'periodYr', R: 'r0pc' };
+  function syncSliders() { for (const id in SLIDERS) $(id).value = el[SLIDERS[id]]; }
+  for (const id in SLIDERS) $(id).addEventListener('input', () => { el[SLIDERS[id]] = +$(id).value; touched = true; update(); });
+
+  const pct = x => { const p = Math.abs(x) * 100; return p < 0.05 ? 'the same to within 0.05%' : `${p.toFixed(1)}% ${x > 0 ? 'higher' : 'lower'}`; };
+  function update() {
+    const m = massFromOrbit(el.aArcsec, el.periodYr, el.r0pc), r = relativity(el), million = m.massMsun / 1e6;
+    $('aO').textContent = el.aArcsec.toFixed(4) + '″'; $('PO').textContent = el.periodYr.toFixed(2) + ' yr'; $('RO').textContent = num(el.r0pc) + ' pc';
+    $('a').setAttribute('aria-valuetext', el.aArcsec.toFixed(4) + ' arcseconds'); $('P').setAttribute('aria-valuetext', el.periodYr.toFixed(2) + ' years'); $('R').setAttribute('aria-valuetext', num(el.r0pc) + ' parsecs');
+    for (const b of $('presets').children) { const on = !touched && b.dataset.id === base.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+
+    $('sum').innerHTML = [
+      ['1. Size', `a = ${+el.aArcsec.toFixed(6)}″ × ${num(el.r0pc, el.r0pc % 1 ? 1 : 0)} pc<br>= ${num(m.aAU, 1)} AU`],
+      ['2. Cube it', `a³ = ${num(m.aCubed / 1e6, 1)} million`],
+      ['3. Square', `P² = ${el.periodYr.toFixed(4)}² = ${num(m.pSquared, 2)}`],
+      ['4. Divide', `M = a³ / P²<br>= ${num(Number(m.massMsun.toPrecision(5)))} Suns`],
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('mass').textContent = million.toFixed(2) + ' million Suns';
+
+    const quoted = `${(base.massMsun / 1e6).toFixed(base.err.massMsun < 1e5 ? 3 : 2)} ± ${(base.err.massMsun / 1e6).toFixed(base.err.massMsun < 1e5 ? 3 : 2)} million`;
+    let c = `This is Kepler's third law. An angle in arcseconds times a distance in parsecs gives AU directly, and with AU and years the answer comes out in Suns. <b>${base.name}</b> quotes ${quoted}. Yours is ${pct(m.massMsun / base.massMsun - 1)}.`;
+    if (!touched && base.periodDerived) c += ' That match is automatic: the paper prints no period, so the period here is <b>derived</b> from its mass.';
+    if (!touched && base.id === 'gillessen2017') c += ' The orbit size is known here only to 0.7%, and cubing it triples that error, so a gap of this size is expected.';
+    if (!touched && base.note) c += ' ' + base.note;
+    $('compare').innerHTML = c;
+    $('seeHole').href = '../black-hole/index.html?m=' + Number(m.massMsun.toPrecision(3)).toFixed(0);
+
+    const pub = s => `<small>${s}</small>`;
+    $('facts').innerHTML = [
+      ['Closest distance', `${num(r.periAU, 1)} AU` + pub('2018, 2020 papers: about 120')],
+      ['in horizon radii', num(r.periRs) + pub('2018, 2020 papers: about 1,400')],
+      ['Speed there', `${num(r.vPeriKms)} km/s` + pub('2018 paper: about 7,650') + pub('2020 paper: about 7,700')],
+      ['of light speed', (r.betaPeri * 100).toFixed(2) + '%'],
+      ['Redshift there', `${num(r.redshiftPeriKms)} km/s` + pub('2018 paper: about 200,') + pub('measured at 0.90 ± 0.09 ± 0.15') + pub('of the predicted shift')],
+      ['Precession per lap', `${r.precessionArcmin.toFixed(1)}′` + pub('2020 paper: 12.1′ predicted,') + pub('measured at 1.10 ± 0.19 of that') + pub('2024 paper: 1.14 ± 0.11 of that')],
+      ['Farthest distance', `${num(r.apoAU)} AU`],
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    // largest possible shift: the far end moves by a(1+e) times the precession angle, seen face-on
+    $('shift').textContent = (el.aArcsec * (1 + el.e) * r.precessionArcmin / 60 * Math.PI / 180 * 1000).toFixed(1);
+    buildTicks(); buildPath(); dirty = true;
+  }
+
+  // ---------- fit to pasted measurements ----------
+  const MAX_ROWS = 5000;
+  let fitted = null, data = null, units = 'auto', sampleSeed = 0, answered = false;      // answered: the message on screen is about a fit
+  const say = (s, bad) => { $('fitMsg').textContent = s; $('fitMsg').classList.toggle('fail', !!bad); };
+  const plural = (n, one, many = one + 's') => num(n) + ' ' + (n === 1 ? one : many);
+  function setUnits(u) { units = u; for (const b of $('units').children) { b.classList.toggle('on', b.dataset.u === u); b.setAttribute('aria-pressed', b.dataset.u === u); } }
+  for (const b of $('units').children) b.onclick = () => { if (b.dataset.u !== units) { setUnits(b.dataset.u); inputChanged(); } };
+  function clearFit() { fitted = data = null; answered = false; $('fitOut').hidden = true; dirty = true; }
+  // a result belongs to the rows and options it was made from: change any of them and it goes
+  function inputChanged() { if (answered) { clearFit(); say('You changed the rows or the options, so the last result was removed. Press Fit again.'); } }
+  $('paste').addEventListener('input', inputChanged);
+  for (const id of ['optFrame', 'opt2002']) $(id).addEventListener('change', inputChanged);
+  $('clearFit').onclick = () => { $('paste').value = ''; clearFit(); say(''); };
+
+  // Made-up measurements in the catalogue's column order: the published orbit plus random errors.
+  $('sample').onclick = () => {
+    const mas = 0.5, kms = 40, pts = Orbit.syntheticPoints(base, { t1: 1992.2, t2: 2019, n: 60, sigma: mas / 1000, seed: ++sampleSeed }), g = Orbit.seededNormal(1000 + sampleSeed);
+    $('paste').value = '# SYNTHETIC: made up by this page, not real data\n# from the ' + base.name + ' orbit, random error ' + mas + ' mas\n# Ep.A oRA e_oRA oDE e_oDE Tel.A Ep.V VLSR e_VLSR Tel.V\n' + pts.map((p, k) => {
+      const v = k % 6 === 3 ? ' ' + [p.t.toFixed(3), (skyPosition(base, p.t).vLos + kms * g()).toFixed(0), kms, 'made-up'].join(' ') : '';
+      return [p.t.toFixed(3), (p.dRA * 1000).toFixed(2), mas.toFixed(2), (p.dDec * 1000).toFixed(2), mas.toFixed(2), 'made-up'].join(' ') + v;
+    }).join('\n') + '\n';
+    setUnits('auto'); clearFit(); $('fitDist').value = base.r0pc;
+    say('This is a synthetic sample, not real data: 60 positions computed from the ' + base.name + ' orbit, 1992 to 2019, each with a random error of ' + mas + ' mas, and 10 speeds with a random error of ' + kms + ' km/s. Press Fit. The zero point of this sample is exactly right, so you can also untick the first option below for a tighter answer. Press the sample button again for different random errors.');
+  };
+
+  $('fit').onclick = () => {
+    clearFit(); say('Fitting…'); $('fit').disabled = true;
+    setTimeout(() => {
+      try { runFit(); }
+      catch (e) { clearFit(); say('The fit stopped because of an error, so there is no result. Check the rows, or try fewer of them. (' + e.message + ')', true); }
+      finally { answered = true; $('fit').disabled = false; }
+    }, 30);           // let the message appear first
+  };
+  function runFit() {
+    const text = $('paste').value, synthetic = /synthetic|made-up/i.test(text), got = Orbit.parseMeasurements(text, units);
+    if (!text.trim()) return say('Nothing to fit yet. Paste some rows, or use the synthetic sample.', true);
+    let pts = got.points; const all = pts.length;
+    if ($('opt2002').checked) pts = pts.filter(p => p.t < 2002 || p.t >= 2003);
+    const kept = pts.length; pts = Orbit.thin(pts, MAX_ROWS);
+    const skipped = got.skipped ? ' ' + plural(got.skipped, 'line') + ' could not be read as a measurement and ' + (got.skipped === 1 ? 'was' : 'were') + ' ignored (headings count too).' : '';
+    const half = got.badPositions ? ' ' + plural(got.badPositions, 'line') + ' had a speed but no usable position, so only the speed was used.' : '';
+    if (!all) return say('No positions found. Each row needs five numbers in this order: year, east, its error, north, its error.' + skipped, true);
+    const f = Orbit.fit(pts, { frame: $('optFrame').checked, velocities: Orbit.thin(got.velocities, MAX_ROWS) });
+    const used = 'Used ' + plural(pts.length, 'position') + (all > kept ? ' (left out ' + num(all - kept) + ' from 2002)' : '') + (got.velocities.length ? ' and ' + plural(got.velocities.length, 'speed') : '') + ', read as ' + (got.units === 'mas' ? 'milliarcseconds' : 'arcseconds') + '.' + (kept > pts.length ? ' That is the most this page uses at once: you gave ' + num(kept) + ', so it took ' + num(pts.length) + ' of them, spread evenly through the list.' : '') + skipped + half;
+    if (!f.ok) return say(f.reason + ' ' + used, true);
+    say((synthetic ? 'Synthetic data, not real measurements. ' : '') + used);
+    f.velocities = got.velocities.length;
+    // positions only cannot tell the two nodes apart: show the pair nearer the published one, and say so
+    if (f.node === 'ambiguous' && Math.cos((f.OmegaDeg - base.OmegaDeg) * Math.PI / 180) < 0) { f.OmegaDeg = (f.OmegaDeg + 180) % 360; f.omegaDeg = (f.omegaDeg + 180) % 360; }
+    fitted = f; fitted.synthetic = synthetic; fitted.path = trace({ ...f, ...Orbit.fromThieleInnes(f.thieleInnes), r0pc: 1 });
+    data = pts.map(p => { const F = f.frame, dt = F ? p.t - F.t0 : 0; return { x: p.dRA - (F ? F.x0 + F.vx * dt : 0), y: p.dDec - (F ? F.y0 + F.vy * dt : 0), ex: p.eRA, ey: p.eDec }; });
+    if (!(+$('fitDist').value > 0)) $('fitDist').value = base.r0pc;
+    $('fitOut').hidden = false; showFit(); dirty = true;
+  }
+
+  // digits so that the uncertainty shows two figures
+  const places = (err, most) => err > 0 ? Math.max(0, Math.min(most, 1 - Math.floor(Math.log10(err)))) : most;
+  function showFit() {
+    if (!fitted) return;
+    const f = fitted, E = f.err, R = +$('fitDist').value, okR = R >= 1000 && R <= 20000;
+    $('fitPoor').hidden = !f.poor; $('fitMass').classList.toggle('doubt', f.poor);
+    if (f.poor) $('fitPoor').textContent = 'This orbit does not pass through the points. It misses them by about ' + num(Math.sqrt(f.redChi2)) + ' times their quoted errors, so do not trust the mass below. The rows may be in the wrong order or units, the errors may be too small, or the points may not follow one simple orbit.';
+    if (okR) {
+      const M = f.massPerR0Cubed * R ** 3 / 1e6, dM = E ? E.massPerR0Cubed * R ** 3 / 1e6 : 0, d = E ? places(dM, 4) : 2;
+      $('fitMass').textContent = M.toFixed(d) + (E ? ' ± ' + dM.toFixed(d) : '') + ' million Suns';
+      $('fitMassNote').innerHTML = 'At ' + num(R, R % 1 ? 1 : 0) + ' pc. ' + (E ? 'The ± covers the scatter of the positions, not the uncertainty of the distance. ' : '') + '<b>' + base.name + '</b> quotes ' + (base.massMsun / 1e6).toFixed(base.err.massMsun < 1e5 ? 3 : 2) + ' million at ' + num(base.r0pc, base.r0pc % 1 ? 1 : 0) + ' pc. Yours is ' + pct(M * 1e6 / base.massMsun - 1) + '.';
+    } else { $('fitMass').textContent = ''; $('fitMassNote').textContent = 'Enter a distance between 1,000 and 20,000 parsecs.'; }
+
+    // the published closest approach nearest to the fitted one, whole laps away
+    const laps = Math.round((f.tPeri - base.tPeri) / base.periodYr), rows = [
+      ['Orbit size', 'aArcsec', '″', 5], ['Period', 'periodYr', ' yr', 4], ['Eccentricity', 'e', '', 5], ['Closest approach', 'tPeri', '', 4],
+      ['Tilt', 'iDeg', '°', 3], ['Node angle', 'OmegaDeg', '°', 3], ['Pericentre angle', 'omegaDeg', '°', 3],
+      ...(f.faceOn ? [['Direction of closest point', 'periAngleDeg', '°', 3]] : []),
+    ];
+    // for a face-on orbit only one combination of the two angles means anything: the direction of pericentre on the sky
+    // (the published orbit is tilted, so its own direction has to be measured from the drawing)
+    const p0 = skyPosition(base, base.tPeri), directionPublished = ((Math.atan2(p0.dRA, p0.dDec) * 180 / Math.PI + 360) % 360).toFixed(1) + '°';
+    const cell = (v, err, unit, most, about = '') => { if (v === null) return '<td class="undef">not defined for a face-on orbit</td>'; const d = err ? places(err, most) : Math.min(most, 4); return '<td class="num">' + v.toFixed(d) + unit + (err ? '<small>' + about + '± ' + err.toFixed(d) + '</small>' : '') + '</td>'; };
+    $('fitTable').innerHTML = '<thead><tr><th>' + (f.synthetic ? 'Synthetic' : '') + '</th><th>Fitted</th><th>Published</th></tr></thead><tbody>' + rows.map(([name, k, unit, most]) => {
+      const moved = k === 'tPeri' && laps, pubErr = moved ? Math.hypot(base.err.tPeri, laps * (base.err.periodYr || 0)) : base.err[k];
+      return '<tr><td>' + name + '</td>' + cell(f[k], E && E[k], unit, most) + (k === 'periAngleDeg' ? '<td class="num">' + directionPublished + '</td>' : cell(base[k] + (moved ? laps * base.periodYr : 0), moved && !base.err.periodYr ? 0 : pubErr, unit, 6, moved ? 'about ' : '')) + '</tr>';
+    }).join('') + '</tbody>';
+    $('fitNode').innerHTML = (laps ? 'The published closest approach is moved by ' + plural(Math.abs(laps), 'whole lap') + ' to compare the same passage. ' + (base.err.periodYr ? 'Its uncertainty is approximate: the published errors of the date and of the period were combined as if they were independent. ' : '') : '') + '<b>Tilt</b> is the inclination: 0° or 180° is face-on, 90° is edge-on. ' +
+      (f.faceOn ? 'As far as these points can tell, this orbit is seen <b>face-on</b>. Then no single place stands out where it crosses the sky plane, so the node angle and the pericentre angle have no meaning on their own. The direction from the black hole to the closest point, counted from north through east, is still well defined.'
+        : f.node === 'velocities' ? '<b>Node angle</b> is where the star crosses the sky plane moving away from us. The speeds in your table settled which of the two crossings that is. The test ignores relativity and any error shared by all the speeds, so speeds below about 300 km/s were not allowed to decide.'
+        : '<b>Positions alone cannot say which side of the orbit is nearer to us.</b> Adding 180° to both the node angle and the pericentre angle fits exactly as well. The pair closer to the published one is shown. The mass is the same either way.' + (f.velocities ? ' The speeds in your table are too slow or too uncertain to settle it: relativity and shared errors, which this page leaves out of the test, could change a speed by a few hundred km/s.' : ''));
+    const mas = (v, d = 2) => (v * 1000).toFixed(d), F = f.frame;
+    $('fitFacts').innerHTML = [
+      ['Scatter around the fit', mas(f.rmsArcsec) + ' mas'], ['Reduced chi-squared', f.redChi2.toFixed(2)], ['Laps covered', f.orbitsCovered.toFixed(2)],
+      ...(F ? [['Zero point, east', mas(F.x0) + (F.err ? ' ± ' + mas(F.err.x0) : '') + ' mas'], ['Zero point, north', mas(F.y0) + (F.err ? ' ± ' + mas(F.err.y0) : '') + ' mas'],
+        ['Drift, east', mas(F.vx, 3) + (F.err ? ' ± ' + mas(F.err.vx, 3) : '') + ' mas/yr'], ['Drift, north', mas(F.vy, 3) + (F.err ? ' ± ' + mas(F.err.vy, 3) : '') + ' mas/yr']] : []),
+    ].map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('');
+    $('fitWarn').innerHTML = '<b>Scatter</b> is the typical miss in each direction. <b>Reduced chi-squared</b> compares the misses with the quoted errors: about 1 means they agree' +
+      (f.redChi2 > 1 ? ', and above 1 the uncertainties here have been widened to match.' : '.') +
+      (F ? ' The zero point is given for the middle of the period covered, ' + F.t0.toFixed(1) + '.' : '') +
+      (f.errReason ? ' <b>' + f.errReason + '</b>' : f.rough ? ' <b>These points hold the orbit only loosely, so take the uncertainties as a minimum.</b>' : '');
+  }
+  $('fitDist').addEventListener('input', showFit);
+  setUnits('auto'); $('fitDist').value = base.r0pc;
+
+  // ---------- time ----------
+  $('t').min = T0; $('t').max = T1;
+  function buildTicks() {
+    const box = $('ticks'), k0 = Math.ceil((T0 - el.tPeri) / el.periodYr), all = [];
+    for (let k = k0; el.tPeri + k * el.periodYr <= T1; k++) all.push(el.tPeri + k * el.periodYr);
+    while (box.children.length > all.length) box.lastChild.remove();
+    while (box.children.length < all.length) { const b = document.createElement('button'); b.onclick = () => { t = +b.dataset.t; setPlaying(false); dirty = true; }; box.append(b); }
+    all.forEach((y, i) => {
+      const b = box.children[i], f = (y - T0) / (T1 - T0);
+      b.dataset.t = y; b.textContent = '▲ ' + y.toFixed(1); b.title = 'Closest approach. Click to go there.'; b.setAttribute('aria-label', `Go to the closest approach of ${y.toFixed(1)}`);
+      b.style.left = `clamp(28px, calc(8px + ${f} * (100% - 16px)), calc(100% - 28px))`;     // 8 px = half the slider thumb
+    });
+  }
+  function setPlaying(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('play').classList.toggle('on', on); }
+  $('play').onclick = () => setPlaying(!playing);
+  $('t').addEventListener('input', () => { t = +$('t').value; setPlaying(false); dirty = true; });
+  const showRate = () => { rate = 10 ** $('rate').value; $('rateO').textContent = (rate < 0.995 ? rate.toFixed(2) : rate.toFixed(1)) + ' yr/s'; $('rate').setAttribute('aria-valuetext', rate.toFixed(2) + ' years per second'); };
+  $('rate').addEventListener('input', showRate);
+
+  function togglePanel() {
+    const off = document.body.classList.toggle('no-panel');
+    $('togglePanel').textContent = off ? 'Controls' : 'Hide'; $('togglePanel').setAttribute('aria-expanded', !off); dirty = true;
+  }
+  $('togglePanel').onclick = togglePanel;
+  addEventListener('keydown', e => { if (e.target.closest?.('textarea, input[type=number]')) return; if ((e.key === 'h' || e.key === 'H') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) togglePanel(); });
+
+  // ---------- sky ----------
+  const canvas = $('sky'), g = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = 1, path = [], ghost = [];
+  // Points evenly spaced in eccentric anomaly, so the fast turn at pericentre is as smooth as the rest.
+  const trace = s => Array.from({ length: 361 }, (_, k) => {
+    const E = 2 * Math.PI * k / 360, p = skyPosition(s, s.tPeri + s.periodYr * (E - s.e * Math.sin(E)) / (2 * Math.PI));
+    return [p.dRA, p.dDec];
+  });
+  function buildPath() { path = trace(el); ghost = touched && Math.abs(el.aArcsec / base.aArcsec - 1) > 0.002 ? trace(base) : []; }
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); dirty = true;
+  }
+  addEventListener('resize', resize);
+  // faint fixed background stars (decoration, not a star chart)
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const DUST = Array.from({ length: 160 }, () => [rnd(), rnd(), 0.05 + 0.25 * rnd() ** 3, 0.5 + rnd() * 0.7]);
+
+  function draw() {
+    const phone = W <= 760, titleBox = document.querySelector('.title').getBoundingClientRect(), timeBox = $('time').getBoundingClientRect();
+    const right = phone || document.body.classList.contains('no-panel') ? W : W - 332;
+    const top = titleBox.bottom + 10, bottom = timeBox.top - 10;                       // the part of the window nothing covers
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.fillStyle = COL.text; for (const [x, y, a, r] of DUST) { g.globalAlpha = a; g.beginPath(); g.arc(x * W, y * H, r, 0, 7); g.fill(); } g.globalAlpha = 1;
+
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    for (const [x, y] of path.concat(ghost, fitted ? fitted.path : [], data ? data.map(p => [p.x, p.y]) : [])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const side = phone ? 92 : 170, S = Math.max(1, Math.min((right - 2 * side) / (x1 - x0), (bottom - top - 44) / (y1 - y0)));    // px per arcsec
+    const cx = right / 2 + S * (x0 + x1) / 2, cy = (top + bottom) / 2 + S * (y0 + y1) / 2;
+    const X = ra => cx - ra * S, Y = dec => cy - dec * S;                             // east (+RA) to the left, north up
+    const font = '11px ' + css.getPropertyValue('--mono');
+    const text = (s, x, y, col = COL.muted, align = 'left') => { g.font = font; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
+    const line = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); };
+
+    if (ghost.length) { g.setLineDash([3, 5]); g.strokeStyle = COL.muted; g.globalAlpha = 0.6; g.lineWidth = 1; line(ghost); g.stroke(); g.setLineDash([]); }
+    g.strokeStyle = COL.accent; g.globalAlpha = 0.45; g.lineWidth = 1.3; line(path); g.stroke(); g.globalAlpha = 1;
+
+    if (fitted) {                                                                      // measurements with error bars, and the orbit fitted to them
+      g.strokeStyle = g.fillStyle = COL.good; g.lineWidth = 1; g.globalAlpha = 0.55; g.beginPath();
+      for (const p of data) { g.moveTo(X(p.x - p.ex), Y(p.y)); g.lineTo(X(p.x + p.ex), Y(p.y)); g.moveTo(X(p.x), Y(p.y - p.ey)); g.lineTo(X(p.x), Y(p.y + p.ey)); }
+      g.stroke(); g.globalAlpha = 0.9; g.setLineDash([6, 4]); g.lineWidth = 1.3; line(fitted.path); g.stroke(); g.setLineDash([]);
+      for (const p of data) { g.beginPath(); g.arc(X(p.x), Y(p.y), 2, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      const lx = phone ? 14 : 18, ly = top + 6;
+      text((fitted.synthetic ? '● synthetic' : '● measured') + (phone ? '' : ' positions'), lx, ly, COL.good); text('╌ ' + (phone ? 'fit' : 'orbit fitted to them'), lx, ly + 14, COL.good); text('─ published' + (phone ? '' : ' orbit'), lx, ly + 28, COL.accent);
+    }
+
+    // Sgr A*: a cross, because at this scale the black hole itself is far smaller than a pixel
+    g.strokeStyle = COL.text; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(0) - 6, Y(0)); g.lineTo(X(0) + 6, Y(0)); g.moveTo(X(0), Y(0) - 6); g.lineTo(X(0), Y(0) + 6); g.stroke();
+
+    const peri = path[0], apo = path[180], dot = ([x, y]) => { g.fillStyle = COL.accent; g.beginPath(); g.arc(X(x), Y(y), 3, 0, 7); g.fill(); };
+    dot(peri); dot(apo);
+    text('Sgr A*', X(0) + 11, Y(0) - 5, COL.text);
+    text('pericentre', X(peri[0]) + 9, Y(peri[1]) + 11); if (!phone) text('(closest)', X(peri[0]) + 9, Y(peri[1]) + 25);
+    text(phone ? 'apocentre' : 'apocentre (farthest)', X(apo[0]) + 9, Y(apo[1]) - 9);
+
+    // the star, with a tail showing where it was over the last year
+    const s = skyPosition(el, t);
+    let prev = null;
+    for (let k = 48; k >= 0; k--) {
+      const q = skyPosition(el, t - k / 48), p = [X(q.dRA), Y(q.dDec)];
+      if (prev) { g.strokeStyle = COL.text; g.globalAlpha = 0.75 * (1 - k / 48); g.lineWidth = 2.4; g.beginPath(); g.moveTo(...prev); g.lineTo(...p); g.stroke(); }
+      prev = p;
+    }
+    g.globalAlpha = 1;
+    const sx = X(s.dRA), sy = Y(s.dDec), glow = g.createRadialGradient(sx, sy, 0, sx, sy, 16);
+    glow.addColorStop(0, 'rgba(190,215,255,.9)'); glow.addColorStop(0.3, 'rgba(150,190,255,.35)'); glow.addColorStop(1, 'rgba(150,190,255,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, 16, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 3.2, 0, 7); g.fill();
+    text('S2', sx - 12, sy, COL.text, 'right');
+
+    // scale bar and compass, bottom left of the free area
+    const mas = [100, 50, 20, 10].find(m => m / 1000 * S <= (phone ? 80 : 130)) || 10, len = mas / 1000 * S, bx = 18, by = bottom - 12;
+    g.strokeStyle = COL.text; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx, by); g.lineTo(bx + len, by); g.lineTo(bx + len, by - 4); g.stroke();
+    text(`${mas} mas`, bx, by - 28, COL.text); text(`= ${num(mas / 1000 * el.r0pc)} AU`, bx, by - 14);
+    const nx = bx + 34, ny = by - 62, L = 26;
+    g.beginPath(); g.moveTo(nx, ny - L); g.lineTo(nx, ny); g.lineTo(nx - L, ny); g.moveTo(nx - 3, ny - L + 5); g.lineTo(nx, ny - L); g.lineTo(nx + 3, ny - L + 5);
+    g.moveTo(nx - L + 5, ny - 3); g.lineTo(nx - L, ny); g.lineTo(nx - L + 5, ny + 3); g.stroke();
+    text('N', nx, ny - L - 8, COL.text, 'center'); text('E', nx - L, ny - 11, COL.text, 'center');
+    if (!phone) {
+      text('North is up, east is left:', right - 18, by - 28, COL.muted, 'right'); text('the sky as you look up at it.', right - 18, by - 14, COL.muted, 'right');
+      text('1 mas = 1/1000 arcsecond', right - 18, by, COL.muted, 'right');
+    } else { text('North up,', W - 14, by - 28, COL.muted, 'right'); text('east left', W - 14, by - 14, COL.muted, 'right'); text('1 mas = 0.001″', W - 14, by, COL.muted, 'right'); }
+
+    $('year').textContent = `${t.toFixed(2)} (${month(t)})`;
+    $('now').textContent = `${num(s.rAU)} AU from Sgr A* · ${num(s.v)} km/s, of which ${num(Math.abs(s.vLos))} ${s.vLos >= 0 ? 'away from' : 'toward'} us`;
+    $('t').value = t; $('t').setAttribute('aria-valuetext', `${t.toFixed(2)}, ${month(t)}`);
+  }
+
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    if (playing) { t += dt * rate; if (t > T1) t = T0; dirty = true; }
+    if (dirty) { dirty = false; draw(); }
+    requestAnimationFrame(frame);
+  }
+  syncSliders(); showRate(); setPlaying(playing); resize(); update();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

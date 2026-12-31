@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Hole · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* Colours, type, buttons and panels come from ../lib/space.css. This block is layout only. */
+  html, body { height: 100%; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas.dragging { cursor: grabbing; }
+
+  .title { position: fixed; left: 6px; top: 6px; pointer-events: none; }
+  .title a, .title button { pointer-events: auto; }
+  .title button { margin-top: 8px; font-size: 12px; }
+  /* the guided tour's caption: sits over the picture, above the readout */
+  .tour { position: fixed; left: 6px; bottom: 86px; z-index: 4; width: min(430px, calc(100vw - 12px)); max-height: calc(100vh - 92px); overflow-y: auto; }
+  .tour[hidden], .title button[hidden] { display: none; }
+  .tour .step { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); padding-right: 50px; }   /* clear of the Hide button */
+  .tour h3 { margin: 3px 0 4px; font-size: 15px; font-weight: 600; }
+  .tour p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+  .tour .nav { display: flex; gap: 8px; }
+  .tour .nav button:last-of-type { margin-left: auto; }
+  /* the falling camera's readout and controls use the same spot */
+  .tour .facts { margin: 6px 0 8px; }
+  .tour .note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; }
+
+  .hud { position: fixed; left: 6px; bottom: 6px; font: 11px/1.6 var(--mono); color: var(--muted); pointer-events: none; }
+  .hud b { color: var(--text); font-weight: 500; }
+
+  .panel { position: fixed; right: 14px; top: 14px; bottom: 14px; width: 318px; overflow-y: auto; }
+  .panel.hidden { display: none; }
+  .corner { position: fixed; right: 22px; top: 22px; z-index: 2; display: flex; gap: 6px; }
+  /* "Hide all" (body.bare) clears the picture: everything laid over it steps aside. A tour or a film in progress
+     keeps one slim line: its main button, a few words (.mini) and the button that brings everything back (.tuck).
+     On a small screen the throw's box takes that slim line by itself (.slim) while it would lie where the ball flies. */
+  .tuck { position: absolute; top: 7px; right: 8px; font-size: 11.5px; }
+  .tour .mini { display: none; color: var(--muted); font: 11.5px var(--mono); }
+  body.bare .title, body.bare .hud, body.bare .panel, body.bare #togglePanel { display: none; }
+  body.bare .tour, .tour.slim { width: auto; right: auto; max-width: calc(100vw - 12px); bottom: 6px; padding: 6px 64px 6px 8px; overflow: visible; }
+  body.bare:has(.tour:not([hidden])) .corner { display: none; }       /* the slim line has its own Show button */
+  body.bare .tour > *, .tour.slim > * { display: none; }
+  body.bare .tour > .nav, .tour.slim > .nav { display: flex; align-items: center; }
+  body.bare .tour > .tuck, .tour.slim > .tuck { display: block; top: 6px; }
+  body.bare .tour .nav > button:not(.stay), .tour.slim .nav > button:not(.stay) { display: none; }
+  body.bare .tour .nav > .mini, .tour.slim .nav > .mini { display: block; }
+  body:has(.tour.slim) .hud { display: none; }                         /* the slim line lies where this is */
+  .panel h2:first-of-type { margin-top: 26px; }
+  .mass { margin: 8px 0 2px; }
+  #legend { margin-top: 8px; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 8px; align-items: center; }
+  #legend[hidden], .probe[hidden], .probe-dot[hidden] { display: none; }
+  #legend i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+  #legend span { color: var(--muted); }
+  #legend b { font: 11.5px var(--mono); font-weight: 400; text-align: right; white-space: nowrap; }
+  #legend p { grid-column: 1 / -1; }
+  .spin-note { color: var(--muted); font-size: 11.5px; margin: 0 0 6px; min-height: 1em; }
+  .probe-dot { position: fixed; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 1.5px solid #fff; border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6); pointer-events: none; }
+  .probe { position: fixed; z-index: 3; width: 262px; background: rgba(12,14,20,.9); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; backdrop-filter: blur(10px); pointer-events: none; }
+  .probe h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+  .probe dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .probe dt { color: var(--muted); } .probe dd { margin: 0; font: 11.5px var(--mono); text-align: right; white-space: nowrap; }
+  .probe p { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+  /* marks the thrown ball where it has become too small or too faint to pick out; the dark edge is for the bright side of the disk */
+  .ball-ring { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1px dashed rgba(255,255,255,.7); border-radius: 50%; pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+  .ball-ring.away { width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 0 solid rgba(255,255,255,.85); border-width: 2px 2px 0 0; border-radius: 0; }   /* an arrowhead */
+  .ball-ring[hidden], body.bare .ball-ring { display: none; }
+  /* the slingshot: a ring round the ball that waits, the arrow that is pulled back from it, and a few words beside them */
+  .sling { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+  .sling path, .sling .grip { stroke: rgba(5,6,10,.8); stroke-width: 3; paint-order: stroke; stroke-linejoin: round; }
+  .sling .hold { fill: none; stroke: #fff; stroke-width: 1.6; }
+  .sling .edge { fill: none; stroke: rgba(5,6,10,.7); stroke-width: 4.5; }
+  .sling-tag { position: fixed; padding: 4px 8px; border-radius: 7px; background: rgba(6,8,13,.84); font: 600 12px var(--mono); white-space: nowrap; pointer-events: none; }
+  .sling-tag.pulled { z-index: 5; }                                    /* over the boxes, as the hand may have to go there */
+  .err { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46vh; }
+    .corner { top: 12px; right: 12px; flex-direction: column-reverse; align-items: flex-end; }
+    .title { right: 96px; }                 /* leaves room for the buttons beside it */
+    body.holding .title button, body:has(#toss.slim) .title button { display: none; }      /* and for the ball, while there is one to throw or in flight */
+    .tour { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: calc(100vh - 16px); }
+    .hud { display: none; }
+  }
+  @media (max-width: 380px) { #toss dt { font-size: 12px; } #toss dd, .tour .mini { font-size: 10.5px; } }     /* so that every row stays on one line */
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="title on-picture">
+  <a href="../index.html">← SPACE</a>
+  <h1>Black Hole</h1>
+  <p id="hint">Drag to orbit · scroll to move in and out · click anything to measure it</p>
+  <button id="tourStart">Take the tour</button>
+  <button id="fallGo" title="The camera stops hovering and falls freely into the hole from where it is now">Fall in</button>
+  <button id="tossGo" title="Put a glowing ball beside the hole, pull the arrow back like a slingshot, and let go">Throw something in</button>
+</div>
+
+<div class="tour on-picture" id="tour" hidden>
+  <button class="tuck" title="Hide everything laid over the picture, or bring it back (A)">Hide</button>
+  <div class="step" id="tourStep"></div>
+  <h3 id="tourTitle"></h3>
+  <p id="tourText"></p>
+  <div class="nav"><button id="tourBack">Back</button><button id="tourNext" class="on stay">Next</button><button id="tourEnd">End tour</button><span class="mini" id="tourMini"></span></div>
+</div>
+
+<div class="tour on-picture" id="fall" hidden>
+  <button class="tuck" title="Hide everything laid over the picture, or bring it back (A)">Hide</button>
+  <div class="step" id="fallStep"></div>
+  <h3 id="fallTitle"></h3>
+  <dl class="facts" id="fallFacts"></dl>
+  <div class="row"><label for="fallScrub">The fall</label><input type="range" id="fallScrub" min="0" max="1000" step="1" value="0"><output id="fallScrubO"></output></div>
+  <div class="row"><label for="fallRate">Film speed</label><input type="range" id="fallRate" min="-2" max="2" step="1" value="0"><output id="fallRateO"></output></div>
+  <div class="nav"><button id="fallPlay" class="on stay">Pause</button><button id="fallLook">Look back</button><button id="fallWide" class="on" title="Let the lens open up as the black disc grows, so that some sky stays in the picture">Wide lens</button><button id="fallStop">Stop falling</button><span class="mini" id="fallMini"></span></div>
+  <p class="note" id="fallNote"></p>
+</div>
+
+<div class="tour on-picture" id="toss" hidden>
+  <button class="tuck" title="Hide everything laid over the picture, or bring it back (A)">Hide</button>
+  <div class="step" id="tossStep"></div>
+  <h3 id="tossTitle"></h3>
+  <dl class="facts" id="tossFacts"></dl>
+  <div class="row" id="tossSpeedRow"><label for="tossSpeed" title="How hard the ball is thrown, as a share of the speed of light measured by the one who throws it. 0 lets it go.">Speed</label><input type="range" id="tossSpeed" min="0" max="0.95" step="0.01" value="0.3"><output id="tossSpeedO"></output></div>
+  <div class="row" id="tossAimRow"><label for="tossAim" title="Which way it is thrown. 0 is straight at the hole, 90 is sideways, 180 is straight away from it; to the right goes round the hole clockwise as you see it, to the left counterclockwise.">Aim</label><input type="range" id="tossAim" min="-180" max="180" step="1" value="0"><output id="tossAimO"></output></div>
+  <div class="row" id="tossScrubRow" hidden><label for="tossScrub">The flight</label><input type="range" id="tossScrub" min="0" max="1000" step="1" value="0"><output id="tossScrubO"></output></div>
+  <div class="row" id="tossRateRow" hidden><label for="tossRate">Film speed</label><input type="range" id="tossRate" min="-3" max="2" step="1" value="0"><output id="tossRateO"></output></div>
+  <div class="nav"><button id="tossPlay" class="on stay">Throw</button><button id="tossAgain" class="stay" hidden>Throw another</button><button id="tossStop">Done</button><span class="mini" id="tossMini"></span></div>
+  <p class="note" id="tossNote"></p>
+</div>
+
+<div class="ball-ring" id="tossRing" hidden></div>
+<svg class="sling" id="sling" aria-hidden="true" hidden>
+  <circle class="edge" id="slingEdge"/><circle class="hold" id="slingHold"/>
+  <g id="slingArrow"><path id="slingShaft"/><circle class="grip" id="slingGrip" r="8.5"/></g>
+</svg>
+<div class="sling-tag" id="slingTag" hidden></div>
+<div class="probe-dot" id="probeDot" hidden></div>
+<div class="probe" id="probe" hidden></div>
+
+<div class="hud on-picture" id="hud"></div>
+
+<div class="corner">
+  <button id="toggleAll" title="Hide everything laid over the picture, or bring it back (A)">Hide all</button>
+  <button id="togglePanel" title="Show or hide the panel (H)">Hide</button>
+</div>
+
+<aside class="panel" id="panel">
+  <h2>Which black hole</h2>
+  <div class="chips" id="presets"></div>
+  <div class="big mass" id="massLabel"></div>
+  <input type="range" id="mass" min="-6" max="11" step="any" value="6.6335" aria-label="Mass">
+  <p class="spin-note" id="spinNote"></p>
+  <p class="note" id="scaleNote"></p>
+  <dl class="facts" id="facts"></dl>
+  <p class="note">The picture does not change with mass: a black hole looks the same at every size. Only the scale in real units changes, which is what the numbers above show. Spin does change the picture. Density, tidal stretch and evaporation time above are the non-spinning values. The last three rows describe the Eddington limit: the glow at which light pushes infalling gas away as hard as gravity pulls it in.</p>
+
+  <h2>Physics</h2>
+  <div class="chips">
+    <button id="tLens" class="on" title="Bend light along curved spacetime. Off = straight rays, for comparison.">Light bending</button>
+    <button id="tDop" class="on" title="Doppler beaming and gravitational redshift of the disk">Doppler + redshift</button>
+    <button id="tDisk" class="on">Accretion disk</button>
+    <button id="tOrbit" class="on">Auto-orbit</button>
+    <button id="tOver" title="Paint rings in the disk plane at the horizon, light orbit and innermost stable orbit">Guide rings</button>
+  </div>
+  <div id="legend" hidden></div>
+
+  <div class="row" style="margin-top:10px"><label for="spin">Spin</label><input type="range" id="spin" min="0" max="0.998" step="0.001" value="0"><output id="spinO"></output></div>
+  <p class="note">Spin is a fraction of the maximum possible. A spinning hole drags space around with it: the disk reaches further in, and the shadow shifts sideways and flattens on one side.</p>
+
+  <h2>Disk</h2>
+  <div class="row"><label for="temp" title="Temperature of the hottest ring when the hole is not spinning. With spin, the inner disk runs hotter than this.">Disk temp.</label><input type="range" id="temp" min="2500" max="20000" step="100" value="5600"><output id="tempO"></output></div>
+  <div class="row"><label for="rout">Outer edge</label><input type="range" id="rout" min="5" max="24" step="0.5" value="13"><output id="routO"></output></div>
+  <div class="row"><label for="speed">Time rate</label><input type="range" id="speed" min="0" max="20" step="0.5" value="5"><output id="speedO"></output></div>
+  <p class="note" id="timeNote"></p>
+
+  <h2>Camera</h2>
+  <div class="row"><label for="fov">Field of view</label><input type="range" id="fov" min="20" max="100" step="1" value="55"><output id="fovO"></output></div>
+  <div class="row"><label for="expo" title="How much light the camera lets in, on top of its own automatic setting">Exposure</label><input type="range" id="expo" min="-6" max="6" step="0.5" value="0"><output id="expoO"></output></div>
+  <div class="row"><label for="quality">Quality</label><input type="range" id="quality" min="0" max="3" step="1" value="2"><output id="qualityO"></output></div>
+  <div class="chips" style="margin-top:6px">
+    <button data-view="edge">Edge-on</button>
+    <button data-view="tilt">Tilted</button>
+    <button data-view="top">From above</button>
+    <button data-view="close">Up close</button>
+  </div>
+  <p class="note" id="expoNote"></p>
+
+  <h2>Fall in</h2>
+  <div class="chips">
+    <button id="fallRest" title="The hovering camera lets go and drops from where it is now, starting from rest">Let go from here</button>
+    <button id="fallRain" title="A camera that has been falling since far away passes this spot, already at speed">Arrive from far away</button>
+  </div>
+  <p class="note">The camera stops holding itself up and falls freely, through the horizon and on. The film is a countdown, not real time: each second of it shows about a seventh of the time you have left, so it starts fast and slows all the way down. The readout over the picture says how much of your own time a second shows. Drag to look around on the way; scroll, or the slider, moves you along the fall.</p>
+
+  <h2>Throw something in</h2>
+  <div class="chips">
+    <button id="tossPanel" title="Put a glowing ball beside the hole, pull the arrow back like a slingshot, and let go">Get a ball</button>
+  </div>
+  <p class="note" id="tossAbout">Tap or drag to put a glowing ball beside the hole, pull the arrow's tail back like a slingshot, and let go. The ball waits as far from you as the hole is, and flies off across your view the way the arrow points: the further you pull, the faster it goes. You watch by the light that reaches you, so you never see it cross the horizon: <span id="tossLamp">its lamp flashes at a steady beat by its own clock, and you see the flashes come slower, redder and fainter,</span> until the ball fades out just above the horizon. Thrown very hard it is dim from the start, unless it also comes toward you: at such speeds its own time runs slow for you, and its light arrives redder and fainter. Thrown hard enough to one side, it misses the hole, and swings round it or flies away. The film slows down toward the end of a fall, where everything happens, and runs faster while the ball is outside the picture. The ball is drawn far bigger than anything that could be thrown, and the exposure that the camera sets for itself does not dim its lamp, so that it shows.</p>
+
+  <h2>What you are seeing</h2>
+  <p class="note"><b>The shadow.</b> The dark patch is not the event horizon itself. Without spin, light aimed within about 2.6 horizon radii of the centre is captured even though a straight path would have missed, so the hole looks about 2.6 times bigger than it is. Spin shifts the patch sideways and flattens one side, most clearly when you look edge-on.</p>
+  <p class="note"><b>The arch over the top.</b> That is the far side of the disk, behind the hole. Its light is bent up and over, so you see it above the shadow. The fainter arc underneath is the underside of the same far side.</p>
+  <p class="note"><b>The thin ring.</b> Light that circled the hole before escaping. It hugs the edge of the shadow, where light itself can orbit: 1.5 horizon radii out without spin, and closer in on one side when the hole spins.</p>
+  <p class="note"><b>Stars that run the other way.</b> You see the whole sky twice. Outside a circle about three times as wide as the dark patch, as it looks from where this page opens, the sky is the right way round, only pushed outward. Inside that circle are the same stars again, squeezed and mirrored, by light that went round the other side of the hole. So when your viewpoint swings round, the stars above and below the hole slide one way outside the circle and the opposite way inside it. Directly left and right of the hole they all move the same way. Nothing out there is turning: you are moving, and a mirror image runs backward.</p>
+  <p class="note"><b>One side brighter.</b> The disk's inner edge orbits at 50% to 63% of the speed of light, depending on spin. The side coming toward you is beamed brighter and bluer; the side moving away is dimmer and redder.</p>
+  <p class="note"><b>How bright the disk is.</b> Each ring's brightness follows the standard thin-disk formula for a spinning hole (Page &amp; Thorne 1974): nothing at the inner edge, a peak a little further out, then a steady fade. The same amount of gas is fed in at every spin. Spin lets the gas orbit closer in, which adds a hotter, far brighter inner part: its brightest ring glows about 25 times brighter at 90% spin and 350 times at the maximum. The rest of the disk brightens too, by less and less further out. The flecks and streaks are decoration laid over it.</p>
+  <p class="note"><b>Where you are.</b> The camera hovers in place, holding itself against gravity, until you let it fall. Close in, its slowed clock makes all incoming light look bluer, stars included. It would also look brighter; the exposure is turned down to match, as a camera would do.</p>
+  <p class="note"><b>Falling in.</b> Nothing marks the horizon as you cross it. For a camera arriving from far away at a hole without spin, the black disc ahead reaches 42° from straight ahead there, not half the sky, and it only reaches half the sky at the centre. The sky stays in view the whole way down, because light that falls in after you catches up, but it changes. Behind you the stars redden and fade, to half their frequency at the horizon, because you are racing away from their light. Light meeting you from the sides is bluer and brighter, and piles up in a bright band round the edge of the black disc. A hovering camera sees things differently because of its effort to stay put, not because of where it is. The film ends just above the centre or, with spin, just above the inner horizon: the exact solution carries on below that, but nobody expects the inside of a real hole to look like it.</p>
+  <p class="note"><b>What is simplified.</b> A thin flat disk that always orbits with the spin, and a disk color chosen to look good. A real disk fed at its limit would be hotter, usually far hotter (the "hottest ring" figure in the list above): blue-white and shining mostly in ultraviolet around the heaviest holes, and in X-rays around small ones.</p>
+
+  <h2>Self-check</h2>
+  <p class="note" id="checkLine">The physics behind this page, and the picture as your graphics card draws it, are checked here a few seconds after the page opens.</p>
+  <details id="checkBox" hidden><summary>Show every check</summary><ul class="checks" id="checkList"></ul></details>
+</aside>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 outColor;
+
+uniform vec2  uRes;
+// Geometry is in units G = c = M = 1 (so the non-spinning horizon is at r = 2), Kerr-Schild coordinates, spin along +y.
+uniform vec3  uCam;      // camera position
+uniform float uUt;       // the camera's 4-velocity: -u_t ...
+uniform vec3  uUs;       // ... and its spatial covariant components
+uniform mat3  uTri;      // camera frame (right, up, forward): spatial covariant components
+uniform vec3  uTriT;     // camera frame: time components
+uniform float uFocal;    // 0.5 / tan(fov/2)
+uniform float uTime;     // simulation time, in rs/c
+uniform float uLens;     // 1 = curved light paths, 0 = straight
+uniform float uDoppler;
+uniform float uDisk;
+uniform float uRout;     // disk outer edge
+uniform float uTemp;     // temperature of the hottest ring of a non-spinning hole's disk (K), display only
+uniform float uStep;     // step size as a fraction of the distance to the horizon
+uniform int   uSteps;
+uniform float uSpin;     // a, 0 .. 0.998
+uniform float uRplus;    // event horizon radius
+uniform float uRisco;    // innermost stable circular orbit (prograde): inner edge of the disk
+uniform float uRph;      // prograde light orbit
+uniform float uOverlay;  // 1 = draw guide rings in the disk plane
+uniform float uBlue;     // how much bluer the hovering camera sees everything than a far-away one would (1 when far away); for a falling camera, the shift its exposure is counted from
+uniform float uForm;     // which map of the space the camera works in: -1 outgoing (hovering), +1 ingoing (falling). See ../lib/kerr.js
+uniform float uFall;     // 1 = the camera is falling: the light's shift is worked out ray by ray, and rays may start inside the horizon
+uniform float uLensK;    // camera lens: 1 = ordinary. Above 1 the angle from straight ahead is uLensK*atan(distance from the centre/(uLensK*uFocal)), which can take in the whole sky
+uniform float uPTx0;     // thin-disk brightness (Page & Thorne 1974): square root of the inner edge radius, ...
+uniform vec3  uPTx;      // ... the three roots of x^3 - 3x + 2a = 0, ...
+uniform vec3  uPTA;      // ... their weights, ...
+uniform float uPTnorm;   // ... and the scale: 1 = the brightest ring of a non-spinning hole fed at the same rate. All from Kerr.diskModel.
+uniform float uExposure; // camera exposure: multiplies the light of disk and sky before it is fitted to the screen
+uniform float uTest;     // 0 = draw the picture. 1 = self-test: paint each pixel by its ray's fate. 2 = light meter: paint the disk's brightness.
+//BALL{
+// Something thrown in: a glowing ball ("something thrown in" in ../lib/kerr.js). Its path comes as a list with one entry
+// for every 1/uBallRate of the map's time since the throw: where the ball is (x, y, z) and what its own clock reads.
+// Everything between the marks BALL{ and }BALL belongs to it. The page draws with these parts taken out until something
+// is thrown, so the ball costs nothing before that; a device that cannot build the shader with them in does without it.
+uniform highp sampler2D uBall;  // the list, uBallW entries to a row
+uniform int   uBallW;
+uniform float uBallOn;    // 1 = there is a ball to draw
+uniform float uBallN;     // how many entries the list has
+uniform float uBallRate;  // entries per unit of the map's time
+uniform float uBallNow;   // the camera's present moment, counted in entries from the throw (below zero: not thrown yet)
+uniform vec3  uBallAt;    // where the ball is held until the throw
+uniform float uBallR;     // its radius
+uniform float uBallTemp;  // the colour temperature of its lamp at rest (K), display only
+uniform float uBallGlow;  // how bright the lamp is at rest, on the picture's scale
+uniform float uBallFlash; // the lamp flashes once in every uBallFlash of the ball's own time (0 = it shines steadily)
+uniform float uBallFar;   // the furthest out its path goes: rays are followed that far, beyond what the sky needs
+//}BALL
+
+float hash13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
+vec3  hash33(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx)*p.zyx); }
+
+float vnoise(vec3 x){
+  vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(mix(hash13(i),               hash13(i+vec3(1,0,0)), f.x),
+                 mix(hash13(i+vec3(0,1,0)),   hash13(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash13(i+vec3(0,0,1)),   hash13(i+vec3(1,0,1)), f.x),
+                 mix(hash13(i+vec3(0,1,1)),   hash13(i+vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<5;i++){ s += a*vnoise(p); p = p*2.03 + 17.1; a *= 0.5; } return s; }
+
+// Approximate blackbody chromaticity (Tanner Helland fit), roughly linearised.
+vec3 blackbody(float T){
+  float t = clamp(T, 1000.0, 40000.0)/100.0;
+  float r = t <= 66.0 ? 1.0 : clamp(1.292936186*pow(t-60.0, -0.1332047592), 0.0, 1.0);
+  float g = t <= 66.0 ? clamp(0.390081579*log(t) - 0.631841444, 0.0, 1.0)
+                      : clamp(1.129890861*pow(t-60.0, -0.0755148492), 0.0, 1.0);
+  float b = t >= 66.0 ? 1.0 : (t <= 19.0 ? 0.0 : clamp(0.543206789*log(t-10.0) - 1.196254089, 0.0, 1.0));
+  vec3 c = vec3(r,g,b); return c*c;
+}
+
+// One star in every cell of a cubic grid, seen where the sphere of directions cuts its little ball. A star can sit anywhere
+// in its cell and reach over the walls, so every cell within a star's size of the point is looked at: two along an axis near
+// a wall, else one, since sizes are under half a cell. (The loops' fixed limit of two is a safeguard: a bad number must not
+// keep a graphics card going round.) Stars kept clear of the walls would need one cell only, but round the six directions
+// along the grid's axes the sphere runs along whole walls, and there the sky would have empty circles.
+vec3 starLayer(vec3 d, float sc, float seed, float size, float blue){
+  vec3 p = d*sc, first = floor(p - size), more = floor(p + size) - first; float light = 0.0, most = 0.0, tint = 0.0;
+  for(float x = 0.0; x < 2.0 && x <= more.x; x++) for(float y = 0.0; y < 2.0 && y <= more.y; y++) for(float z = 0.0; z < 2.0 && z <= more.z; z++){
+    vec3 id = first + vec3(x, y, z);
+    float off = length(p - id - hash33(id + seed));
+    if(off < size){
+      // brightness and colour take random numbers of their own: one shared with the place would sort the stars into circles
+      float core = 1.0 - smoothstep(0.0, size, off), b = (0.25 + 5.0*pow(hash13(id + seed + 9.7), 9.0))*core*core;
+      light += b;
+      if(b > most){ most = b; tint = hash13(id + seed + 4.3); }                    // where two stars overlap, the brighter one gives the colour
+    }
+  }
+  return light > 0.0 ? blackbody(blue*mix(2800.0, 14000.0, tint*tint))*light : vec3(0.0);   // starlight is shifted by `blue`, as the camera sees it
+}
+
+vec3 background(vec3 d, float blue){
+  vec3 col = starLayer(d, 55.0, 0.0, 0.16, blue) + 0.6*starLayer(d, 130.0, 71.0, 0.20, blue);
+  // a faint galactic band, tilted away from the disk plane
+  vec3 n = normalize(vec3(0.62, 0.48, -0.62));
+  float lat = dot(d, n);
+  float band = exp(-lat*lat/0.045) - 2e-4;
+  if(band > 0.0){                          // in the rest of the sky, more than a third of it, there is nothing of the band to work out
+    float cloud = fbm(d*3.2 + 4.0);
+    float dust = smoothstep(0.42, 0.62, fbm(d*7.0 - 2.0));
+    col += band * (0.05 + 0.32*cloud*cloud) * mix(vec3(0.42,0.5,0.78), vec3(0.85,0.62,0.45), cloud) * (1.0 - 0.75*dust);
+    col += band * 0.5*starLayer(d, 260.0, 133.0, 0.3, blue);
+  }
+  return col;
+}
+
+// Fit light of any strength onto the screen: a filmic curve that rolls bright areas off toward white, then display gamma.
+vec3 toScreen(vec3 col){
+  col = (col*(2.51*col + 0.03))/(col*(2.43*col + 0.59) + 0.14);
+  return pow(clamp(col, 0.0, 1.0), vec3(1.0/2.2));
+}
+
+// Brightness of a thin disk at radius r (Page & Thorne 1974): the energy radiated per unit area, in units of the brightest
+// ring of a non-spinning hole fed at the same rate. Spin then adds a hotter, far brighter inner part and brightens the
+// rest by less and less further out. Kerr.diskModel holds the same formula; here x = sqrt(r) and u is the distance from
+// the inner edge in x.
+float glowRate(float t, float P0, float s0){        // what the bracket of the formula gains per unit of u, at u = t
+  return t*(4.0*P0 + t*(2.0*s0 + t*(4.0*uPTx0 + t)))/((uPTx0 + t)*(P0 + t*(s0 + t*(3.0*uPTx0 + t))));
+}
+float diskGlow(float r){
+  float x = sqrt(r), u = x - uPTx0;
+  vec3 dx = x - uPTx, d0 = uPTx0 - uPTx;             // the cubic x^3 - 3x + 2a is the product of the three parts of dx
+  float br;
+  if(u < 0.05){
+    // Near the inner edge the textbook bracket is a difference of almost equal terms, too fine for 32-bit numbers.
+    // It is also the integral from the inner edge of glowRate, a ratio of sums of positive terms, which rounds safely:
+    // done here with four-point Gauss-Legendre quadrature (good to 2 parts in 10 million over this range; past it the
+    // textbook form is good to 1 part in 10,000 in 32-bit numbers, and far better further out).
+    float P0 = d0.x*d0.y*d0.z, s0 = 3.0*(uPTx0*uPTx0 - 1.0);
+    br = u*(0.1739274226*(glowRate(u*0.0694318442, P0, s0) + glowRate(u*0.9305681558, P0, s0))
+          + 0.3260725774*(glowRate(u*0.3300094782, P0, s0) + glowRate(u*0.6699905218, P0, s0)));
+  } else br = u - 1.5*uSpin*log(x/uPTx0) - dot(uPTA, log(dx/d0));
+  return max(0.0, uPTnorm*br/(x*x*x*x*dx.x*dx.y*dx.z));
+}
+
+// Emission and opacity of the disk where a ray crosses the plane y = 0. r is the Boyer-Lindquist radius.
+// pt and lz are the ray's conserved energy and angular momentum about the spin axis; bPhi = lz/pt.
+// turned is the angle by which the map the ray is in is turned about the spin axis at this radius (0 in the hovering camera's).
+vec4 disk(vec3 hp, float r, float bPhi, float pt, float lz, float turned){
+  float a = uSpin, r32 = r*sqrt(r);
+  float F = diskGlow(r);                           // energy radiated per unit area; the gas temperature goes as its fourth root
+  float f = sqrt(sqrt(F));
+  float g, T;
+  if(uFall > 0.5){
+    // Falling camera: the frequency it measures over the frequency the gas emits (Doppler from the gas and from the
+    // camera's own fall, gravity and frame dragging in one). It differs from ray to ray. Brightness is counted from
+    // the camera's reference uBlue, so that nothing jumps at the moment the camera lets go.
+    float gs = sqrt(max(r*r*(r - 3.0) + 2.0*a*r32, 1e-6))/max(pt*(r32 + a) - lz, 1e-5);
+    gs = mix(1.0, min(gs, 60.0), uDoppler);
+    T = uTemp*f*gs; g = gs/uBlue;
+  } else {
+    // Frequency shift (Doppler + gravitational + frame dragging) for gas on a circular prograde orbit, as a far-away
+    // observer would see it. bPhi is the ray's conserved angular momentum about the spin axis per unit energy.
+    g = sqrt(max(r*r*(r - 3.0) + 2.0*a*r32, 1e-6))/max(r32 + a - bPhi, 1e-5);
+    g = mix(1.0, g, uDoppler);
+    // The hovering camera sees every colour bluer by uBlue. Its exposure is taken to follow, so that factor changes the
+    // colour here but not the brightness below (it would brighten everything in view by the same amount).
+    T = uTemp*f*g*uBlue;
+  }
+
+  // Swirling texture: sheared by orbital rotation, with two phases cross-faded so it never winds up.
+  // The light meter reads a disk without the swirls (their middle value), so its reading holds still while they turn.
+  float n = 0.5;
+  if(uTest < 1.5){
+    float om = 1.0/(r32 + a);                      // orbital angular velocity
+    float th = atan(hp.z, hp.x) + turned;          // undoing the map's turn keeps the pattern where the hovering camera sees it
+    float cyc = clamp(6.0*(uRisco*sqrt(uRisco) + a), 40.0, 88.0);
+    float tM = 2.0*uTime;
+    float ph1 = fract(tM/cyc), ph2 = fract(tM/cyc + 0.5);
+    float a1 = th + om*(ph1 - 0.5)*cyc, a2 = th + om*(ph2 - 0.5)*cyc;   // prograde gas moves toward decreasing atan(z, x)
+    float n1 = fbm(vec3(r*1.05, cos(a1)*2.3, sin(a1)*2.3));
+    float n2 = fbm(vec3(r*1.05 + 31.0, cos(a2)*2.3, sin(a2)*2.3));
+    n = mix(n1, n2, abs(2.0*ph1 - 1.0));
+  }
+  n = smoothstep(0.18, 0.82, n);
+
+  float dens = smoothstep(uRisco, uRisco*1.17, r)*(1.0 - smoothstep(uRout*0.5, uRout, r));
+  vec3 emit = blackbody(T)*F*(g*g*g*g)*(0.3 + 2.4*n*n)*2.6;
+  float alpha = dens*clamp(0.5 + 0.7*n, 0.0, 1.0);
+  return vec4(emit, alpha);
+}
+
+// Guide rings painted in the equatorial plane at the radii that matter. They are traced with the same
+// bent light as everything else, so each ring shows up wherever gravity delivers its light.
+// px is how far one screen pixel reaches along r where the ray meets the plane. A ring is widened to at least that,
+// so a ring seen at a grazing angle is drawn about a pixel thick instead of falling between pixels as a dotted line.
+float ringMask(float r, float R, float px){ float w = max(0.012*R + 0.014, min(px, 0.6*R)); return 1.0 - smoothstep(0.5*w, w, abs(r - R)); }
+vec4 rings(float r, float px){
+  vec3 c = vec3(0.0); float al = 0.0, m;
+  // colours are kept dim and pure so the tone map does not wash them out to white
+  m = ringMask(r, uRisco, px);                   c = mix(c, vec3(0.03, 0.60, 0.12), m); al = max(al, m);
+  m = ringMask(r, uRph, px);                     c = mix(c, vec3(0.02, 0.40, 0.75), m); al = max(al, m);
+  m = uSpin > 0.02 ? ringMask(r, 2.0, px) : 0.0; c = mix(c, vec3(0.32, 0.08, 0.80), m); al = max(al, m);
+  m = ringMask(r, uRplus*1.004 + 0.02, px);      c = mix(c, vec3(0.80, 0.04, 0.04), m); al = max(al, m);
+  return vec4(c, al);
+}
+
+// Hamilton's equations for a light ray in the Kerr metric, traced backward in time, in Kerr-Schild coordinates:
+// form = -1 the outgoing map (a hovering camera's), form = +1 the ingoing map (where a falling camera's rays start).
+// State: position and covariant momentum p; pt is the conserved energy. Returns the Boyer-Lindquist radius.
+// dtime is how fast the map's time moves along the ray. Rays are followed backward from the camera, so it is below zero.
+float kerrDeriv(vec3 pos, vec3 p, float pt, float form, out vec3 dpos, out vec3 dp, out float dtime){
+  float a = uSpin, a2 = a*a, yy = pos.y*pos.y;
+  float w = dot(pos, pos) - a2;
+  float disc = sqrt(w*w + 4.0*a2*yy);
+  float r2 = w >= 0.0 ? 0.5*(w + disc) : 2.0*a2*yy/max(disc - w, 1e-8);
+  r2 = max(r2, 1e-8);
+  float r = sqrt(r2), ra2 = r2 + a2, r4 = r2*r2;
+  float D = max(r4 + a2*yy, 1e-8);
+  float H = uLens*r*r2/D;
+  vec3 l = vec3((form*r*pos.x - a*pos.z)/ra2, form*pos.y/r, (form*r*pos.z + a*pos.x)/ra2);
+  float kl = -pt + dot(l, p);
+  dpos = p - (2.0*H*kl)*l;
+  dtime = 2.0*H*kl - pt;
+
+  vec3 gradR = (r/D)*vec3(r2*pos.x, ra2*pos.y, r2*pos.z);
+  float invD2 = 1.0/(D*D);
+  vec3 gradH = (r2*(3.0*a2*yy - r4)*invD2)*gradR;
+  gradH.y -= 2.0*a2*r*r2*pos.y*invD2;
+  gradH *= uLens;
+  vec3 vExp = vec3((form*r*p.x + a*p.z)/ra2, form*p.y/r, (form*r*p.z - a*p.x)/ra2);
+  float S = (p.x*(form*pos.x - 2.0*r*l.x) + p.z*(form*pos.z - 2.0*r*l.z))/ra2 - p.y*l.y/r;
+  dp = (kl*kl)*gradH + (2.0*H*kl)*(vExp + S*gradR);
+  return r;
+}
+
+// The two maps are turned against each other about the spin axis, by an angle that depends on r: the ingoing one
+// sits this far round (the way the hole spins) from the outgoing one. Outside the horizon only. Kerr.twist in ../lib/kerr.js.
+float twist(float r){
+  return uSpin > 0.0 ? uSpin/(uRplus - 1.0)*log((r - uRplus)/(r + uRplus - 2.0)) + 2.0*atan(uSpin, r) : 0.0;
+}
+// Carries a ray at radius r to the other map: to = +1 the ingoing one, -1 the outgoing one. Near the horizon each map
+// suits light going one way only (see Kerr.trace), so a falling camera's ray changes maps whenever it turns round.
+void otherMap(inout vec3 pos, inout vec3 p, float pt, float lz, float r, float to){
+  float a = uSpin, r2 = r*r, ra2 = r2 + a*a;
+  float D = max(r2*r2 + a*a*pos.y*pos.y, 1e-8);
+  vec3 gradR = (r/D)*vec3(r2*pos.x, ra2*pos.y, r2*pos.z);
+  p -= to*((4.0*r*pt - 2.0*a*lz)/(r2 - 2.0*r + a*a) + 2.0*a*lz/ra2)*gradR;
+  float A = to*twist(r), c = cos(A), s = sin(A);
+  pos = vec3(pos.x*c + pos.z*s, pos.y, pos.z*c - pos.x*s);
+  p = vec3(p.x*c + p.z*s, p.y, p.z*c - p.x*s);
+}
+
+//BALL{
+// One entry of the ball's list.
+vec4 ballEntry(int k){ return texelFetch(uBall, ivec2(k % uBallW, k/uBallW), 0); }
+// The ball at the place u in its list (u counts entries and need not be whole): where it is and, in w, what its own
+// clock reads. Neighbouring entries are joined by straight lines. Until the throw it is held at uBallAt.
+vec4 ballAt(float u){
+  if(u <= 0.0) return vec4(uBallAt, 0.0);
+  float c = min(u, uBallN - 1.0), k = min(floor(c), uBallN - 2.0);
+  return mix(ballEntry(int(k)), ballEntry(int(k) + 1), c - k);
+}
+// Its 4-velocity there (x, y, z and, in w, the time part), from the entries on either side. H is the map's H where
+// the ball is: while it is held it stays in place, and its clock runs slow by sqrt(1 - 2H).
+vec4 ballVel(float u, float H){
+  if(u <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0/sqrt(max(1.0 - 2.0*H, 1e-6)));
+  float c = min(u, uBallN - 1.0), k = min(floor(c), uBallN - 2.0);
+  int i = int(k), lo = max(i - 1, 0), hi = min(i + 2, int(uBallN) - 1);
+  vec4 A = ballEntry(lo), B = ballEntry(i), C = ballEntry(i + 1), D = ballEntry(hi);
+  vec4 per = mix((C - A)/float(i + 1 - lo), (D - B)/float(hi - i), c - k);     // the change from one entry to the next
+  return vec4(per.xyz, 1.0/uBallRate)/max(per.w, 1e-12);
+}
+// The hovering camera's map at a place: its H and its l, the same two as in kerrDeriv with form = -1.
+float mapAt(vec3 pos, out vec3 l){
+  float a = uSpin, a2 = a*a, yy = pos.y*pos.y;
+  float w = dot(pos, pos) - a2;
+  float disc = sqrt(w*w + 4.0*a2*yy);
+  float r2 = max(w >= 0.0 ? 0.5*(w + disc) : 2.0*a2*yy/max(disc - w, 1e-8), 1e-8);
+  float r = sqrt(r2), ra2 = r2 + a2;
+  l = vec3((-r*pos.x - a*pos.z)/ra2, -pos.y/r, (-r*pos.z + a*pos.x)/ra2);
+  return uLens*r*r2/max(r2*r2 + a2*yy, 1e-8);
+}
+// The ball's lamp at a reading of its own clock: bright for the first third of every uBallFlash, dim for the rest.
+float ballPulse(float tau){
+  if(uBallFlash <= 0.0) return 1.0;
+  float f = fract(tau/uBallFlash);
+  return 0.4 + 0.6*max(1.0 - smoothstep(0.3, 0.45, f), smoothstep(0.92, 1.0, f));
+}
+// Does the ray pass through the ball between two of its points, xa and xb? ba and bb are the ball at the moments the
+// light was at those points (as ballAt gives it), ua and ub those moments as places in the list, and pa and pb the ray's
+// momentum at the two points. Ray and ball are each taken to move in a straight line from one point to the other. The
+// ball is a sphere to itself: q below is the square of the distance from its centre as the ball would measure it, which
+// takes in how it is squashed along its motion and how the map stretches lengths near the hole. q is never less than
+// the square of the plain distance. Gives back the ball's light (lit.a: how much of the pixel it covers) and how far along from xa
+// to xb the ray enters it (0 to 1).
+bool ballMeet(vec3 xa, vec3 xb, vec4 ba, vec4 bb, float ua, float ub, vec3 pa, vec3 pb, float pt, out vec4 lit, out float enter){
+  lit = vec4(0.0); enter = 0.0;
+  vec3 x0 = xa - ba.xyz, d = (xb - bb.xyz) - x0;
+  float sF = clamp(-dot(x0, d)/max(dot(d, d), 1e-30), 0.0, 1.0);
+  vec3 m = x0 + sF*d;
+  // About what one pixel spans out there: the light has been on its way for as long as the map's time has run since
+  // it passed the ball, and far from the hole that time is the distance.
+  float px = max((uBallNow - mix(ua, ub, sF))/uBallRate, 1e-3)/(uFocal*uRes.y);
+  float R = max(uBallR, 1.2*px), Ro = R + 0.5*px;                  // never drawn smaller than a pixel or so: dimmer instead (below)
+  if(dot(m, m) >= Ro*Ro) return false;                             // too far off to be worth the full sum
+  vec3 l; float H = mapAt(mix(ba.xyz, bb.xyz, sF), l);
+  vec4 U = ballVel(mix(ua, ub, sF), H);
+  vec3 w = U.xyz + (2.0*H*(U.w + dot(l, U.xyz)))*l;
+  float lx = dot(l, x0), ld = dot(l, d), wx = dot(w, x0), wd = dot(w, d);
+  float a0 = dot(x0, x0) + 2.0*H*lx*lx + wx*wx;                    // q = a0 + 2 a1 s + a2 s^2, with s from 0 at xa to 1 at xb
+  float a1 = dot(x0, d) + 2.0*H*lx*ld + wx*wd;
+  float a2 = max(dot(d, d) + 2.0*H*ld*ld + wd*wd, 1e-30);
+  float root = a1*a1 - a2*(a0 - Ro*Ro);
+  if(root <= 0.0) return false;
+  root = sqrt(root);
+  if(-a1 - root >= a2 || root - a1 <= 0.0) return false;           // it passes through, but not between these two points
+  float q = max(a0 - a1*a1/a2, 0.0);                               // the nearest the ray comes to the centre, squared
+  float sE = clamp(-a1/a2, 0.0, 2.0);                              // ... and where (a little past xb at most)
+  float uE = mix(ua, ub, sE);                                      // that very moment, as a place in the list
+  if(uE <= 0.0) H = mapAt(uBallAt, l);                             // still held then: H of the place where it is held
+  U = ballVel(uE, H);                                              // how the ball moves at that moment
+  // The light's frequency at the camera over the frequency the ball sent: its Doppler shift and gravity's in one. As
+  // for the disk, the brightness goes as the fourth power of that shift counted from uBlue.
+  float g = 1.0/max(pt*U.w + dot(mix(pa, pb, sE), U.xyz), 1e-4);
+  g = mix(1.0, min(g, 60.0)/uBlue, uDoppler);
+  float limb = 0.45 + 0.55*sqrt(max(1.0 - q/(R*R), 0.0));          // dimmer toward its edge, as a glowing globe is
+  float lamp = uBallGlow*ballPulse(ballAt(uE).w)*limb*(uBallR*uBallR)/(R*R);
+  lit = vec4(blackbody(uBallTemp*g*uBlue)*(lamp*g*g*g*g), clamp((R - sqrt(q))/px + 0.5, 0.0, 1.0));     // a soft edge one pixel wide
+  enter = clamp(-(a1 + root)/a2, 0.0, 1.0);
+  return true;
+}
+//}BALL
+
+void main(){
+  // The light meter's picture is small, so a disk seen nearly edge-on can be thinner than one of its pixels. Looking
+  // through the centre of every pixel would then hit or miss the whole disk at once. Instead the meter looks through
+  // a point of its own in each pixel, shifted differently in every column and row, which samples thin things fairly.
+  vec2 fc = gl_FragCoord.xy;
+  if(uTest > 1.5) fc += vec2(fract(fc.y*0.7548777) - 0.5, fract(fc.x*0.6180340) - 0.5);
+  vec2 uv = (fc - 0.5*uRes)/uRes.y;
+  // View direction in the camera's own frame, turned into a backward-traced photon momentum.
+  vec3 n;
+  if(uLensK > 1.0){                                  // a lens wider than an ordinary one can be
+    float rad = length(uv), psi = uLensK*atan(rad, uLensK*uFocal);
+    if(psi > 3.14159265){ outColor = vec4(vec3(uTest > 0.5 ? 0.0 : 0.006), 1.0); return; }   // beyond straight behind: outside the picture
+    n = vec3(uv*(rad > 0.0 ? sin(psi)/rad : 0.0), cos(psi));
+  } else n = normalize(vec3(uv, uFocal));
+  vec3 pos = uCam, p = uTri*n - uUs;
+  float pt = uUt + dot(uTriT, n);
+  float lz = pos.x*p.z - pos.z*p.x;                  // angular momentum about the spin axis: conserved along the ray
+  float bPhi = lz/pt;                                // ... per unit energy
+  float rEsc = max(length(uCam)*1.5, 80.0);
+  bool falling = uFall > 0.5;
+  float form = uForm;                                // the map the ray is in: a falling camera's rays change maps on the way
+  // A falling camera's ray is given up once it moves inward below the closest light orbit, from where nothing comes
+  // back; with guide rings to draw down there it is followed to just above the horizon, like a hovering camera's.
+  float rStop = uOverlay > 0.5 ? uRplus*1.002 + 0.002 : uRph;
+
+  vec3 col = vec3(0.0), outDir = vec3(0.0); float trans = 1.0; bool escaped = false, fell = false;
+  float tRay = 0.0;                                  // the map's time along the ray, counted from the camera's present moment
+  //BALL{
+  // the ball is drawn for a hovering camera only, and is left out of the self-test's pictures and the light meter's
+  bool ballOn = uBallOn > 0.5 && uTest < 0.5 && !falling, inBall = false;
+  vec4 ballWas = vec4(0.0);
+  if(ballOn) ballWas = ballAt(uBallNow);
+  //}BALL
+  for(int i = 0; i < 1000; i++){
+    if(i >= uSteps) break;
+    vec3 x1, p1, x2, p2, x3, p3, x4, p4; float t1, t2, t3, t4;
+    float r = kerrDeriv(pos, p, pt, form, x1, p1, t1);
+    if(falling){
+      // The falling camera's rules, explained at Kerr.trace in ../lib/kerr.js.
+      float dr = r*r*(pos.x*x1.x + pos.z*x1.z) + (r*r + uSpin*uSpin)*pos.y*x1.y;       // its sign: is the ray moving outward or inward
+      if(i == 0 && r < uRplus && pt - 0.5*uSpin/uRplus*lz <= 0.0){ fell = true; break; }   // seen from inside: light that never came from outside
+      if(dr < 0.0 && r < rStop){ fell = true; break; }
+      if(form*dr < 0.0){ form = -form; otherMap(pos, p, pt, lz, r, form); r = kerrDeriv(pos, p, pt, form, x1, p1, t1); }
+    } else if(r < uRplus*1.002 + 0.002){ fell = true; break; }        // fell through the horizon
+    if(r > rEsc && dot(pos, x1) > 0.0){
+      // far enough out for the sky: its direction is settled here. Only a thrown ball can lie further out.
+      if(!escaped){ escaped = true; outDir = normalize(x1); }
+      bool further = false;
+      //BALL{
+      further = ballOn && r < uBallFar;
+      //}BALL
+      if(!further) break;
+    }
+    float h;
+    if(falling){
+      // steps measured as lengths. Going round the axis is left out of the length, and held to a quarter of a radian instead.
+      float around = (pos.z*x1.x - pos.x*x1.z)/sqrt(max(dot(pos.xz, pos.xz), 1e-30));
+      h = min(uStep*max(r - 0.9*uRplus, 0.3*r)/max(sqrt(max(dot(x1, x1) - around*around, 0.0)), 1e-9), 0.25*r/max(abs(around), 1e-9));
+      h = min(h, 40.0);
+    } else h = clamp(uStep*(r - 0.9*uRplus), 0.004, 40.0);
+    h = min(h, 0.2*length(p)/max(length(p1), 1e-10));                 // and never turn the ray by more than a fifth per step
+    //BALL{
+    // toward the ball the steps shorten, down to a few of its radii, so that a small ball is met where it is
+    if(ballOn) h = min(h, max(0.5*length(pos - ballWas.xyz), 4.0*uBallR)/max(length(x1), 1e-9));
+    //}BALL
+    kerrDeriv(pos + 0.5*h*x1, p + 0.5*h*p1, pt, form, x2, p2, t2);    // classic 4th-order Runge-Kutta
+    kerrDeriv(pos + 0.5*h*x2, p + 0.5*h*p2, pt, form, x3, p3, t3);
+    kerrDeriv(pos + h*x3, p + h*p3, pt, form, x4, p4, t4);
+    vec3 pn = pos + (h/6.0)*(x1 + 2.0*(x2 + x3) + x4), pWas = p;
+    p += (h/6.0)*(p1 + 2.0*(p2 + p3) + p4);
+    float tNext = tRay + (h/6.0)*(t1 + 2.0*(t2 + t3) + t4);
+    //BALL{
+    // The ball, if the ray passes through it during this step. The ball's path has a corner at the throw (held, then
+    // moving), so a step that the throw falls inside is taken in two parts, one on each side of that moment.
+    bool ballHit = false, ballFirst = false; vec4 ballC = vec4(0.0);
+    if(ballOn){
+      float u0 = uBallNow + tRay*uBallRate, u1 = uBallNow + tNext*uBallRate;
+      vec4 ballIs = ballAt(u1);
+      bool touch = false;
+      if(u1 < uBallN - 1.0){                                             // past the end of the list there is nothing left to draw
+        float sK = u0 > 0.0 && u1 < 0.0 ? u0/(u0 - u1) : 1.0, enter;     // how far along the step the throw falls, if it does
+        vec3 xK = mix(pos, pn, sK), pK = mix(pWas, p, sK);
+        vec4 lit, ballK = sK < 1.0 ? vec4(uBallAt, 0.0) : ballIs;
+        touch = ballMeet(pos, xK, ballWas, ballK, u0, sK < 1.0 ? 1e-4 : u1, pWas, pK, pt, lit, enter);
+        enter *= sK;
+        if(!touch && sK < 1.0){ touch = ballMeet(xK, pn, ballK, ballIs, 0.0, u1, pK, p, pt, lit, enter); enter = sK + enter*(1.0 - sK); }
+        if(touch && !inBall){                                            // once for each time the ray goes through it
+          ballC = lit; ballHit = lit.a > 0.0;
+          // is it in front of what the ray meets in the plane of the disk during this same step, or behind it?
+          ballFirst = enter <= ((pos.y < 0.0) != (pn.y < 0.0) ? pos.y/(pos.y - pn.y) : 2.0);
+        }
+      }
+      inBall = touch; ballWas = ballIs;
+    }
+    if(ballHit && ballFirst){ col += trans*ballC.rgb*ballC.a; trans *= 1.0 - ballC.a; if(trans < 0.01) break; }
+    //}BALL
+    if((uDisk > 0.5 || uOverlay > 0.5) && (pos.y < 0.0) != (pn.y < 0.0)){
+      vec3 hp = mix(pos, pn, pos.y/(pos.y - pn.y));
+      float rr = sqrt(max(dot(hp.xz, hp.xz) - uSpin*uSpin, 0.0));
+      if(uOverlay > 0.5){
+        vec3 e = pn - pos;                                              // e.y is never zero here: the step crossed the plane
+        float slope = dot(e.xz, hp.xz)/max(length(hp.xz)*abs(e.y), 1e-6);
+        float px = length(hp - uCam)/(uFocal*uRes.y)*sqrt(1.0 + slope*slope);
+        vec4 q = rings(rr, px); col += trans*q.rgb*q.a; trans *= 1.0 - q.a;
+      }
+      if(uDisk > 0.5 && rr > uRisco && rr < uRout){
+        vec4 d = disk(hp, rr, bPhi, pt, lz, form > 0.0 ? twist(rr) : 0.0);
+        col += trans*d.rgb*d.a*uExposure; trans *= 1.0 - d.a;
+      }
+      if(trans < 0.01) break;                                           // nothing behind this can show through
+    }
+    //BALL{
+    if(ballHit && !ballFirst){ col += trans*ballC.rgb*ballC.a; trans *= 1.0 - ballC.a; if(trans < 0.01) break; }
+    //}BALL
+    pos = pn; tRay = tNext;
+  }
+  // self-test: red = fell in, green = escaped, blue = still circling when the step budget ran out
+  if(uTest > 0.5 && uTest < 1.5){ outColor = vec4(fell ? 1.0 : 0.0, escaped ? 1.0 : 0.0, (fell || escaped) ? 0.0 : 1.0, 1.0); return; }
+  // light meter: the disk's light at this pixel before it is fitted to the screen (the sky is left out), as log2
+  // spread over 28 stops and split over two colour channels, so the reading is far finer than one step of a channel.
+  // Kerr.meterStops in ../lib/kerr.js reads it back.
+  if(uTest > 1.5){
+    float v = 255.0*clamp((log2(max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-6)) + 14.0)/28.0, 0.0, 1.0);
+    outColor = vec4(floor(v)/255.0, fract(v), 0.0, 1.0); return;
+  }
+  if(escaped && trans > 0.01){
+    // The sky as the camera sees it. Hovering: every colour bluer by uBlue. Falling: this ray's own shift, 1/pt, whose
+    // fourth power (counted from the reference uBlue) also scales the brightness.
+    float blue = uBlue, gain = 1.0;
+    if(falling){ blue = mix(1.0, min(1.0/max(pt, 1e-3), 60.0), uDoppler); gain = blue/uBlue; gain *= gain; gain *= gain; }
+    col += trans*background(outDir, blue)*(uExposure*gain);
+  }
+
+  outColor = vec4(toScreen(col), 1.0);
+}
+</script>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/kerr.tests.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const canvas = $('gl');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="err">This page draws with WebGL 2, and this browser is not offering it right now. ' +
+      'If the page has worked here before, the browser has probably switched its graphics off after a driver problem: closing the browser completely and opening it again usually brings it back.</div>');
+    return;
+  }
+  // If the graphics card stops answering (its driver restarts, or the computer comes back from sleep), nothing more can
+  // be drawn until the page is loaded again. Stop the frame loop and say so, in place of a silent black picture.
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    const box = document.createElement('div'), inner = document.createElement('div'), text = document.createElement('p'), again = document.createElement('button');
+    box.className = 'err'; box.style.cssText = 'background: rgba(0, 0, 0, 0.8); z-index: 50';
+    text.textContent = 'The graphics card stopped answering this page. That can happen when a computer wakes from sleep or its graphics driver restarts.';
+    again.textContent = 'Load the page again'; again.addEventListener('click', () => location.reload());
+    inner.append(text, again); box.append(inner); document.body.append(box);
+  }, { once: true });
+
+  // ---------- shader ----------
+  // Building a shader has two halves. begin() hands it to the graphics driver, which works on it on the side; built()
+  // asks how that went, and waits for the driver if it is not done yet.
+  const hand = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const begin = src => {
+    const prog = gl.createProgram(), parts = [hand(gl.VERTEX_SHADER,
+      '#version 300 es\nvoid main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.0-1.0, 0.0, 1.0); }'), hand(gl.FRAGMENT_SHADER, src)];
+    for (const s of parts) gl.attachShader(prog, s);
+    gl.linkProgram(prog);
+    return { prog, parts };
+  };
+  const built = ({ prog, parts }) => {
+    if (gl.getProgramParameter(prog, gl.LINK_STATUS)) return prog;
+    const wrong = parts.find(s => !gl.getShaderParameter(s, gl.COMPILE_STATUS));
+    throw new Error(wrong ? gl.getShaderInfoLog(wrong) : gl.getProgramInfoLog(prog));
+  };
+  const build = src => built(begin(src));
+  // every uniform a built shader actually uses, with its type, so values can be handed over by name
+  const uniformsOf = prog => {
+    const U = {};
+    for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) {
+      const info = gl.getActiveUniform(prog, i);
+      U[info.name] = { loc: gl.getUniformLocation(prog, info.name), type: info.type };
+    }
+    return { prog, U };
+  };
+  // The parts of the shader that draw a thrown ball stand between marks. The page starts with the shader built without
+  // them, and draws with that one whenever nothing is being thrown, so the ball costs nothing until it is asked for.
+  // The whole shader is built when something is first thrown; if this device cannot build it, the page does without
+  // the ball. (?ball=off in the address switches the ball off on any device.)
+  const fsText = $('fs').textContent, plain = uniformsOf(build(fsText.replace(/\/\/BALL\{[\s\S]*?\/\/\}BALL\n?/g, '')));
+  let using = null, withBall = null, ballOK = new URLSearchParams(location.search).get('ball') !== 'off';
+  const use = p => { if (using !== p) { using = p; gl.useProgram(p.prog); } };
+  use(plain);
+  gl.bindVertexArray(gl.createVertexArray());
+  const setUniforms = vals => {
+    const U = using.U;
+    for (const k in vals) {
+      const u = U[k], v = vals[k]; if (!u) continue;
+      if (u.type === gl.FLOAT) gl.uniform1f(u.loc, v); else if (u.type === gl.INT) gl.uniform1i(u.loc, v);
+      else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.loc, v); else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.loc, v);
+      else if (u.type === gl.FLOAT_MAT3) gl.uniformMatrix3fv(u.loc, false, v);
+      else if (u.type === gl.SAMPLER_2D) gl.uniform1i(u.loc, v);          // the number of the texture unit it reads
+    }
+  };
+  // The thrown ball's path reaches the shader as a list of 32-bit numbers in a texture. That texture lives on texture
+  // unit 1: unit 0 is left to the light meter's and the self-check's own pictures.
+  const ballTex = gl.createTexture();
+  function ballList(width, rows, data) {
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ballTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, rows, 0, gl.RGBA, gl.FLOAT, data);
+    for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+      gl.texParameteri(gl.TEXTURE_2D, key, value);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  // ---------- state ----------
+  // The physics (Kerr geometry, the hovering camera's frame, the ray tracer behind the click probe) lives in ../lib/kerr.js.
+  const { QUALITY, rHorizon, rPhoton, rIsco } = Kerr;
+  const spin = () => parseFloat($('spin').value);
+  let clockSlow = 1, view = null, probeShown = false;
+  let fall = null;        // the fall in progress, if any: see "falling in" further down
+  let toss = null;        // the throw in progress, if any: see "throwing something in" further down
+  let autoStops = 0;      // the camera's own exposure setting, in stops (0 or below); set by the light meter further down
+
+  // Follow the ray through screen point (cx, cy) and report what it hits.
+  const traceClick = (cx, cy) => Kerr.probe(view, Kerr.screenDir(view, (cx - innerWidth / 2) / innerHeight, -(cy - innerHeight / 2) / innerHeight),
+    { disk: S.disk, rout: 2 * parseFloat($('rout').value) });
+  const S = { az: 0.6, el: 0.14, dist: 22, lens: true, doppler: true, disk: true, orbit: true, overlay: false, phase: 0 };
+  const VIEWS = { edge: { el: 0.02, dist: 24 }, tilt: { el: 0.30, dist: 24 }, top: { el: 1.45, dist: 30 }, close: { el: 0.10, dist: 7 } };
+  let target = null; // camera tween target
+
+  // ---------- physical facts ----------
+  const { C, MSUN, LSUN, AU, YEAR } = Kerr.SI;
+  const pct = x => (x * 100).toFixed(1) + '%';
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  const num = (x, places = 2) => {                       // places: after the point, when it takes a power of ten
+    if (x === 0) return '0';
+    const a = Math.abs(x);
+    if (a >= 1e5 || a < 1e-2) {
+      let e = Math.floor(Math.log10(a)), m = x / 10 ** e;
+      if (Math.abs(m) >= 10 - 0.5 / 10 ** places) { m /= 10; e += 1; }
+      return m.toFixed(places) + ' × 10' + String(e).split('').map(ch => SUP[ch]).join('');
+    }
+    return a >= 100 ? x.toFixed(0) : a >= 10 ? x.toFixed(1) : a >= 1 ? x.toFixed(2) : x.toPrecision(3);
+  };
+  const withCommas = x => Math.round(x).toLocaleString('en-US');
+  const times = x => x >= 9.95 ? x.toFixed(0) : (+x.toFixed(1)).toString();      // a factor, as in "×2.8"
+  const len = m => m < 1 ? num(m * 1000) + ' mm' : m < 1e3 ? num(m) + ' m' : m < 1e9 ? (m < 1e5 || m >= 1e8 ? num(m / 1e3) : withCommas(m / 1e3)) + ' km' : num(m / AU) + ' AU';
+  const dur = s => s < 1e-9 && s > 0 ? num(s * 1e12) + ' ps' : s < 1e-6 && s > 0 ? num(s * 1e9) + ' ns' : s < 1e-3 ? num(s * 1e6) + ' µs' : s < 1 ? num(s * 1e3) + ' ms' : s < 120 ? num(s) + ' s' : s < 7200 ? num(s / 60) + ' min'
+    : s < 172800 ? num(s / 3600) + ' hours' : s < YEAR ? num(s / 86400) + ' days' : num(s / YEAR) + ' years';
+  const massText = m => m < 1e-3 ? num(m * MSUN / 5.9722e24) + ' Earth masses' : (m >= 1e5 ? num(m) : m >= 100 ? withCommas(m) : num(m)) + ' solar masses';
+
+  const PRESETS = [
+    // spin: published estimate used when the preset is chosen (null = leave the slider alone)
+    { name: 'Earth-mass', m: 3.003e-6, note: 'hypothetical', spin: 0, spinNote: 'Hypothetical object: no spin assumed.' },
+    { name: 'Cygnus X-1', m: 21.2, spin: 0.998, spinNote: 'Spin: above 99.8% of maximum (Zhao et al. 2021, from X-ray spectra; depends on the disk model).' },
+    { name: 'Sagittarius A*', m: 4.3e6, spin: 0.9, spinNote: 'Spin: not settled. One method gives 90% ± 6% (Daly et al. 2024); the Event Horizon Telescope could not pin it down.' },
+    { name: 'M87*', m: 6.5e9, spin: 0.9, spinNote: 'Spin: about 90% ± 5% by one method (Tamburini et al. 2020); another estimate gives about 80%.' },
+    { name: 'TON 618', m: 4.07e10, spin: null, spinNote: 'Spin: not measured. The slider is left where it was.' },
+  ];
+  // Things of well-known size, in metres, smallest first: for the "for scale" line.
+  const WIDTHS = [[0.016, 'a marble'], [0.22, 'a football'], [1.7, 'a person is tall'], [12, 'a bus is long'], [105, 'a football pitch is long'],
+    [330, 'the Eiffel Tower is tall'], [2737, 'the Golden Gate Bridge is long'], [42195, 'a marathon is long'], [9.68e5, 'Great Britain is long'],
+    [3.4748e6, 'the Moon'], [1.2742e7, 'Earth'], [1.3982e8, 'Jupiter'], [1.3914e9, 'the Sun'], [1.158e11, "Mercury's orbit"],
+    [2.992e11, "Earth's orbit"], [1.557e12, "Jupiter's orbit"], [8.99e12, "Neptune's orbit"]];
+  function forScale(width) {
+    let k = -1; while (k + 1 < WIDTHS.length && WIDTHS[k + 1][0] <= width * 1.15) k++;     // the largest thing not much wider than it
+    if (k < 0) return `smaller than a marble: ${len(width)} across`;
+    const [w, what] = WIDTHS[k], r = width / w;
+    return (r < 1.15 ? 'about as wide as ' : `${r < 10 ? r.toFixed(1) : withCommas(+r.toPrecision(2))} times as wide as `) + what;
+  }
+  let rsMeters = 1, tidalHorizon = 0;
+  const presetFor = mSun => PRESETS.find(p => Math.abs(Math.log10(p.m) - Math.log10(mSun)) < 0.006);
+
+  function updateFacts() {
+    const mSun = 10 ** parseFloat($('mass').value), a = spin(), F = Kerr.facts(mSun, a), rg = F.rg, isco = rIsco(a);
+    rsMeters = F.rs; tidalHorizon = F.tidalG;
+    const preset = presetFor(mSun);
+    $('massLabel').textContent = massText(mSun) + (preset ? '  ·  ' + preset.name : '');
+    $('scaleNote').textContent = `For scale: the horizon is ${forScale(2 * F.horizon)}.`;
+    const rows = [
+      ['Horizon radius', len(F.horizon)],
+      [a > 0 ? 'Shadow diameter (if not spinning)' : 'Shadow diameter (as seen)', len(F.shadowDiameter)],
+      [a > 0 ? 'Closest light orbit' : 'Photon sphere', len(F.photonOrbit)],
+      ['Innermost stable orbit', len(F.isco)],
+      ['Orbit time at that edge', dur(F.iscoPeriod)],
+      ['Horizon width, as light-travel time', dur(F.lightCrossing)],
+      ['Average density inside', num(F.density) + ' kg/m³'],
+      // the simple tidal formula only holds when the body is much smaller than the hole
+      ['Stretch on a 2 m body at horizon', F.rs > 20 ? num(F.tidalG) + ' g' : 'hole too small'],
+      ['Hawking temperature', num(F.hawking) + ' K'],
+      ['Time to evaporate', dur(F.evaporation)],
+      ...(a > 0 ? [['The horizon turns once every', dur(F.horizonPeriod)], ['Share of the mass that is spin energy', pct(F.spinEnergy)]] : []),
+      ['Infalling mass turned into light', pct(F.efficiency)],
+      ['Brightest steady glow it can feed', num(F.eddington / LSUN) + ' Suns'],
+      ['Mass fed in to shine that brightly', num(F.eddingtonRate * YEAR / MSUN) + ' Suns/yr'],
+      ['Hottest ring of a thin disk that bright', num(F.diskPeakTemp) + ' K'],
+    ];
+    $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    document.querySelectorAll('#presets button').forEach((b, i) => b.classList.toggle('on', PRESETS[i] === preset));
+    $('spinNote').textContent = !preset ? '' : preset.spin === null || Math.abs(a - preset.spin) < 1e-9 ? preset.spinNote
+      : `The spin slider is at ${pct(a)}; this preset's value is ${pct(preset.spin)}. Click the preset to use it.`;
+    const ring = (color, name, rM) => `<i style="background:${color}"></i><span>${name}</span><b>${(rM / 2).toFixed(2)} rₛ · ${len(rM * rg)}</b>`;
+    $('legend').innerHTML = ring('#ff4040', 'Event horizon', rHorizon(a)) + (a > 0.02 ? ring('#a875ff', 'Ergosphere edge', 2) : '') +
+      ring('#33c7ff', a > 0 ? 'Closest light orbit' : 'Photon sphere', rPhoton(a)) + ring('#4dff73', 'Innermost stable orbit', isco) +
+      '<p class="note">The rings are painted in the disk\'s plane and bent by gravity like everything else, so each one appears more than once. rₛ is the horizon radius of a non-spinning hole of this mass. The horizon ring is drawn about 2% outside the true horizon, since light from the horizon itself can never reach you.' +
+      (rPhoton(a) - rHorizon(a) < 0.05 ? ' At this spin the closest light orbit is so near the horizon that its ring is mostly hidden under the horizon ring.' : '') + '</p>';
+    updateTimeNote();
+  }
+  function updateExpoNote() {
+    const peak = Kerr.diskModel(spin()).peak, less = 2 ** -autoStops;
+    $('expoNote').innerHTML = 'The camera sets its own exposure from the brightness of the disk in view, as a real one does. ' +
+      (less > 1.05 ? `Right now it lets in <b>${times(less)} times</b> less light than it does for a non-spinning hole in the opening view, which is why the stars fade. ` : '') +
+      (S.disk && peak > 1.05 ? `With the same gas supply, the brightest ring at this spin glows <b>${times(peak)} times</b> brighter than without spin. ` : '') +
+      'The Exposure slider adds to the camera\'s setting: ×2 doubles the light let in, ÷2 halves it.';
+  }
+  function updateTimeNote() {
+    const rate = parseFloat($('speed').value);
+    $('timeNote').innerHTML = fall ? 'While you fall, the gas follows the film: it stops when the film is paused, and it never turns faster than this Time rate allows.'
+      : toss && toss.path ? 'While the ball is in flight, the gas keeps the film\'s time: it stops when the film is paused, and it never turns faster than this Time rate allows.'
+      : rate === 0 ? 'Disk motion is paused.'
+      : `At this mass, <b>1 second on screen = ${dur(rate * rsMeters / C)}</b> on a far-away clock.`;
+  }
+
+  // ---------- UI wiring ----------
+  PRESETS.forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p.name; if (p.note) b.title = p.note;
+    b.onclick = () => {
+      $('mass').value = Math.log10(p.m);
+      if (p.spin !== null) { $('spin').value = p.spin; $('spinO').textContent = outputs.spin(p.spin); }
+      updateFacts();
+    };
+    $('presets').appendChild(b);
+  });
+  $('mass').oninput = updateFacts;
+
+  const bindToggle = (id, key) => { $(id).onclick = () => { S[key] = !S[key]; $(id).classList.toggle('on', S[key]); }; };
+  bindToggle('tLens', 'lens'); bindToggle('tDop', 'doppler'); bindToggle('tDisk', 'disk'); bindToggle('tOrbit', 'orbit'); bindToggle('tOver', 'overlay');
+  $('tOver').addEventListener('click', () => { $('legend').hidden = !S.overlay; });
+
+  // ---------- click to measure ----------
+  function hideProbe() { probeShown = false; $('probe').hidden = true; $('probeDot').hidden = true; }
+  function showProbe(cx, cy) {
+    if (!view || fall || bare) return;             // measuring is for the hovering camera, and its card is one of the things "Hide all" hides
+    S.orbit = false; $('tOrbit').classList.remove('on'); target = null;
+    // "turned" is the total change of direction along the path in the simulation's coordinates, so it is quoted as approximate
+    const t = traceClick(cx, cy), deg = 'about ' + Math.round(t.bend * 180 / Math.PI) + '°', rg = rsMeters / 2;
+    const passes = (t.crossings ? ` It passed through the disk's plane ${t.crossings === 1 ? 'once' : t.crossings + ' times'} on the way.` : '') +
+      (t.faint ? ' It also passes through a part of the disk too faint to see here.' : '');
+    let html;
+    if (t.fate === 'disk') {
+      const r = t.r, a = t.a, r32 = r ** 1.5;
+      // far = the shift a far-away observer would see; here = the extra blueshift from hovering where the camera is
+      const far = Kerr.diskShift(r, a, t.bPhi), here = view.blue, g = far * here, speed = Kerr.diskSpeed(r, a);
+      const T = parseFloat($('temp').value) * Kerr.diskModel(a).temp(r);
+      const kind = t.crossings === 0 ? 'Direct view of the disk' : t.crossings === 1 ? 'Second image: the disk\'s other face' : 'Photon ring: light that looped the hole';
+      const rows = [
+        ['Distance from centre', `${(r / 2).toFixed(2)} rₛ · ${len(r * rg)}`],
+        ['Gas speed', `${(speed * 100).toFixed(1)}% of light`],
+        ['One orbit takes', dur(2 * Math.PI * (r32 + a) * rg / C)],
+        ['Glow of this ring', `×${num(Kerr.diskModel(a).bright(r))}`],
+        ['Frequency shift', `×${g.toFixed(3)} (${g >= 1 ? 'bluer' : 'redder'})`],
+        ['Brightness from that shift', `×${num(g ** 4)}`],
+        ['Colour temp. emitted → seen', `${withCommas(T)} → ${withCommas(T * g)} K`],
+        ['Light path turned by', deg],
+      ];
+      // bPhi > 0 means the light left with the gas's rotation, i.e. from the side moving toward the camera
+      const along = t.bPhi / (r32 + a);                 // how much of the gas's motion is along the line of sight
+      const why = far >= 1 ? 'This gas is moving toward you fast enough to outweigh gravity\'s reddening.'
+        : Math.abs(along) < 0.05 ? 'This gas is moving across your line of sight, so the reddening here is gravity and time dilation alone.'
+        : along > 0 ? 'This gas is moving toward you, but gravity\'s reddening outweighs the blueshift.'
+        : 'This gas is moving away from you, and gravity reddens its light further.';
+      // close in, the camera's own slowed clock shifts everything it sees; the picture keeps its exposure steady through that
+      const hover = here > 1.05 ? ` From far away the shift would be ×${far.toFixed(3)}. Hovering this deep, your slowed clock makes all light ×${here.toFixed(2)} bluer, which is included above. The picture's exposure is turned down to match, so only its colours change.`
+        : here > 1.005 ? ` The shift includes the ×${here.toFixed(3)} that your own slowed clock adds to all light where you hover.` : '';
+      html = `<h3>${kind}</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` +
+        `<p>${why}${hover}${S.doppler ? '' : ' The picture is currently drawn with this shift switched off.'}${passes} Glow is the light this ring gives off per unit area, where 1 is the brightest ring of a non-spinning hole with the same gas supply.</p>`;
+    } else if (t.fate === 'captured') {
+      html = `<h3>The shadow</h3><p style="margin-top:0">No light reaches you from this direction: followed backward, the path turns ${deg} and ends at the event horizon.${passes}</p>`;
+    } else if (t.fate === 'escaped') {
+      html = `<h3>Starlight</h3><p style="margin-top:0">This light came from the distant sky and was turned by ${deg} on its way to you.${passes}</p>`;
+    } else {
+      html = `<h3>The edge of the shadow</h3><p style="margin-top:0">Light here circles the hole many times: after ${deg} of turning it had still neither escaped nor fallen in.</p>`;
+    }
+    const card = $('probe'), dot = $('probeDot');
+    card.innerHTML = html; card.hidden = false; dot.hidden = false; probeShown = true;
+    dot.style.left = cx + 'px'; dot.style.top = cy + 'px';
+    // keep the card clear of the control panel when that is docked on the right
+    const docked = !$('panel').classList.contains('hidden') && innerWidth > 760, limit = innerWidth - 278 - (docked ? 332 : 0);
+    card.style.left = Math.max(8, cx + 16 > limit ? Math.min(cx - 278, limit) : cx + 16) + 'px';
+    card.style.top = Math.max(8, Math.min(cy + 16, innerHeight - card.offsetHeight - 8)) + 'px';
+  }
+  let downAt = null;
+  // only a single-finger tap or click measures; a second finger (pinch) or a cancelled touch does not
+  canvas.addEventListener('pointerdown', e => { downAt = pointers.size === 0 ? [e.clientX, e.clientY, e.pointerId] : null; });
+  canvas.addEventListener('pointercancel', () => { downAt = null; });
+  canvas.addEventListener('pointermove', e => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (e.pointerType === 'mouse' ? 4 : 10)) { downAt = null; hideProbe(); } });
+  canvas.addEventListener('pointerup', e => {
+    if (downAt && downAt[2] === e.pointerId) {
+      if (!toss) showProbe(e.clientX, e.clientY);
+      else if (!toss.path || toss.f >= 1) handTap(e);    // with a ball waiting, or gone, a tap says where the next one goes; one in flight is left alone
+    }
+    downAt = null;
+  });
+  canvas.addEventListener('wheel', hideProbe, { passive: true });
+  $('panel').addEventListener('input', hideProbe); $('panel').addEventListener('click', hideProbe);
+  addEventListener('resize', hideProbe);
+  addEventListener('keydown', e => { if (e.key === 'Escape') hideProbe(); });
+
+  const outputs = {
+    temp: v => withCommas(v) + ' K', rout: v => (+v).toFixed(1) + ' rₛ', speed: v => (+v).toFixed(1) + '×',
+    fov: v => v + '°', quality: v => QUALITY[v].name, spin: v => (+v * 100).toFixed(1) + '%',
+    expo: v => (+v < 0 ? '÷' : '×') + times(2 ** Math.abs(+v)),
+  };
+  for (const id in outputs) {
+    const el = $(id), show = () => { $(id + 'O').textContent = outputs[id](el.value); if (id === 'speed') updateTimeNote(); if (id === 'quality') resize(); if (id === 'spin') updateFacts(); };
+    el.addEventListener('input', show);
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { stopFall(); target = { ...VIEWS[b.dataset.view] }; });
+
+  const togglePanel = () => { const h = $('panel').classList.toggle('hidden'); $('togglePanel').textContent = h ? 'Controls' : 'Hide'; handKeep(); };
+  $('togglePanel').onclick = togglePanel;
+  addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.repeat) togglePanel(); });
+
+  // "Hide all" clears the picture of everything laid over it, and "Show" brings it back. A tour or a film in progress
+  // keeps one slim line (the style sheet says which parts), so it can still be paused and its place read.
+  let bare = false;
+  const setBare = on => {
+    bare = on; document.body.classList.toggle('bare', on);
+    if (on) hideProbe();
+    $('toggleAll').textContent = on ? 'Show' : 'Hide all';
+    document.querySelectorAll('.tuck').forEach(b => { b.textContent = on ? 'Show' : 'Hide'; });
+    if (!on) { if (toss && (!toss.path || toss.f < 1)) tossClear(); else tossSlim(false); }     // back as it was
+    handKeep();
+  };
+  $('toggleAll').onclick = () => setBare(!bare);
+  document.querySelectorAll('.tuck').forEach(b => { b.onclick = () => setBare(!bare); });
+  addEventListener('keydown', e => {
+    if ((e.key === 'a' || e.key === 'A') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.tagName === 'INPUT' && e.target.type !== 'range')) setBare(!bare);
+  });
+
+  // ---------- guided tour ----------
+  // Each stop works the controls the way a visitor's hand would, so the rest of the page follows, and says what to
+  // look at. A stop names every control it cares about, so stepping back and forth always lands in the same place.
+  const TOUR = [
+    { title: 'A black hole and its disk', view: 'tilt', spin: 0, lens: true, over: false,
+      text: 'The black circle is the shadow: no light comes from there. The glow is a thin disk of hot gas circling the hole. You can drag to look around at any stop.' },
+    { title: 'Without gravity', view: 'tilt', spin: 0, lens: false, over: false,
+      text: 'This is the same scene if light travelled in straight lines: a flat ring of gas around a black ball. Remember this shape.' },
+    { title: 'Gravity bends the light', view: 'tilt', spin: 0, lens: true, over: false,
+      text: 'Light bending is back on. The far side of the disk now arches over the top of the hole, and its underside shows below. You are seeing the whole disk at once, front and back.' },
+    { title: 'The ring of trapped light', view: 'close', spin: 0, lens: true, over: false,
+      text: 'Hugging the shadow is a thin bright ring. It is light that swung round the hole before escaping toward you. Light that circles once more makes an even thinner ring just inside it.' },
+    { title: 'One side is brighter', view: 'edge', spin: 0, lens: true, over: false,
+      text: 'The gas orbits at a large fraction of the speed of light. On the side moving toward you its light is squeezed brighter and bluer. On the other side it is dimmer and redder.' },
+    { title: 'Now make it spin', view: 'tilt', spin: 0.9, lens: true, over: false,
+      text: 'Real black holes spin. A spinning hole drags space round with it, so gas can orbit much closer in before it falls. The inner disk gets hotter and far brighter, and the camera lets in less light, which is why the stars fade.' },
+    { title: 'What is where', view: 'top', spin: 0.9, lens: true, over: true,
+      text: 'Guide rings are painted in the plane of the disk: the event horizon, the closest orbit that light can hold, the last stable orbit for gas and, because this hole spins, the edge of the zone where nothing can stay still. The legend in the panel says which is which.' },
+    { title: 'Measure anything', view: 'tilt', spin: 0.9, lens: true, over: false,
+      text: 'Click any point of the picture to read how far out that gas is, how fast it moves and how its light changed on the way to you. Then pick a real black hole at the top of the panel, or press Fall in and let the camera drop through the horizon.' },
+  ];
+  let tourAt = -1, tourHidPanel = false;
+  const press = (id, key, on) => { if (S[key] !== on) $(id).click(); };
+  function tourShow(i) {
+    const stop = TOUR[tourAt = i];
+    hideProbe();
+    press('tLens', 'lens', stop.lens); press('tOver', 'overlay', stop.over); press('tDop', 'doppler', true); press('tDisk', 'disk', true);
+    if (+$('spin').value !== stop.spin) { $('spin').value = stop.spin; $('spin').dispatchEvent(new Event('input', { bubbles: true })); }
+    target = { ...VIEWS[stop.view] };
+    $('tourStep').textContent = $('tourMini').textContent = `Tour · ${i + 1} of ${TOUR.length}`; $('tourTitle').textContent = stop.title; $('tourText').textContent = stop.text;
+    $('tourBack').disabled = i === 0; $('tourNext').textContent = i === TOUR.length - 1 ? 'Finish' : 'Next';
+    $('tour').hidden = false;
+  }
+  function tourEnd() {
+    tourAt = -1; $('tour').hidden = true; $('tourStart').hidden = false;
+    if (tourHidPanel) { tourHidPanel = false; if ($('panel').classList.contains('hidden')) togglePanel(); }
+  }
+  $('tourStart').onclick = () => {
+    stopFall(); stopToss();
+    $('tourStart').hidden = true;
+    // on a narrow screen the panel covers the lower half of the picture, so it steps aside for the tour
+    if (innerWidth <= 760 && !$('panel').classList.contains('hidden')) { togglePanel(); tourHidPanel = true; }
+    tourShow(0);
+  };
+  $('tourBack').onclick = () => tourShow(tourAt - 1);
+  $('tourNext').onclick = () => (tourAt === TOUR.length - 1 ? tourEnd() : tourShow(tourAt + 1));
+  $('tourEnd').onclick = tourEnd;
+  addEventListener('keydown', e => {
+    if (tourAt < 0 || e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $('tourNext').click(); else if (e.key === 'ArrowLeft' && tourAt > 0) $('tourBack').click(); else if (e.key === 'Escape') tourEnd();
+  });
+
+  // ---------- falling in ----------
+  // The camera lets go and falls freely. The library (../lib/kerr.js) works out the whole path when the fall starts
+  // and the view from any point of it; this block is the film made of that path, its controls and its readout.
+  // A fall in real time would spend nearly all of its length far out and pass through the horizon and everything
+  // below it in a blink. So the film is a countdown: each second of it shows the same share (FILM_SHARE, at speed 1)
+  // of the camera's own time still to go. It starts fast and slows all the way down. A small amount (fall.floor,
+  // 15% of the time spent below the horizon) is added to the time to go, so that the film does reach its end.
+  //   position f in the film, 0 to 1  <->  own time  T + c - c ((T + c) / c)^(1 - f),  T = the whole fall, c = the floor
+  const FILM_SHARE = 0.15;
+  const HOVER_HINT = $('hint').textContent, FALL_HINT = 'Drag to look around · scroll to move along the fall';
+  const fallTime = f => { const T = fall.path.tauEnd, c = fall.floor; return T + c - c * ((T + c) / c) ** (1 - f); };
+  const filmRate = () => 2 ** parseFloat($('fallRate').value);
+  const lookingBack = () => Math.cos(fall.yaw) * Math.cos(fall.pitch) < 0;
+  function startFall(start) {
+    if (tourAt >= 0) tourEnd();
+    stopFall(); stopToss(); hideProbe(); target = null;
+    if (!S.lens) $('tLens').click();                    // a fall is through curved space
+    const fov = parseFloat($('fov').value), path = Kerr.fallFrom(Kerr.view({ az: S.az, el: S.el, dist: S.dist, fov, a: spin() }), start);
+    const below = path.tauEnd - Kerr.fallAt(path, rHorizon(path.a)).tau, floor = 0.15 * below;      // own time from the horizon to the end
+    fall = { path, start, s: path.samples[0], f: 0, tau: 0, below, floor, length: Math.log((path.tauEnd + floor) / floor),
+      playing: true, held: false, yaw: 0, pitch: 0, wide: true, open: 1, width: fov, hidPanel: false,
+      began: fov, first: Kerr.fallOutline(Kerr.fallView(path, path.samples[0])) };     // the lens and the outline of the black disc at this moment: the lens opens up from there
+    // on a narrow screen the panel covers the lower half of the picture, so it steps aside, as it does for the tour
+    if (innerWidth <= 760 && !$('panel').classList.contains('hidden')) { togglePanel(); fall.hidPanel = true; }
+    $('fallStep').textContent = 'Falling in · ' + (start === 'rain' ? `arriving from far away, picked up at ${S.dist.toFixed(1)} rₛ` : `let go from rest at ${S.dist.toFixed(1)} rₛ`);
+    $('fall').hidden = false; $('fallGo').hidden = true; $('hint').textContent = FALL_HINT;
+    fallButtons(); fallReadout(); updateTimeNote();
+  }
+  function stopFall() {
+    if (!fall) return;
+    if (fall.hidPanel && $('panel').classList.contains('hidden')) togglePanel();
+    fall = null;
+    view = null; downAt = null;                         // until the next frame there is no hovering view to measure in, and a press begun while falling measures nothing
+    $('fall').hidden = true; $('fallGo').hidden = false; $('hint').textContent = HOVER_HINT;
+    updateTimeNote();
+  }
+  function fallSeek(f) { fall.f = Math.max(0, Math.min(1, f)); fallButtons(); }
+  function fallButtons() {
+    $('fallPlay').textContent = fall.f >= 1 ? 'Again' : fall.playing ? 'Pause' : 'Play';
+    $('fallPlay').classList.toggle('on', fall.playing);
+    $('fallWide').classList.toggle('on', fall.wide);
+    $('fallLook').textContent = lookingBack() ? 'Look ahead' : 'Look back';
+    $('fallRateO').textContent = (filmRate() < 1 ? '÷' + 1 / filmRate() : '×' + filmRate());
+  }
+  // The numbers in the box over the picture, for the point of the fall on screen.
+  function fallReadout() {
+    const { path, s } = fall, a = path.a, rg = rsMeters / 2, r = s.r, inside = r <= rHorizon(a), ended = fall.f >= 1;
+    // own time the next second of film covers from here, at the film speed set
+    const perSecond = fallTime(Math.min(1, fall.f + FILM_SHARE * filmRate() / fall.length)) - fallTime(fall.f);
+    const speed = Kerr.fallSpeed(path, s);                                  // null where nothing can hover
+    // starlight arriving from exactly behind, the direction away from the hole: frequency seen over frequency sent
+    const behind = 1 / Kerr.launch(Kerr.fallView({ ...path, look: null }, s), [0, 0, -1]).pt;
+    const rows = [
+      ['Distance from the centre', `${(r / 2).toFixed(r < 2 ? 3 : 2)} rₛ · ${len(r * rg)}`],
+      ['Your own time left in the film', ended ? 'none' : dur((path.tauEnd - s.tau) * rg / C)],
+      ['One second on screen shows', ended ? 'no more of it' : dur(perSecond * rg / C) + ' of it'],
+      ['Speed past someone hovering here', speed === null ? 'nobody can hover here' : (speed * 100).toFixed(1) + '% of light'],
+      ['Starlight from straight behind', `×${behind.toFixed(2)} (${behind >= 1 ? 'bluer' : 'redder'})`],
+      // head-to-foot stretch in free fall, 2GM/r³ per metre: the same simple formula as in the panel, good while the body is much smaller than r
+      ...(a === 0 ? [['Stretch on a 2 m body', r * rg > 20 ? num(tidalHorizon * (2 / r) ** 3) + ' g' : 'too close for the simple formula']] : []),
+    ];
+    $('fallFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('fallTitle').textContent = ended ? 'As far as the film goes' : inside ? 'Inside the horizon' : speed === null ? 'Inside the ergosphere' : 'Falling toward the horizon';
+    const down = dur(fall.below * rg / C);
+    $('fallNote').textContent = ended
+      ? (a === 0 ? `The film stops just above the centre. From the horizon to here took ${down} of your own time, and no engine could have stretched that beyond ${dur(Math.PI * rg / C)}.`
+        : `The film stops just above the inner horizon, ${down} of your own time below the outer one. The exact solution carries on below, but nobody expects the inside of a real hole to look like that.`)
+      : inside ? 'Nothing marked the crossing. The sky is still there: behind you it reddens and fades, and round the edge of the black disc it turns blue and bright.' +
+        (S.disk ? ' The camera has closed down for the glare of the disk, which is why the stars look gone: switch Accretion disk off to watch the sky alone.' : '')
+      : speed === null ? 'Space is dragged round the hole so fast here that nothing can stay still, whatever its engines. You could still leave.'
+      : 'Drag to look around; scroll, or the slider, moves you along the fall. Clicking to measure is switched off while you fall.';
+    // the slim line that stays when everything else is hidden
+    $('fallMini').textContent = `${(r / 2).toFixed(r < 2 ? 3 : 2)} rₛ · ${ended ? 'the film is over' : dur((path.tauEnd - s.tau) * rg / C) + ' left'}`;
+    if (!fall.held) $('fallScrub').value = Math.round(1000 * fall.f);
+    $('fallScrubO').textContent = Math.round(100 * fall.f) + '%';
+    fallButtons();
+  }
+  $('fallGo').onclick = $('fallRest').onclick = () => startFall('rest');
+  $('fallRain').onclick = () => startFall('rain');
+  $('fallStop').onclick = stopFall;
+  $('fallPlay').onclick = () => { if (fall.f >= 1) { fall.f = 0; fall.playing = true; } else fall.playing = !fall.playing; fallButtons(); };
+  $('fallLook').onclick = () => { fall.yaw = lookingBack() ? 0 : Math.PI; fall.pitch = 0; fallButtons(); };
+  $('fallWide').onclick = () => { fall.wide = !fall.wide; fallButtons(); };
+  $('fallRate').oninput = () => { fallButtons(); fallReadout(); };
+  // while the slider is held the film waits, so the thumb stays under the hand
+  $('fallScrub').oninput = () => { fallSeek($('fallScrub').value / 1000); };
+  $('fallScrub').addEventListener('pointerdown', e => { if (fall) { fall.held = true; fall.heldBy = e.pointerId; } });
+  // only the finger or mouse that took hold of the slider lets it go: a second finger put down elsewhere does not
+  const letGo = e => { if (fall && fall.heldBy === e.pointerId) fall.held = false; };
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+  addEventListener('blur', () => { if (fall) fall.held = false; });       // and nothing stays held once the window is left
+  addEventListener('keydown', e => {
+    if (!fall || e.repeat) return;
+    const tag = e.target.tagName;
+    if (e.key === 'Escape') stopFall();
+    // Space plays or pauses from anywhere but a button (which Space presses) or a box to type in; sliders are fine
+    else if (e.key === ' ' && tag !== 'BUTTON' && !(tag === 'INPUT' && e.target.type !== 'range')) { e.preventDefault(); $('fallPlay').click(); }
+  });
+
+  // ---------- throwing something in ----------
+  // A glowing ball waits beside the hole, held by someone who hovers there, and is thrown. The library (../lib/kerr.js) works
+  // out the ball's whole path at the throw and what the camera sees of it at any moment; the shader draws it from a
+  // list of that path. This block is the film of the flight, its controls and its readout.
+  // The film runs on the camera's clock, from just before the throw comes into view until the last light worth showing has
+  // arrived (tossSpan). Its pace is the same for every throw, so that the harder a ball is thrown the faster it goes: at
+  // speed 1 a second of film shows the time in which light would cross TOSS_PACE of the picture's height, as far off as
+  // the hole (tossFlow). Two things change that. A ball that falls in does everything worth watching in its last moments, so
+  // toward the end its film slows down more and more. At its very last moment it goes at the pace of one toss.ebb in TOSS_SLOW
+  // seconds: that is about the time in which the frequency of the ball's light falls by a factor e there. And while the ball
+  // is outside the picture, where there is nothing to watch, the film runs up to TOSS_SKIP times as fast.
+  // The slider goes by the film's position f, 0 to 1. It is even in time for a ball that stays outside. For one that falls
+  // in it gives the last moments more room, like the fall's countdown (toss.floor is three of those times of a factor e):
+  //   position f  <->  camera time  to + c - (to - from + c) ((to - from + c) / c)^-f,  c = the floor
+  const TOSS_PACE = 0.25, TOSS_SLOW = 3, TOSS_SKIP = 6;
+  const TOSS_GLOW = 3;                                  // the lamp at rest, in the picture's units of light, before the Exposure slider
+  // A falling ball's film ends once the ball is within TOSS_NEAR of the centre (GM/c²: 1.3 times the horizon's radius
+  // without spin) and its light arrives at under TOSS_GONE of its frequency. The picture then draws it at under 5 of 255
+  // with the Exposure slider in the middle; the slider moves that limit (tossGone). (A ball thrown hard at the hole is
+  // nearly that dim from the start, which is why the film does not go by its light alone.) With Doppler + redshift switched off
+  // the ball is not dimmed at all, and its film goes on to TOSS_CLOSE horizon radii.
+  const TOSS_GONE = 0.12, TOSS_NEAR = 2.6, TOSS_CLOSE = 1.2;
+  const TOSS_TURNS = 3;                                 // a ball that stays out is filmed for this many turns round the hole
+  // The list of a ball that stays out goes on for this much of the map's time past the film's last moment. Far out the
+  // picture's rays take steps of up to 40, and a step that reaches past the end of the list finds nothing.
+  const TOSS_SPARE = 60;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const hoverView = () => Kerr.view({ az: S.az, el: S.el, dist: S.dist, fov: parseFloat($('fov').value), a: spin(), lens: S.lens });
+  const tossPace = () => 2 ** parseFloat($('tossRate').value);
+  const tossGone = () => S.doppler ? TOSS_GONE * 2 ** (-parseFloat($('expo').value) / 4) : 0;       // the brightness goes as the fourth power of the frequency
+  const tossTime = f => toss.floor ? toss.to + toss.floor - (toss.to - toss.from + toss.floor) * Math.exp(-toss.length * f) : toss.from + f * (toss.to - toss.from);
+  const tossNow = () => tossTime(toss.f);               // the camera's time since the throw, at this point of the film
+  const tossWhere = T => toss.floor ? -Math.log(Math.max((toss.to + toss.floor - T) / (toss.to - toss.from + toss.floor), 1e-12)) / toss.length : (T - toss.from) / (toss.to - toss.from);     // and the reverse
+  // How much of that time a second of film shows from the time T on, at speed 1. toss.out is how far outside the picture the ball is seen, in picture heights.
+  const tossFlow = T => {
+    const pace = toss.pace * (1 + (TOSS_SKIP - 1) * Math.min(1, 4 * toss.out));
+    return toss.floor ? Math.min(pace, (Math.max(0, toss.to - T) + toss.ebb) / TOSS_SLOW) : pace;
+  };
+  // How far out a ball is filmed: as far as the picture follows its rays for the sky (the shader's rEsc), and in any case well beyond where it started.
+  const tossReach = () => Math.max(1.5 * 2 * S.dist, 80, 1.5 * Math.hypot(...toss.start.pos));
+  // The path of the throw as it is set. A ball with the energy to leave is followed well beyond the picture's reach.
+  const tossPath = () => Kerr.throwPath(toss.start, { reach: 1.25 * tossReach() + TOSS_SPARE });
+  // The nearest and furthest the ball gets on the list of its path, and whether it turned round there. Only an end at
+  // which it turned is an end of its range: a list that stops while it is still climbing does not say how far it goes.
+  function tossRange(path) {
+    const N = path.nodes; let lo = Infinity, hi = 0, inner = false, outer = false;
+    if (N.length > 1 && Math.abs(N[0].dr) < 1e-9) { if (N[1].dr > 0) inner = true; else outer = true; }     // thrown exactly sideways: it starts at one end
+    for (let i = 0; i < N.length; i++) {
+      lo = Math.min(lo, N[i].r); hi = Math.max(hi, N[i].r);
+      if (i && N[i - 1].dr < 0 && N[i].dr >= 0) inner = true;
+      if (i && N[i - 1].dr > 0 && N[i].dr <= 0) outer = true;
+    }
+    return { lo, hi, inner, outer, end: N[N.length - 1].r };
+  }
+  const lightShare = x => (100 * x).toFixed(1) + '% of light';
+  // Which way a throw goes, in words. Beside a hole that spins it also says whether the ball goes round with the spin or
+  // against it, if most of its going round is round the hole's axis.
+  const aimWords = (st, a) => {
+    const deg = Math.round(st.aim * 180 / Math.PI), [x, y, z] = st.pos, [, u, v, w] = st.U, L = [y * w - z * v, z * u - x * w, x * v - y * u], round = L[1] / (Math.hypot(...L) || 1);
+    return !deg ? 'straight at the hole' : Math.abs(deg) === 180 ? 'straight away from the hole'
+      : `${Math.abs(deg)}° off the hole, ${deg > 0 ? 'clockwise' : 'counterclockwise'}` + (a > 0 && Math.abs(round) > 0.5 ? (round > 0 ? ', the way the hole spins' : ', against its spin') : '');
+  };
+  function noBall(why) {
+    ballOK = false; $('tossGo').hidden = $('tossPanel').hidden = true;
+    $('tossAbout').textContent = 'Throwing a ball in is switched off here: ' + why;
+  }
+  // The first throw: the shader that can draw the ball has to be built, which keeps even a fast graphics card busy for
+  // over a second. The buttons say so meanwhile. Where the browser can tell when the driver is done, the picture keeps
+  // moving until then; elsewhere it stands still for that long.
+  let ballComing = false;
+  function fetchBall() {
+    if (ballComing) return; ballComing = true;
+    const buttons = [$('tossGo'), $('tossPanel')], words = buttons.map(b => b.textContent), side = gl.getExtension('KHR_parallel_shader_compile'); let job = null, shown = false;
+    for (const b of buttons) { b.disabled = true; b.textContent = 'Getting it ready …'; }
+    const over = () => { ballComing = false; buttons.forEach((b, i) => { b.disabled = false; b.textContent = words[i]; }); };
+    const wait = () => {                                // once a frame: let the words on the buttons be drawn, begin, then ask
+      if (lost) return over();
+      try {
+        if (!shown) shown = true;
+        else if (!job) job = begin(fsText);
+        else if (!side || gl.getProgramParameter(job.prog, side.COMPLETION_STATUS_KHR)) {
+          withBall = uniformsOf(built(job));
+          use(withBall); setUniforms({ uBall: 1 }); ballList(1, 1, new Float32Array(4));
+          over(); if (!fall && tourAt < 0) startToss();   // unless a fall or the tour was started in the meantime
+          return;
+        }
+      } catch (e) { withBall = null; over(); if (!gl.isContextLost()) noBall('the part of the picture that draws the ball could not be built on this device.'); return; }
+      requestAnimationFrame(wait);
+    };
+    requestAnimationFrame(wait);
+  }
+  function startToss() {
+    if (!ballOK) return;
+    if (tourAt >= 0) tourEnd();
+    stopFall();
+    if (!withBall) return fetchBall();
+    stopToss(); hideProbe(); target = null;
+    // where the panel covers part of the picture round the hole it steps aside: the ball is put there, and pulled back
+    const aside = !$('panel').classList.contains('hidden') && (innerWidth <= 760 || $('panel').getBoundingClientRect().left < innerWidth / 2 + 0.3 * innerHeight); if (aside) togglePanel();
+    if (!S.lens) $('tLens').click();                    // without gravity it would only fly straight
+    toss = { start: null, spot: null, spotKey: '', shape: null, grab: null, path: null, table: null, seen: null, near: null, hidPanel: aside, guess: null, guessKey: '', guessAt: 0 };
+    $('toss').hidden = false; $('tossGo').hidden = true;
+    tossHold();
+  }
+  // The ball back beside the hole, to be thrown (again).
+  function tossHold() {
+    toss.path = toss.table = toss.seen = toss.near = toss.guess = toss.span = toss.grab = null; toss.guessKey = toss.spotKey = '';
+    for (const [id, show] of [['tossSpeedRow', true], ['tossAimRow', true], ['tossScrubRow', false], ['tossRateRow', false]]) $(id).hidden = !show;
+    $('tossRing').hidden = true;
+    handWords('holding'); handAimed(hoverView()); tossReadout(); tossClear();
+    handKeep(); handSliders(); updateTimeNote();
+  }
+  function stopToss() {
+    if (!toss) return;
+    handUp(true); downAt = null;                        // a pull still in hand is given up, and a press begun with the ball there measures nothing
+    const back = toss.hidPanel && $('panel').classList.contains('hidden');
+    toss = null; tossSlim(false); handWords(''); handDraw(); if (back) togglePanel();
+    $('toss').hidden = true; $('tossRing').hidden = true; $('tossGo').hidden = false;
+    updateTimeNote();
+  }
+
+  // ---------- the slingshot
+  // Where the ball waits is picked on the screen: by a tap, or by dragging the ball. That place is on the plane through the
+  // hole's centre that faces the camera (Kerr.throwSpot), and the throw goes along the same plane. So the ball is seen right
+  // where it was put, and sets off the way the arrow points. The arrow is pulled back like a slingshot: its point stays at
+  // the ball, its tail goes with the hand, and the further back the tail the harder the throw. Letting go of the tail
+  // throws, unless it is back at the ball. The ball keeps its point of the screen when the view turns or zooms, and so
+  // moves to another place beside the hole.
+  // sling: where it was put and where it waits (in screen heights from the middle, y up; the same place unless something
+  // covers it, see handKeep) and the throw as it is set, kept from one throw to the next; 'aim' is the angle from straight
+  // at the hole, in radians, clockwise round the hole on the screen.
+  const sling = { put: null, sx: 0, sy: 0, speed: 0.3, aim: 0, pulled: false };
+  const HAND_NEAR = 3, HAND_FAR = 150;                  // the ball waits no nearer to the centre than this, and no further (GM/c²)
+  const toPx = (sx, sy) => [innerWidth / 2 + sx * innerHeight, innerHeight / 2 - sy * innerHeight];
+  const laidOver = () => [$('panel'), $('toss'), $('hud'), document.querySelector('.title'), document.querySelector('.corner')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  // How far it is from the point (x, y) in the direction (dx, dy) until the picture is no longer free: a little inside the
+  // edge of the window, or a little before one of the boxes over the picture.
+  function handWay(x, y, dx, dy, boxes) {
+    const span = (at, d, lo, hi) => d ? [(lo - at) / d, (hi - at) / d].sort((a, b) => a - b) : at > lo && at < hi ? [-Infinity, Infinity] : [1, -1];      // between these two lengths it is between lo and hi
+    let way = Math.min(span(x, dx, 16, innerWidth - 16)[1], span(y, dy, 16, innerHeight - 16)[1]);
+    for (const r of boxes) {
+      const [a, b] = span(x, dx, r.left - 10, r.right + 10), [c, d] = span(y, dy, r.top - 10, r.bottom + 10), from = Math.max(a, c), to = Math.min(b, d);
+      if (from < to && to > 0) way = Math.min(way, from);
+    }
+    return Math.max(0, way);
+  }
+  // The arrow, in pixels from the middle of the ball to the end of its tail: under 'none' there is no throw, up to 'slow' the
+  // ball is only let go, and from there the speed grows evenly up to 'fast' (of light) at the full length. That suits the
+  // size of the screen, or is as long as there is room for behind the ball, if that is less, but never under 'short'.
+  const PULL = { none: 36, slow: 50, short: 62, fast: 0.95 };
+  function pullRange(x, y, dx, dy, boxes = laidOver()) {              // for a tail that lies in the direction (dx, dy) from the ball at (x, y)
+    const full = Math.max(PULL.short, Math.min(PULL.slow + Math.min(150, Math.max(90, 0.25 * Math.min(innerWidth, innerHeight))), handWay(x, y, dx, dy, boxes)));
+    return { full, slow: Math.min(PULL.slow, PULL.none + 0.3 * (full - PULL.none)) };
+  }
+  const pullSpeed = (l, { slow, full }) => l < PULL.none ? null : PULL.fast * Math.max(0, Math.min(1, (l - slow) / (full - slow)));
+  const pullLength = (speed, { slow, full }) => speed ? slow + (full - slow) * speed / PULL.fast : (PULL.none + slow) / 2 + 3;
+  // Where the ball goes when the hand is at the point (x, y) of the window, as a point of the screen: right there, but out
+  // from under the boxes and the edge of the window, and with room behind it for the arrow of a throw at the hole.
+  function handPoint(x, y) {
+    const W = innerWidth, H = innerHeight, boxes = laidOver(), free = ([a, b]) => a >= 16 && a <= W - 16 && b >= 16 && b <= H - 16 && !under(boxes, a, b, 20), far = p => Math.hypot(p[0] - x, p[1] - y);
+    const roomy = ([a, b]) => { const dx = a - W / 2, dy = b - H / 2, d = Math.hypot(dx, dy) || 1, back = Math.min(d, Math.max(0, PULL.short - handWay(a, b, dx / d, dy / d, boxes))); return [a - back * dx / d, b - back * dy / d]; };
+    x = Math.min(W - 16, Math.max(16, x)); y = Math.min(H - 16, Math.max(16, y));
+    // there, if that is free, or else out by the nearest side of a box that leads into the open; and without that room if there is no place that has it
+    const ways = [[x, y], ...boxes.flatMap(r => [[r.left - 20, y], [r.right + 20, y], [x, r.top - 20], [x, r.bottom + 20]])].filter(free).sort((p, q) => far(p) - far(q));
+    const [a, b] = ways.map(roomy).find(p => !under(boxes, ...p, 8)) || ways[0] || roomy([x, y]);
+    return [(a - W / 2) / H, -(b - H / 2) / H];
+  }
+  // Close in, the hole fills the picture and there is no room beside it. While a ball waits the camera keeps at least this
+  // far away (rₛ): the nearest place for it is then about half way from the middle to the nearer edge of the screen.
+  const handRoom = () => Math.min(80, Math.max(6, 7.4 * 0.5 / Math.tan(parseFloat($('fov').value) * Math.PI / 360) * innerHeight / Math.min(innerWidth, innerHeight)));
+  // The ball at its place for view v, and the throw as the arrow has it. While the camera is still on its way back from close in there is no ball yet.
+  function handAimed(v) {
+    const key = [S.az, S.el, S.dist, v.focal, v.a, sling.sx, sling.sy, handRoom()].join();
+    if (key !== toss.spotKey) {
+      const find = (x, y) => Kerr.throwSpot(v, x, y, { least: HAND_NEAR, most: HAND_FAR }), q = toss.spot = S.dist < 0.999 * handRoom() ? null : find(sling.sx, sling.sy); toss.spotKey = key;
+      // Kept at the least distance from the hole, it can end up with its arrow under one of the boxes. Then it goes round the hole to where there is room.
+      if (q && Math.hypot(q.sx - sling.sx, q.sy - sling.sy) > 1e-3 && !handClear(q.sx, q.sy)) for (const deg of [20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+        const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180), other = find(q.sx * c - q.sy * s, q.sx * s + q.sy * c); if (other && handClear(other.sx, other.sy)) { toss.spot = other; break; }
+      }
+    }
+    toss.start = toss.spot && Kerr.throwStart(v, { speed: sling.speed, aim: sling.aim, at: toss.spot.pos });
+  }
+  function handSliders() { $('tossSpeed').value = sling.speed; $('tossAim').value = sling.aim * 180 / Math.PI; tossButtons(); }
+  // the title says what the hand can do: while a ball waits ('holding'), while one flies ('flying') and without one ('')
+  const HINT = $('hint').textContent;
+  function handWords(state) {
+    document.body.classList.toggle('holding', state === 'holding'); canvas.style.cursor = '';
+    $('hint').textContent = { holding: 'Tap or drag to place the ball. Pull the arrow\'s tail back, then let go to throw it.', flying: 'Drag to see the flight from another side. When it is over, tap to place another ball.' }[state] || HINT;
+  }
+  const under = (boxes, x, y, more, up = more) => boxes.some(r => x > r.left - more && x < r.right + more && y > r.top - up && y < r.bottom + up);
+  // The middle of the words, w wide and h high to each side of it, that stand 'gap' from the point (x, y) in the direction (dx, dy), or as near to that as the window allows.
+  const wordsAt = (x, y, dx, dy, gap, w, h) => { const far = gap + Math.abs(dx) * w + Math.abs(dy) * h; return [Math.min(innerWidth - w - 6, Math.max(w + 6, x + dx * far)), Math.min(innerHeight - h - 6, Math.max(h + 6, y + dy * far))]; };
+  // Can the ball be at (sx, sy), with the tail of its arrow on the screen and clear of the boxes over it? With 'words', the words at the tail too?
+  function handClear(sx = sling.sx, sy = sling.sy, words = false) {
+    const [x, y] = toPx(sx, sy), [a, b] = handPoint(x, y); if (Math.hypot(a - sx, b - sy) * innerHeight > 1) return false;
+    const boxes = laidOver(), d = Math.hypot(sx, sy) || 1, ux = sx / d, uy = -sy / d, l = pullLength(sling.speed, pullRange(x, y, ux, uy, boxes));      // (as if thrown straight at the hole)
+    return !words || !under(boxes, ...wordsAt(x + ux * l, y + uy * l, ux, uy, 14, 70, 11), 70, 11);
+  }
+  // A place to begin with: near the hole, where the disk does not come in front of it, clear of the boxes, and if there is a
+  // choice on the right, where the gas moves away from the camera and shines less brightly behind it.
+  function handPlace() {
+    const side = S.el < 0 ? -1 : 1, at = deg => [0.21 * Math.cos(deg * Math.PI / 180), side * 0.21 * Math.sin(deg * Math.PI / 180)], ways = [60, 45, 120, 135, 30, 150, 90, -60, -120, -30, -150, -90];
+    sling.put = at(ways.find(deg => handClear(...at(deg), true)) || ways.find(deg => handClear(...at(deg))) || 60);
+  }
+  // The ball waits where it was put. While it could not be seen there or taken hold of, since the window or the boxes have
+  // changed, it waits at the nearest place that will do. (A window without any height has been folded away for the moment.)
+  function handKeep() {
+    if (!toss || toss.path || toss.grab || !innerHeight) return;
+    if (!sling.put) handPlace();
+    const [x, y] = toPx(...sling.put), away = x < 15 || x > innerWidth - 15 || y < 15 || y > innerHeight - 15 || under(laidOver(), x, y, 8); [sling.sx, sling.sy] = away ? handPoint(x, y) : sling.put;
+  }
+  // It has been put down. Over the hole, or too near to it, there is no place for it: it then waits beside the hole, and that is where it was put.
+  function handRest() {
+    handAimed(hoverView()); if (toss.spot) { sling.sx = toss.spot.sx; sling.sy = toss.spot.sy; }
+    sling.put = [sling.sx, sling.sy];
+  }
+  // Which part of the slingshot is under a finger or the mouse: the tail (its end, or the arrow anywhere along it), the ball, or neither.
+  function handHit(e) {
+    const s = toss.shape; if (!s) return null;
+    const touch = e.pointerType !== 'mouse', near = touch ? 30 : 20, dx = e.clientX - s.x, dy = e.clientY - s.y, tail = Math.hypot(e.clientX - s.tx, e.clientY - s.ty), ball = Math.hypot(dx, dy);
+    if (tail <= near && tail <= ball) return 'tail';
+    if (ball <= near) return 'ball';
+    const along = -(dx * s.ux + dy * s.uy), aside = Math.abs(dx * s.uy - dy * s.ux); return along > 0 && along < s.l && aside <= (touch ? 16 : 9) ? 'tail' : null;
+  }
+  const handTap = e => { if (toss.grab) return; if (toss.path) tossHold(); [sling.sx, sling.sy] = handPoint(e.clientX, e.clientY); handRest(); };
+  function handDown(e) {
+    canvas.style.cursor = '';
+    // a second finger makes it a pinch, unless the first is already pulling or moving something
+    if (pointers.size > 1) { if (toss.grab && !toss.grab.moved) toss.grab = null; return; }
+    const kind = handHit(e), s = toss.shape; if (!kind) return;
+    const [x, y] = kind === 'ball' ? [s.x, s.y] : [s.tx, s.ty];
+    toss.grab = { kind, id: e.pointerId, at: e.timeStamp, x: e.clientX, y: e.clientY, dx: x - e.clientX, dy: y - e.clientY, moved: false, off: false, speed: sling.speed, aim: sling.aim };
+  }
+  function handMove(e) {
+    const g = toss.grab, s = toss.shape;
+    // a finger that only taps slips a little; one that has rested there for a moment means it
+    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < (e.pointerType === 'mouse' || e.timeStamp - g.at > 300 ? 3 : 10)) return;
+    g.moved = true; const x = e.clientX + g.dx, y = e.clientY + g.dy;
+    if (g.kind === 'ball') [sling.sx, sling.sy] = handPoint(x, y);
+    else if (g.kind === 'tail' && toss.spot) {
+      const ex = s.x - x, ey = s.y - y, l = Math.hypot(ex, ey), speed = pullSpeed(l, pullRange(s.x, s.y, -ex / l, -ey / l));
+      g.off = speed === null; if (g.off) return;        // back at the ball: letting go here changes nothing
+      sling.speed = speed; sling.aim = toss.spot.aimOf(ex / l, -ey / l); handSliders();
+    }
+  }
+  // The hand lets go, or loses its hold ('lost': the touch was cancelled, or Escape was pressed).
+  function handUp(lost) {
+    const g = toss.grab; toss.grab = null; if (!g || !g.moved) return;
+    if (g.kind === 'ball') handRest();
+    if (g.kind !== 'tail') return;
+    if (!lost && !g.off && toss.start) { sling.pulled = true; return tossThrow(); }
+    sling.speed = g.speed; sling.aim = g.aim; handSliders();
+  }
+  // Escape, or the window losing its keys, during a pull: the arrow goes back to what it was, and the finger does nothing more until it is lifted.
+  const handDrop = () => { const g = toss && toss.grab; if (!g || !g.moved || g.kind !== 'tail') return false; handUp(true); toss.grab = { ...g, kind: 'none' }; return true; };
+  // The ring round the ball, the arrow and the words beside it, drawn over everything in every frame while a ball waits.
+  function handDraw() {
+    const spot = toss && !toss.path ? toss.spot : null, tag = $('slingTag'), boxes = spot && laidOver(); $('sling').toggleAttribute('hidden', !spot); if (!spot) { tag.hidden = true; if (toss) toss.shape = null; return; }
+    const g = toss.grab, pull = g && g.kind === 'tail' && g.moved, [x, y] = toPx(spot.sx, spot.sy), ring = Math.max(15, toss.start.radius / toss.start.ahead * view.focal * innerHeight + 6);
+    const [ux, up] = spot.arrowOf(sling.aim), uy = -up, l = pullLength(sling.speed, pullRange(x, y, -ux, -uy, boxes)), tip = ring + 3, tx = x - ux * l, ty = y - uy * l;
+    toss.shape = { x, y, tx, ty, ux, uy, l };
+    for (const id of ['slingEdge', 'slingHold']) { const c = $(id); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', ring); }
+    const arrow = $('slingArrow'); arrow.style.display = pull && g.off ? 'none' : '';
+    arrow.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(Math.atan2(uy, ux) * 180 / Math.PI).toFixed(2)})`);
+    arrow.setAttribute('fill', `hsl(${Math.round(48 - 42 * sling.speed / PULL.fast)} 100% 66%)`);              // yellow for a gentle throw, red for a hard one
+    $('slingShaft').setAttribute('d', `M${-tip} 0L${-tip - 15} -9L${-tip - 12} -2.8L${-l} -2.8L${-l} 2.8L${-tip - 12} 2.8L${-tip - 15} 9Z`); $('slingGrip').setAttribute('cx', -l);
+    // The words: at the tail until the visitor has pulled it once; while it is pulled, ahead of the ball, where the hand does
+    // not cover them. Or beside it, or below: the first of these places where they cover no box, and neither ball nor arrow.
+    const words = pull ? (g.off ? 'Let go: no throw' : sling.speed ? Math.round(100 * sling.speed) + '% of light' : 'Just let go') : sling.pulled || g ? '' : 'Pull back, let go';
+    tag.hidden = !words; if (!words) return;
+    if (tag.textContent !== words) tag.textContent = words;
+    tag.classList.toggle('pulled', !!pull);
+    const w = tag.offsetWidth / 2, h = tag.offsetHeight / 2, up1 = ux > 0 ? 1 : -1, ball = [x, y, ring + 8], tail = [tx, ty, 14], over = [[x, y, ring + 3], ...[0.5, 0.65, 0.8, 1].map(k => [x - k * l * ux, y - k * l * uy, 11])];
+    const spots = [...(pull ? [] : [[tail, -ux, -uy], [tail, up1 * uy, -up1 * ux], [tail, -up1 * uy, up1 * ux]]), [ball, ux, uy], [ball, up1 * uy, -up1 * ux], [ball, -up1 * uy, up1 * ux]].map(([[a, b, gap], dx, dy]) => wordsAt(a, b, dx, dy, gap, w, h));
+    const [px, py] = spots.find(([a, b]) => !under(boxes, a, b, w + 4, h + 4) && !over.some(([p, q, r]) => Math.abs(a - p) < w + r && Math.abs(b - q) < h + r)) || spots[0];
+    tag.style.left = px - w + 'px'; tag.style.top = py - h + 'px';
+  }
+
+  // On a small screen the box reaches up to where the ball waits and flies. It then takes its slim line, until the film of
+  // the flight is over. Show brings it back sooner, and it then stays, for later throws as well, until Hide or Done.
+  const tossCovers = () => {
+    const r = $('toss').getBoundingClientRect(), x = innerWidth / 2, y = innerHeight / 2, room = 0.22 * innerHeight;
+    return r.left < x + room && r.right > x - room && r.top < y + room && r.bottom > y - room;
+  };
+  function tossSlim(on) {
+    $('toss').classList.toggle('slim', on);
+    $('toss').querySelector('.tuck').textContent = on || bare ? 'Show' : 'Hide';
+  }
+  function tossClear() {
+    tossSlim(false);
+    if (!bare && !toss.open && tossCovers()) tossSlim(true);
+  }
+  // The direction, in the camera's own frame [right, up, forward], of a straight line from the camera of view v to pos.
+  const lineTo = (v, pos) => {
+    const c = v.camM, d = [pos[0] - c[0], pos[1] - c[1], pos[2] - c[2]], e = v.vecs, k = i => d[0] * e[i][1] + d[1] * e[i][2] + d[2] * e[i][3];
+    const n = [k(1), k(2), k(0)], l = Math.hypot(...n) || 1; return n.map(x => x / l);
+  };
+  // A ray's direction n, found for the camera of view 'was', as a first guess for the camera of view v: turned by as
+  // much as the straight line to pos turns between the two. (The bending of the light changes far less than that.)
+  const carried = (n, was, v, pos) => {
+    if (!n || !was || was === v) return n;
+    const a = lineTo(v, pos), b = lineTo(was, pos), m = n.map((x, i) => x + a[i] - b[i]), l = Math.hypot(...m) || 1; return m.map(x => x / l);
+  };
+  // One search for the light of the ball that reaches view v at the camera's time T, from the direction near (null: from a
+  // straight line). It stops once its ray passes within TOSS_FINE of the ball's centre (GM/c²), far finer than anything
+  // shown. A ray through the inner fifth of the ball will do as well: where two images of the ball are about to meet and go
+  // out, none may come nearer.
+  const TOSS_FINE = 3e-5;
+  const tossSearch = (v, T, near) => { try { return Kerr.throwSeen(v, toss.path, T, { near, tol: TOSS_FINE, ok: toss.path.radius / 5 }); } catch (e) { return null; } };
+  // Light can come round the hole by more than one way, and close to a hole that spins the newest light need not come by
+  // the way that looks straightest. These are TOSS_WAYS directions all round the hole to start a search from, in turn
+  // inside and outside the edge of its shadow.
+  const TOSS_WAYS = 12;
+  const tossWay = (v, k) => {
+    const d = Math.hypot(...v.camM), edge = Math.asin(Math.min(1, Math.sqrt(27 * (1 - 2 / d)) / d)), w = Math.min(1.5, edge * (k % 2 ? 1.3 : 0.6)), ph = 2 * Math.PI * k / TOSS_WAYS;
+    return [Math.sin(w) * Math.cos(ph), Math.sin(w) * Math.sin(ph), Math.cos(w)];
+  };
+  // Of two lights of the ball that arrive together the newer is the one to follow, unless it is too dim to show and the other is not.
+  const tossNewer = (q, s) => {
+    if (!q || !s) return q || s;
+    const shows = q.far >= tossGone(); if (shows !== s.far >= tossGone()) return shows ? q : s;
+    return q.te > s.te + 1e-3 ? q : s;
+  };
+  // A look all round the hole takes many searches, and some of what follows takes several such looks. All of it is
+  // therefore written as generators, which pause after every search: once the ball is thrown or the camera has come to rest
+  // they are run a little in each frame (tossCamera). Where a few searches are all that it takes tossRun runs them to their end.
+  const tossRun = job => { let step; do step = job.next(); while (!step.done); return step.value; };
+  const tossLatest = (q, s) => q && (!s || q.te > s.te) ? q : s;        // the newer of two lights, however dim
+  function* tossHunt(v, T, near, better) {              // 'better' chooses between two lights
+    let s = tossSearch(v, T, null); yield;
+    if (near) { s = better(tossSearch(v, T, near), s); yield; }
+    for (let k = 0; k < TOSS_WAYS; k++) { s = better(tossSearch(v, T, tossWay(v, k)), s); yield; }
+    return s;
+  }
+  // When does the light that left the ball at the moment te of its flight, from the place pos, reach the camera? The first
+  // guess is 'late' after a straight line's light, the soonest that any could be here. From there it goes by Newton's
+  // method: for each unit of the camera's time, the flight it sees moves on by (the light's frequency far away over the
+  // frequency sent) x (the map's time for each unit of the ball's own). A step that leaves the stretch between the last
+  // time that was too early and the last that was too late goes to the middle of it instead: the whole flight of a ball
+  // that comes toward the camera at nearly the speed of light arrives within moments. Gives the time T, the ray's
+  // direction n and, if the last look was at that very time, what it saw (s); null when no such light is found.
+  // With 'wide' it first looks all round the hole and goes by the newest light that arrives then (see tossQuickest).
+  const tossFlat = (v, x) => Math.hypot(x[0] - v.camM[0], x[1] - v.camM[1], x[2] - v.camM[2]);
+  // 'also' is a second direction to try where 'near' leads to light of quite another moment.
+  function* tossArrive(v, te, pos, late, near, wide, also = null) {
+    let lo = te + tossFlat(v, pos), hi = Infinity, T = lo + Math.max(0, late), found = null;
+    for (let i = 0; i < (wide ? 14 : 6); i++) {
+      let s = tossSearch(v, T, near); yield;
+      if (also && !i && !(s && Math.abs(s.te - te) < 1)) { const q = tossSearch(v, T, also); yield; if (q && Math.abs(q.te - te) < Math.min(3, s ? Math.abs(s.te - te) : 3)) s = q; }
+      const newest = q => { if (q && !(s && s.te > q.te - 1e-3)) s = q; };
+      if (near && (!s || (wide && !i))) { newest(tossSearch(v, T, null)); yield; }
+      for (let k = 0; wide && !(i && s) && k < TOSS_WAYS; k++) { newest(tossSearch(v, T, tossWay(v, k))); yield; }
+      if (!s) break;
+      near = s.n; const miss = te - s.te; if (Math.abs(miss) < 1e-3) return { T, n: s.n, s };
+      if (miss > 0) lo = Math.max(lo, T); else hi = Math.min(hi, T);
+      const b = s.held ? null : Kerr.throwAt(toss.path, s.te), next = T + miss / Math.max(b ? s.far * b.U[0] : 1, 0.05);
+      T = next > lo && next < hi ? next : hi < Infinity ? (lo + hi) / 2 : lo + miss;
+      // as good as there; or newer light begins to arrive by a quicker way just then, and that moment is never the newest seen
+      found = Math.abs(miss) < 0.1 || hi - lo < 0.02 ? { T, n: s.n, s: null } : null;
+    }
+    return found;
+  }
+  const tossArrival = (...what) => tossRun(tossArrive(...what));
+  // The same by the quickest of all the ways to the camera. Two are followed first: the one that was ahead at the soonest
+  // that any light could be here, and the one by which it was last seen ('near'). If newer light has come by yet another
+  // way when the moment te arrives by the sooner of these, that one has overtaken it, and has most likely brought te
+  // sooner still: it is followed back to it.
+  function* tossQuickest(v, te, pos, late, near) {
+    let hit = yield* tossArrive(v, te, pos, 0, near, true);
+    const last = near && (yield* tossArrive(v, te, pos, late, near, false)); if (last && !(hit && hit.T <= last.T)) hit = last;
+    for (let i = 0; hit && i < 3; i++) {
+      const q = yield* tossHunt(v, hit.T, null, tossLatest); if (!q || q.te < te + 0.01) break;
+      const sooner = yield* tossArrive(v, te, pos, hit.T - te - tossFlat(v, pos), q.n, false);
+      if (!sooner || sooner.T > hit.T - 1e-3) break; hit = sooner;
+    }
+    return hit;
+  }
+  // Where the film ends: the last moment of the flight that it shows ('cut', its place in the list of the path) and the
+  // arrival of its light ('end'). A ball that stays out is filmed up to a moment set at the throw, and one that falls in
+  // undimmed (Doppler + redshift off) until it is close to the horizon; the quickest way of that moment's light counts.
+  // Otherwise the film of a falling ball ends when the light that it follows (tossLook) has faded from sight. That depends
+  // on how bright the picture draws it, and on where the camera is: a ball that whirls round with a spinning hole is
+  // brightest while it comes toward you. A first estimate goes by the light that leaves straight outward. From there the
+  // newest light that reaches the camera is followed in steps, back to where it still shows, then on until none newer does.
+  // (Older light that comes the longer way round the hole can show long after that.)
+  // A hole that spins fast carries the ball round with it, and its light can fade as it moves away from the camera and
+  // shine once more as it comes back round. If it does so clearly (TOSS_AGAIN times the frequency at which it fades from
+  // sight) and soon (after no more than TOSS_DARK of the film's slider), the film goes on until it has faded
+  // again. It also goes on past the moment 'keep' (tossQuickest), the one on screen, as long as that shows.
+  const TOSS_AGAIN = 2, TOSS_DARK = 1 / 6;
+  function tossDim() {
+    const { path } = toss, N = path.nodes, gone = tossGone(); let cut = N.length - 1;
+    while (cut > 1 && (N[cut].t > path.tEnd - 2 || (N[cut].fade < (gone || TOSS_GONE) && N[cut].r < (gone ? TOSS_NEAR : TOSS_CLOSE * rHorizon(path.a))))) cut--;      // close in the picture's rays take short steps, so little more of the list is needed
+    return cut;
+  }
+  function* tossEnds(v, keep = null) {
+    const { path, span } = toss, N = path.nodes, falls = path.fate === 'falls in', gone = tossGone(), latest = path.tEnd - 2;
+    let cut = falls ? tossDim() : toss.cut;
+    const last = N[cut], near = span && carried(span.n1, span.v, v, last.pos);
+    if (falls && gone) {
+      const on = q => !!q && q.te <= latest && (q.far >= gone || q.r >= TOSS_NEAR);       // the film goes on: it shows, or is not near the horizon yet
+      let T = last.t + tossFlat(v, last.pos); const T0 = tossFlat(v, path.start.pos), step = Math.min(0.02 * (T - T0), 4), fine = Math.min(0.2, step / 4);
+      // from a light that no longer shows, back along its way to where it does
+      const back = function* (T, q) { for (let i = 0; q && !on(q) && i < 48; i++) { T -= step; const n = q.n; q = tossSearch(v, T, n); yield; if (!q) q = yield* tossHunt(v, T, n, tossLatest); } return on(q) ? { T, s: q } : null; };
+      // it shows at lo, not at hi: when has it faded? ('dim': the light found at hi. It can move a good way round the hole in between.)
+      const fades = function* (lo, s, hi, dim) {
+        while (hi - lo > fine) {
+          const T = (lo + hi) / 2; let q = tossSearch(v, T, s.n); yield; if (!q && dim) { q = tossSearch(v, T, dim.n); yield; }
+          if (on(q) && q.te >= s.te) { lo = T; s = q; } else { hi = T; dim = q || dim; }
+        }
+        return { T: hi, s };
+      };
+      // The light that faded at e, followed on: does it shine once more? Where a step is too long to keep hold of it, a
+      // shorter one is taken. Where even that is, it swings round the edge of the shadow faster than it can be followed,
+      // and light on the other side of the hole is about to overtake it: that is looked for all round.
+      const again = function* (e) {
+        const dark = T => Math.log((T - e.T) / toss.floor + 1) / Math.log((T - T0) / toss.floor + 1);
+        for (let { T, s } = e, dT = 1, hunts = 0, i = 0; i < 60 && dark(T + dT) <= TOSS_DARK; i++) {
+          let q = tossSearch(v, T + dT, s.n); yield;
+          if (!q || q.te < s.te) {
+            if (dT > 0.2) { dT /= 2; continue; }
+            if (++hunts > 3) break;
+            dT = 0.5; q = yield* tossHunt(v, T + dT, s.n, tossLatest); if (!q || q.te < s.te) break;
+          }
+          T += dT; s = q; if (on(s) && s.far >= TOSS_AGAIN * gone) return { T, s };
+          if (s.far < 0.2 * gone) break;                 // from there it comes back for no more than a flicker
+          dT = Math.min(2 * dT, s.far < gone ? 1 : 0.5);
+        }
+        return null;
+      };
+      const kept = function* (e) { if (!keep || !(keep.T > e.T)) return null; const q = tossSearch(v, keep.T, keep.n); yield; return on(q) && q.te > e.s.te ? { T: keep.T, s: q } : null; };
+      const from = yield* back(T, yield* tossHunt(v, T, near, tossLatest));
+      if (from) {
+        let s = null, q = null, top = null, end = null;
+        // At T + step: q is the newest light that the film can go on with, or the newest of all if there is none; top is the
+        // newest of all, however dim.
+        const goes = q => on(q) && q.te >= s.te, ahead = (q, r) => { top = tossLatest(q, tossLatest(r, top)); return q && r && goes(q) === goes(r) ? tossLatest(q, r) : goes(q) ? q : r || q; };
+        // If top came by a quicker way, and overtook the light followed while it still showed, the film had gone over to it.
+        // It then ends when that faded, unless other light that shows was newer by then. (Top may have begun to arrive only
+        // after T, so it is followed back in shorter steps, to where it showed.)
+        const passed = function* () {
+          const d = step / 8; let lo = T + step, dim = top, lit = null;
+          while (dim && dim.te > s.te && !lit && lo > T + d / 2) { const r = tossSearch(v, lo - d, dim.n); yield; lo -= d; if (on(r)) lit = r; else dim = r; }
+          if (!lit) return null;
+          const e = yield* fades(lo, lit, lo + d, dim);
+          for (const { n } of q === top ? [s] : [s, q]) { const r = tossSearch(v, e.T, n); yield; if (on(r) && r.te > e.s.te + 1e-3) return null; }
+          return e;
+        };
+        for (let at = from, i = 0; at && i < 4; i++) {
+          T = at.T; s = at.s; end = null;
+          for (let i = 0; i < 60; i++) {
+            top = null; q = yield* tossHunt(v, T + step, s.n, ahead);
+            if (!goes(q) || (top.te > q.te + 1e-3 && (end = yield* passed()))) break;
+            s = q; T += step;
+          }
+          if (!end) end = (yield* passed()) || (yield* fades(T, s, T + step, q));
+          at = (yield* again(end)) || (yield* kept(end));
+        }
+        while (cut > 1 && N[cut].t > end.s.te) cut--; while (cut < N.length - 1 && N[cut].t < end.s.te) cut++;
+        return { cut, end: { T: end.T, n: end.s.n } };
+      }
+    }
+    return { cut, end: yield* tossQuickest(v, last.t, last.pos, span ? span.late1 : 0, near) };
+  }
+  // The stretch of the camera's time that the film covers: from just before the sight of the throw arrives until the
+  // light of the last moment filmed has ('end', where that is known already). Both depend on where the camera is, so they
+  // are found again when it moves (tossCamera). 'rough' leaves the rays out: each light is taken to be as much later than
+  // a straight line's as it was when last found, which is also what is done where a ray cannot be found, as when the
+  // hole is in the way.
+  function tossSpan(v, rough, end = null) {
+    const { path, span } = toss, last = path.nodes[toss.cut], flat0 = tossFlat(v, path.start.pos), flat1 = tossFlat(v, last.pos);
+    // until the throw the ball is still, so its light takes as long as the light that arrives at the moment of the throw
+    let s0 = null;
+    if (!rough) {
+      const n0 = span ? carried(span.n0, span.v, v, path.start.pos) : toss.near;
+      s0 = tossSearch(v, 0, n0) || (n0 ? tossSearch(v, 0, null) : null);
+      if (!end) end = tossArrival(v, last.t, last.pos, span ? span.late1 : 0, span && carried(span.n1, span.v, v, last.pos));
+    }
+    const late0 = s0 ? s0.wait - flat0 : span ? span.late0 : 0, first = flat0 + late0;
+    const late1 = end ? end.T - last.t - flat1 : span ? span.late1 : 0, to = Math.max(last.t + flat1 + late1, first + 1);
+    // the directions are kept with the view they were found for
+    toss.span = rough && span ? { ...span, late0, late1 } : { v, n0: s0 ? s0.n : null, late0, n1: end ? end.n : null, late1 };
+    toss.first = first; toss.from = first - 0.03 * toss.pace; toss.to = to;
+    toss.length = toss.floor ? Math.log((to - toss.from + toss.floor) / toss.floor) : 0;
+    let k = toss.cut; while (k > 0 && path.nodes[k].fade < Math.E * last.fade) k--;
+    toss.ebb = Math.max(1, Math.min(last.t - path.nodes[k].t, toss.floor / 3));        // (near the horizon that is the time it takes in the end; a hole that spins fast has a long one)
+  }
+  // The camera has moved: the film's two ends are found again for where it is now, and the film is set to where it
+  // shows the same moment of the flight as before. So turning the view or zooming leaves the ball where it was on its
+  // path, and its clock at the same reading. While the camera is moving the two ends are only estimated, and found
+  // properly a few times a second. Once it is still they are found with a look all round the hole (tossSettle), a little
+  // in each frame.
+  function tossCamera(v, now) {
+    const here = [S.az, S.el, S.dist].join(), moved = here !== toss.spanKey, gone = tossGone();
+    // The ball is drawn brighter or dimmer than it was: falling, it now fades from sight at another moment.
+    if (gone !== toss.gone) { toss.gone = gone; if (toss.path.fate === 'falls in') { if (toss.f >= 1 && !toss.recut) toss.hold = null; toss.recut = toss.rough = true; toss.movedAt = now; toss.settle = null; } }
+    if (!moved && !toss.rough) return;
+    // The moment to keep on screen: the one last seen, and the same one for as long as only the camera moves the film. If the
+    // film has just been set to another place (Again, or the slider), what was seen last was not there: there is none to keep.
+    // While the slider is held the film stays under the hand, and the moment to keep is whatever it shows.
+    const s = toss.seenAt === toss.f ? toss.seen : null;
+    if (toss.held || !toss.hold || toss.hold.f !== toss.f) toss.hold = s ? { te: s.te, pos: s.pos, f: toss.f, older: toss.rough && toss.hold && !toss.held ? toss.hold.older : toss.older } : null;
+    if (moved) {
+      toss.spanKey = here; toss.movedAt = now; toss.rough = true; toss.settle = null;
+      const due = now - toss.exactAt > 400; if (due) toss.exactAt = now;
+      tossSpan(v, !due);
+      toss.known = toss.top = null;                    // what was seen when was for the camera where it was
+      // Older light, which comes round the hole, hardly moves across the picture as the view turns, unlike the ball's place:
+      // for that the direction that it had is tried as well.
+      tossPlace(v, toss.late, carried(toss.near, toss.nearView, v, toss.hold ? toss.hold.pos : v.camM), () => tossSpan(v, false), false, toss.hold && toss.hold.older ? toss.near : null);
+    } else if (toss.settle || now - toss.movedAt > 120) {
+      // for a quarter of the time between two frames, or half of it while the film stands still (the count is for a
+      // browser whose clock is too coarse to tell)
+      const job = toss.settle || (toss.settle = tossSettle(v)), share = toss.playing ? 0.25 : 0.5, until = performance.now() + Math.max(3, 1000 * share * spf); let step;
+      for (let left = 1 + 480 * share * spf; left > 0; left--) { step = job.next(); if (step.done || performance.now() >= until) break; }
+      if (step.done) { toss.settle = null; toss.lookKey = ''; }        // and the ball is looked for afresh
+    }
+  }
+  // The film set to where it shows the moment to keep (toss.hold), whose light is looked for from 'late' and 'near'.
+  // That moment comes before the film's last. If it does not seem to, the estimate of the film's end is to blame, and
+  // 'mend' finds that properly at once. Otherwise a quick drag late in the film would end it, and an ended film does not
+  // come back, unless its end is what has changed ('recut').
+  function tossPlace(v, late, near, mend, recut, also) {
+    const h = toss.hold; if (!h || toss.held || (toss.f >= 1 && !recut)) return;
+    const hit = tossArrival(v, h.te, h.pos, late, near, false, also), T = hit ? hit.T : h.te + tossFlat(v, h.pos) + Math.max(0, late);
+    if (hit) { toss.near = hit.n; toss.nearView = v; }
+    let f = tossWhere(T); if (f >= 1 && mend) { mend(); f = tossWhere(T); }
+    if (recut && f > 0.999) { toss.f = 1; toss.playing = false; tossSlim(false); }
+    else {
+      toss.f = h.f = Math.min(Math.max(0, f), 0.999); toss.ready = hit;
+      // That moment is the last one seen, if at another time of the film: what came before it stays older light. (Newer light
+      // on record was seen while the film stood further on, and has yet to arrive.)
+      if (hit && f <= 0.999) {
+        toss.known = { T: tossNow(), te: h.te };
+        if (toss.top && toss.top.te < h.te + 0.5) toss.top.T = Math.min(toss.top.T, tossNow());
+      }
+    }
+    if (recut) tossButtons();
+  }
+  // The camera is at rest, or the ball is drawn brighter or dimmer: where the film ends now, and the quickest way of the
+  // light of the moment on screen. That is about 90 searches. The film is set by both at once. If it is running it has
+  // moved on meanwhile, so the moment that is on screen by then is looked for along the way just found, unless its light
+  // has come by a quicker way since.
+  function* tossSettle(v) {
+    const recut = toss.recut; let { cut, end } = yield* tossEnds(v), quick = null; const h = toss.hold;
+    if (h && !toss.held && (toss.f < 1 || recut)) {
+      const near = carried(toss.near, toss.nearView, v, h.pos);
+      // Older light was on screen, the newest being too dim to show: it stays, by the way that it came, unless the film now ends before.
+      if (h.older) { quick = yield* tossArrive(v, h.te, h.pos, toss.late, near, false); if (quick && end && quick.T > end.T) quick = null; }
+      if (!quick) quick = yield* tossQuickest(v, h.te, h.pos, toss.late, near);
+    }
+    if (quick && end && quick.T > end.T) ({ cut, end } = yield* tossEnds(v, quick));       // the moment on screen would be cut off: not if it shows
+    toss.cut = cut; toss.rough = toss.recut = false; toss.exactAt = performance.now(); tossSpan(v, false, end);
+    const late = quick ? quick.T - h.te - tossFlat(v, h.pos) : 0;
+    if (quick && (h === toss.hold || late <= toss.late)) tossPlace(v, late, quick.n, null, recut); else tossPlace(v, toss.late, toss.near, null, recut);
+  }
+  // The throw: the path, the list of it for the picture, and the last moment of the path that the film shows.
+  function tossThrow() {
+    const v = hoverView();
+    handAimed(v); if (!toss.start) return;               // the camera is still on its way back from close in
+    const { sx, sy } = toss.spot; [sling.sx, sling.sy] = sling.put = [sx, sy]; toss.grab = null; handWords('flying'); view = v;
+    const path = tossPath(), table = Kerr.throwTable(path), N = path.nodes, a = path.a, range = tossRange(path), falls = path.fate === 'falls in';
+    let cut = N.length - 1;                             // for one that falls in, tossDim estimates it
+    if (path.fate === 'escapes' || (!falls && !range.outer)) {
+      // leaving, or still climbing where the list of its path ends: filmed until it is beyond the picture's reach
+      const reach = tossReach(), k = N.findIndex(q => q.r > reach); if (k > 0) cut = k;
+    } else if (!falls) {                                // it comes back: its first few turns round the hole
+      for (let i = 1, swept = 0; i < N.length; i++) {
+        const p = N[i - 1].pos, q = N[i].pos;
+        swept += Math.acos(Math.min(1, (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / (Math.hypot(...p) * Math.hypot(...q))));
+        if (swept >= 2 * Math.PI * TOSS_TURNS) { cut = i; break; }
+      }
+    }
+    while (!falls && cut > 1 && N[cut].t > path.tEnd - TOSS_SPARE) cut--;
+    const floor = falls ? 3 * 2 * rHorizon(a) / Math.sqrt(1 - a * a) : 0;                          // its frequency falls by a factor e in 2 r+ / sqrt(1 - a²) there
+    Object.assign(toss, { path, table, cut, floor, pace: TOSS_PACE * Math.hypot(...v.camM) / v.focal, out: 0, span: null, f: 0, playing: true, held: false, heldBy: null,
+      seen: null, seenAt: -1, known: null, near: Kerr.screenDir(v, sx, sy), nearView: v, late: 0, lookKey: '', fresh: 0, scout: 0, way: 0, asked: 0, lost: 0, top: null, older: false, jump: false,
+      range, hold: null, ready: null, rough: true, recut: false, gone: tossGone(), settle: null, movedAt: performance.now(), exactAt: performance.now() });
+    // The film starts at once, on an estimate of its end. The end is found properly in the frames that follow (tossSettle).
+    if (falls) toss.cut = tossDim(); tossSpan(v, false); toss.spanKey = [S.az, S.el, S.dist].join();
+    // The lamp flashes at a steady beat by the ball's own clock: about once or twice for each second of film as the
+    // film starts, and less often for a ball thrown very hard. For someone who has asked for less motion on screen it
+    // glows steadily instead.
+    toss.flash = calm.matches ? 0 : tossFlow(toss.first) / (floor ? 2.5 : 1.5);
+    ballList(table.width, table.rows, table.data);
+    for (const [id, show] of [['tossSpeedRow', false], ['tossAimRow', false], ['tossScrubRow', true], ['tossRateRow', true]]) $(id).hidden = !show;
+    handDraw(); tossLook(performance.now());
+    tossButtons(); tossReadout(); updateTimeNote(); tossClear();
+  }
+  function tossButtons() {
+    const flying = !!toss.path;
+    $('tossPlay').textContent = !flying ? 'Throw' : toss.f >= 1 ? 'Again' : toss.playing ? 'Pause' : 'Play';
+    $('tossPlay').classList.toggle('on', !flying || toss.playing); $('tossPlay').disabled = !flying && !toss.start;
+    $('tossAgain').hidden = !flying; $('tossStop').classList.toggle('stay', !flying);      // the slim line has room for Done while a ball waits
+    $('tossRateO').textContent = (tossPace() < 1 ? '÷' + 1 / tossPace() : '×' + tossPace());
+    $('tossSpeedO').textContent = sling.speed ? Math.round(100 * sling.speed) + '%' : 'let go';
+    const deg = Math.round(sling.aim * 180 / Math.PI);
+    $('tossAimO').textContent = !deg ? 'straight' : Math.abs(deg) === 180 ? 'away' : `${Math.abs(deg)}° ${deg > 0 ? '↻' : '↺'}`;
+  }
+  // What the camera sees of the ball at this point of the film, looked for every frame: from where it was last seen, and
+  // every so often from a straight line and from the ways round the hole in turn, as newer light may have begun to arrive by
+  // another way. Light that left well before the moment last seen came the longer way round. It is not followed, or the
+  // readout would run backward. Only where nothing newer is on record, as when the film is set to another place, is older
+  // light followed, if the newest is too dim to show or none of the ways finds any newer (toss.older).
+  const tossVeiled = s => S.disk && s.cross.some(r => r > rIsco(toss.path.a) && r < 2 * parseFloat($('rout').value));     // is the disk in front of it?
+  function tossLook(now) {
+    const T = tossNow(), key = [T, S.az, S.el, S.dist, view.focal, innerWidth, innerHeight].join(), again = key === toss.lookKey;
+    if (again && toss.asked >= TOSS_WAYS) return;       // nothing has changed, and every way has been tried
+    const known = toss.known, ready = toss.ready, jump = toss.jump; toss.lookKey = key; toss.ready = null; toss.jump = false;
+    const old = q => q.held ? T > toss.first + 2 : !!known && T >= known.T && q.te < known.te - 0.5;
+    const newer = (q, s) => {
+      if (!q || old(q)) return s;
+      if (!(toss.top && toss.top.te > q.te && toss.top.T <= T)) toss.top = { T, te: q.te };      // the newest there is, however dim
+      return tossNewer(q, s);
+    };
+    // The film's last picture shows the light that its end was found by (tossEnds). It has only just faded, and older light
+    // that came the longer way round the hole may be the brighter by then.
+    const { n1, v: was } = toss.span; let end = toss.f >= 1 && n1 && !again ? tossSearch(view, T, carried(n1, was, view, toss.path.nodes[toss.cut].pos)) : null; if (end && old(end)) end = null;
+    let s = again ? toss.seen : end || newer(ready && ready.s && Math.abs(ready.T - T) < 1e-6 ? ready.s : tossSearch(view, T, toss.near), null);    // tossCamera may just have looked
+    const led = again ? null : s; if (!again) toss.asked = end ? TOSS_WAYS : 0;
+    if (!again && !end && (jump || !s || now - toss.fresh > 400)) { s = newer(tossSearch(view, T, null), s); toss.fresh = now; }
+    // a few of the ways at once if the ball is lost or the film has just been set to another place; one a frame once it has stopped
+    // (none while the camera has only just come to rest: tossSettle is then doing the same, and sets the film by it)
+    let ways = end ? 0 : jump || !s ? 4 : toss.rough && now > toss.movedAt ? 0 : again || now - toss.scout > (toss.path.fate === 'falls in' ? 100 : 250) ? 1 : 0; if (ways) toss.scout = now;
+    for (; ways > 0; ways--) { s = newer(tossSearch(view, T, tossWay(view, toss.way++)), s); toss.asked++; }
+    // While the view turns, another way round the hole can become the quicker one: the moment on screen has then come that
+    // way before, and newer light by now. The film goes back to that moment, instead of the ball leaping ahead.
+    // (Not where older light was on screen because the newest was too dim: if that has come to show, the film goes by it.)
+    const h = toss.hold;
+    if (toss.rough && h && h.older && s && led && s.te > led.te + 0.5) toss.hold = { te: s.te, pos: s.pos, f: toss.f, older: false };
+    else if (toss.rough && h && !toss.held && led && s.te > led.te + 0.5) {
+      const hit = tossArrival(view, h.te, h.pos, s.wait - tossFlat(view, s.pos), s.n);
+      if (hit && hit.T < T) { tossPlace(view, hit.T - h.te - tossFlat(view, h.pos), hit.n); return tossLook(now); }
+    }
+    toss.lost = s ? 0 : toss.lost + 4; if (toss.lost >= TOSS_WAYS) { if (toss.known) { toss.known = null; toss.lookKey = ''; } toss.lost = 0; }       // and once more from the start
+    if (s && !(toss.top && toss.top.te > s.te && toss.top.T <= T)) toss.top = { T, te: s.te };
+    toss.older = !!s && s.te < toss.top.te - 0.5;
+    toss.seen = s; toss.seenAt = toss.f;
+    if (s) {                                            // when nothing is found the last direction is kept, to try from again
+      toss.known = { T, te: s.te }; toss.near = s.n; toss.nearView = view; const c = view.camM;
+      toss.late = s.wait - Math.hypot(s.pos[0] - c[0], s.pos[1] - c[1], s.pos[2] - c[2]);       // how much longer its light took than a straight line would
+    }
+    // A ring round the ball once it is small or faint enough to be hard to pick out, or the disk is in front of it. Once it has left the picture, or is
+    // behind one of the boxes laid over it, an arrowhead instead, as far out as the picture is clear, pointing the way to it.
+    const ring = $('tossRing'), W = innerWidth, Hh = innerHeight, f = view.focal * Hh; let show = false, away = ''; toss.out = 0;
+    if (s && (!s.held || tossVeiled(s))) {
+      let x = W / 2 + s.n[0] / s.n[2] * f, y = Hh / 2 - s.n[1] / s.n[2] * f;
+      const boxes = laidOver(), covered = (px, py, more) => under(boxes, px, py, more);
+      away = !(s.n[2] > 0 && x > 0 && x < W && y > 0 && y < Hh) ? 'outside' : covered(x, y, 0) ? 'behind' : '';
+      if (away === 'outside') toss.out = s.n[2] > 0 ? Math.hypot(Math.max(0, Math.abs(x - W / 2) - W / 2), Math.max(0, Math.abs(y - Hh / 2) - Hh / 2)) / Hh : 1;
+      if (away) {
+        const d = Math.hypot(s.n[0], s.n[1]) || 1, ux = s.n[0] / d, uy = -s.n[1] / d, pad = 22;      // from the middle toward the ball, as far as the edge
+        let reach = Math.min(ux ? (W / 2 - pad) / Math.abs(ux) : Infinity, uy ? (Hh / 2 - pad) / Math.abs(uy) : Infinity);
+        if (away === 'behind') reach = Math.min(reach, Math.hypot(x - W / 2, y - Hh / 2));
+        while (reach > 40 && covered(W / 2 + ux * reach, Hh / 2 + uy * reach, 14)) reach -= 6;       // ... and no further than the boxes leave clear
+        x = W / 2 + ux * reach; y = Hh / 2 + uy * reach; show = true;
+        ring.style.transform = `rotate(${Math.atan2(uy, ux) * 180 / Math.PI + 45}deg)`;
+      } else {
+        show = toss.path.radius / Math.max(s.wait, 1e-3) * f < 5 || (S.doppler && s.far ** 4 < 0.05) || tossVeiled(s);  // its radius in the picture, and its brightness
+        ring.style.transform = '';
+      }
+      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+    }
+    ring.classList.toggle('away', !!away); ring.hidden = !show; toss.away = away;
+  }
+  // The numbers in the box over the picture: for the ball in the hand, what a throw would need and do; in flight, the
+  // ball as the light arriving now shows it.
+  function tossReadout() {
+    const a = spin(), rg = rsMeters / 2, st = toss.start, now = performance.now();
+    if (!st) {                                          // the camera is on its way back from close in, and the ball comes up when it is there
+      $('tossStep').textContent = 'Throw something in'; $('tossTitle').textContent = 'Making room for the ball'; $('tossFacts').innerHTML = ''; $('tossMini').textContent = 'making room …';
+      $('tossNote').textContent = 'So close in there is hardly any room beside the hole in the picture. The camera backs off a little.'; return tossButtons();
+    }
+    const m = Kerr.metric(st.pos, a);
+    const where = r => `${(r / 2).toFixed(r < 4 ? 3 : 2)} rₛ · ${len(r * rg)}`, rs1 = r => (r / 2).toFixed(1);
+    const thrown = st.speed ? `Thrown at ${Math.round(100 * st.speed)}% of light · ${aimWords(st, a)}` : 'Let go from rest';
+    let rows, title, note, mini;
+    if (!toss.path) {
+      // what this throw would do: worked out once the sliders and the camera have been still for a moment
+      const key = [a, st.pos.map(c => c.toFixed(3)), st.speed, st.aim].join();
+      if (key !== toss.guessKey) { toss.guessKey = key; toss.guess = null; toss.guessAt = now; }
+      else if (!toss.guess && now - toss.guessAt > 150) {
+        const p = tossPath();
+        toss.guess = { fate: p.fate, tauH: p.tauH, energy: p.energy, range: tossRange(p) };
+      }
+      const g = toss.guess, escape = Math.sqrt(2 * m.H), R = g && g.range, ends = !g ? '' : g.fate === 'falls in' ? ' · falls in' : g.energy >= 1 ? ' · flies away' : R.inner ? ' · stays out' : ' · comes back';
+      rows = [
+        ['Held at', where(m.r)],
+        ['To leave for good', lightShare(escape) + ' or more'],
+        // without spin a circular orbit is one line of algebra; with spin it depends on where round the hole the ball is
+        ...(a === 0 && m.r > 3 ? [['For a circle', lightShare(1 / Math.sqrt(m.r - 2)) + ', sideways']] : []),
+        ['This throw', !g ? 'working it out …' : g.fate === 'falls in' ? `falls in: ${dur(g.tauH * rg / C)} by its clock` : g.fate === 'escapes' ? 'leaves and does not come back'
+          : g.energy >= 1 ? 'leaves, but slowly' : R.inner && R.outer ? `stays out, ${rs1(R.lo)} to ${rs1(R.hi)} rₛ`
+          // no nearest point on the list of its path: it is not known then whether it misses the hole when it comes back
+          : R.inner ? `stays out, nearest ${rs1(R.lo)} rₛ` : `goes out ${R.outer ? 'to ' + rs1(R.hi) : 'past ' + Math.floor(R.hi / 2)} rₛ, then comes back`],
+      ];
+      title = 'A ball beside the hole, ready to throw';
+      note = 'Tap or drag to put the ball where you want it. Pull the tail of the arrow back, like a slingshot, and let go: the further back, the harder the throw. Or set the two sliders and press Throw. Drag anywhere else to turn the view.'
+        + (a === 0 && m.r > 3 && m.r < 6 ? ' A circle this close to the hole does not last: the smallest nudge sends the ball in or away.' : '');
+      mini = (sling.speed ? Math.round(100 * sling.speed) + '% of light' : 'let go') + ends;
+      $('tossStep').textContent = 'Throw something in';
+    } else {
+      const { path, seen: s, range: R } = toss, ended = toss.f >= 1, T = tossNow(), rp = rHorizon(path.a), dop = S.doppler;
+      if (ended && toss.recut) return;                  // whether that is still the end is being worked out: the words wait for it
+      // How much of the camera's time the next second of film shows. The film may slow down within that second.
+      let next = T; if (!ended) for (let i = 0; i < 20; i++) next += tossPace() * tossFlow(next) / 20;
+      const perSecond = Math.min(next, toss.to) - T;
+      const flashes = tau => Math.floor(tau / toss.flash) + 1;                                    // the lamp is lit at the throw, and again after each beat
+      rows = [
+        ['Seen at', s ? where(s.r) : 'out of sight'],
+        ['Its clock in that light', !s ? '–' : s.held ? 'not thrown yet' : dur(s.tau * rg / C) + ' since the throw'],
+        // the speed is the one that someone hovering at that place would measure as the ball passes
+        ['Speed measured there', !s ? '–' : s.speed === null ? 'nobody can hover there' : lightShare(s.speed)],
+        ['Frequency · brightness', !s ? '–' : `×${s.shift < 0.1 ? num(s.shift) : s.shift.toFixed(3)} ${s.shift >= 1 ? 'bluer' : 'redder'} · ×${num(s.shift ** 4, 1)}`],
+        // every flash it sends before the horizon does reach the camera in the end, each later and fainter than the last
+        ...(toss.flash ? [['Flashes seen', !s ? '–' : (s.held ? 1 : flashes(s.tau)) + (path.tauH === null ? '' : ` of the ${flashes(path.tauH)} that get out`)]] : []),
+        ['One second shows', ended ? 'no more of it' : dur(perSecond / view.slow * rg / C) + ' of your time'],
+      ];
+      // the camera's own clock runs slow against the map's time by view.slow
+      const fate = path.fate, lasts = dur(path.tEnd / view.slow * rg / C), crossing = fate === 'falls in' ? dur(path.tauH * rg / C) : '';
+      const flying = s && !s.held, close = flying && s.r < 2 * rp && s.far < 0.4;
+      // Over: the end of the film of a ball that fell in. Its light is then too faint to show, unless it still shows where
+      // the list of its path ends, as it may with the Exposure slider far up.
+      // Before the end it may be too dim to show for a while close to the horizon, until it shines once more (tossEnds). Further
+      // out it is dim only if thrown hard, or with the Exposure slider far down: that is another matter.
+      const over = ended && fate === 'falls in', wait = !ended && dop && fate === 'falls in' && flying && s.r < TOSS_NEAR && s.far < tossGone() && !toss.rough && toss.to - T > 0.5 && toss.to - toss.first > 1.001, dark = dop && (!s || s.far < 1.25 * tossGone()), near = !s || s.r < 1.5 * rp;
+      title = over && dark ? `Faded out ${near ? 'at' : 'near'} the horizon` : over && !dop ? 'Stopped just above the horizon'
+        : !s ? (ended ? 'Out of sight' : 'Out of sight for now')
+        : s.held ? 'Thrown: the sight of it is still on its way to you'
+        : wait ? 'Too dim to show for the moment'
+        : fate === 'falls in' ? (close ? (dop ? 'Fading at the horizon' : 'Slowing to a stop at the horizon') : 'Falling toward the horizon')
+        : fate === 'escapes' ? 'Flying away' : 'In flight';
+      note = over ? (dark ? 'Its light has faded below what the picture can show.' : dop ? 'The film ends here. What still shows of its light goes on fading.'
+            : 'With Doppler + redshift switched off the picture does not dim it, so it stays in view, stopped just above the horizon.')
+          + ` Its clock, as you saw it, never reached ${crossing}: the reading at which it crossed the horizon.`
+          + (dark ? ' Any glow that is left is older light, which came the longer way round the hole.' : '')
+        : fate === 'falls in' ? `It crosses the horizon when its own clock reads ${crossing}. You never see that reading: its light takes ever longer to climb out, and arrives ever redder and fainter.`
+        : fate === 'escapes' ? `It has more energy than the hole can take back, and will not return. The film follows it out to ${Math.round(path.nodes[toss.cut].r / 2)} rₛ.`
+        : path.energy >= 1 ? `It has just enough energy to leave, and is still on its way out after the ${lasts} of your time that its path was followed.`
+        : R.inner && R.outer ? `Too little energy to leave for good, yet it did not fall in during the ${lasts} of your time that its path was followed: it ranges between ${rs1(R.lo)} and ${rs1(R.hi)} rₛ.`
+        : R.outer ? `Too little energy to leave for good: ${rs1(R.hi) !== rs1(path.nodes[0].r) ? `it turned back ${rs1(R.hi)} rₛ out, and was on its way in again` : 'it was still on its way in from where it started'} when its path ended, ${lasts} of your time after the throw.`
+        : `Too little energy to leave for good, so it will turn back, but only beyond ${Math.floor(R.end / 2)} rₛ: it was still climbing there when its path was last followed. The film follows it out to ${Math.round(path.nodes[toss.cut].r / 2)} rₛ.`;
+      // thrown hard at the hole, it is dim long before the hole has much to do with it
+      // (the hole's share of the dimming, for a ball held still there, is the root of 1 - 2H; its speed's is the rest)
+      if (!over && dop && fate === 'falls in' && flying && s.r >= 2 * rp && s.far < Math.min(0.4, 1 - 2 * Kerr.metric(s.pos, path.a).H)) note += ' So far it is its own speed that dims it, more than the hole does.';
+      if (!over && !dop && flying) note += ' Doppler + redshift is switched off, so the picture leaves its colour and brightness as they were sent; the numbers above still show the change.';
+      if (!over && s && tossVeiled(s)) note += ' Just now the disk is in front of it.';
+      if (!over && st.speed && st.aim) note += ' Drag to look at its path from another side.';
+      // no ray was found: that alone does not show that there is nothing to see
+      if (!over && toss.older) note = 'This is older light of it, which came the longer way round the hole. Its newest light is too dim to pick out just now.';
+      if (wait) note = 'Its newest light is too dim to show just now, as it is moving away from you. Anything still shining beside the hole is older light, which came the longer way round. '
+        + (path.a > 0 ? 'The spinning hole carries the ball round with it: as it comes toward you again it lights up once more.' : 'It is still going round the hole as it falls, and lights up once more before the film ends.');
+      if (!s && !over) note = 'The readout has lost its light for the moment. Often the hole stands in the way, and what the picture still shows of the ball has come the long way round.';
+      if (s && toss.away && !ended) note = toss.away === 'outside' ? 'It is outside the picture now: the arrowhead at the edge points the way to it. The film runs faster while it is out there. Drag to turn the view, or zoom out.'
+        : 'It is behind one of the boxes now: the arrowhead points the way to it. Hide clears the view, and so does turning it by a drag.';
+      mini = s ? `${(s.r / 2).toFixed(2)} rₛ · ×${s.shift.toFixed(2)}` : 'out of sight';
+      $('tossStep').textContent = thrown;
+      if (!toss.held) $('tossScrub').value = Math.round(1000 * toss.f);
+      $('tossScrubO').textContent = Math.round(100 * toss.f) + '%';
+    }
+    $('tossFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('tossTitle').textContent = title; $('tossNote').textContent = note; $('tossMini').textContent = mini;
+    const words = $('tossNote');
+    // During the film the box keeps the height that its longest note so far has needed. If it shrank again, a ball just
+    // behind its upper edge would come out, which changes the note and makes the box grow back over it, again and again.
+    if (!toss.path || toss.noteFor !== innerWidth) { words.style.minHeight = ''; toss.noteFor = toss.path ? innerWidth : 0; toss.noteTall = 0; }
+    if (toss.path && words.offsetHeight > toss.noteTall) { toss.noteTall = words.offsetHeight; words.style.minHeight = toss.noteTall + 'px'; }
+    tossButtons();
+  }
+  $('tossGo').onclick = $('tossPanel').onclick = startToss;
+  $('tossStop').onclick = stopToss;
+  $('tossAgain').onclick = tossHold;
+  $('tossPlay').onclick = () => { if (!toss.path) tossThrow(); else { if (toss.f >= 1) { toss.f = 0; toss.jump = true; toss.playing = true; tossClear(); } else if ((toss.playing = !toss.playing)) tossClear(); tossButtons(); } };
+  $('toss').querySelector('.tuck').onclick = () => {
+    const slim = () => $('toss').classList.contains('slim');
+    if (!bare && slim()) { toss.open = true; tossSlim(false); handKeep(); return; }
+    if (!bare && toss.open) { toss.open = false; tossClear(); handKeep(); if (slim()) return; }       // Show opened it: Hide puts it back
+    setBare(!bare);
+  };
+  const handSet = () => { if (toss && !toss.path) { handAimed(hoverView()); tossReadout(); } };
+  $('tossSpeed').oninput = () => { sling.speed = parseFloat($('tossSpeed').value); handSet(); };
+  $('tossAim').oninput = () => { sling.aim = parseFloat($('tossAim').value) * Math.PI / 180; handSet(); };
+  $('tossRate').oninput = () => { if (toss) { tossButtons(); tossReadout(); } };
+  // while the slider is held the film waits, so the thumb stays under the hand
+  $('tossScrub').oninput = () => { toss.f = Math.max(0, Math.min(1, $('tossScrub').value / 1000)); toss.jump = true; toss.settle = null; tossButtons(); };
+  $('tossScrub').addEventListener('pointerdown', e => { if (toss) { toss.held = true; toss.heldBy = e.pointerId; } });
+  const tossLetGo = e => { if (toss && toss.heldBy === e.pointerId) toss.held = false; };
+  addEventListener('pointerup', tossLetGo); addEventListener('pointercancel', tossLetGo);
+  addEventListener('blur', () => { if (toss) toss.held = false; handDrop(); });
+  addEventListener('resize', () => { if (toss && (!toss.path || toss.f < 1)) tossClear(); handKeep(); });
+  addEventListener('keydown', e => {
+    if (!toss || e.repeat) return;
+    const tag = e.target.tagName;
+    if (e.key === 'Escape') { if (!handDrop()) stopToss(); }     // a press that stopped a pull does only that
+    else if (e.key === ' ' && tag !== 'BUTTON' && !(tag === 'INPUT' && e.target.type !== 'range')) { e.preventDefault(); $('tossPlay').click(); }
+  });
+
+  // ---------- camera input ----------
+  const pointers = new Map(); let pinch = 0;
+  const gap = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };   // between two fingers
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.classList.add('dragging'); target = null;
+    pinch = pointers.size === 2 ? gap() : 0; if (toss && !toss.path) handDown(e); });
+  canvas.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) { if (toss && !toss.path && e.pointerType === 'mouse') canvas.style.cursor = { tail: 'grab', ball: 'move' }[handHit(e)] || ''; return; }
+    const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (toss && toss.grab) { if (toss.grab.id === e.pointerId) handMove(e); return; }          // the slingshot is in hand: other fingers wait
+    if (pointers.size === 1 && fall) {
+      // falling: the drag turns the camera's head, the picture following the hand. A full screen height of drag
+      // turns it by as much as the lens takes in from top to bottom.
+      const k = fall.width * Math.PI / 180 / innerHeight;
+      fall.yaw -= (e.clientX - prev[0]) * k;
+      fall.pitch = Math.max(-1.55, Math.min(1.55, fall.pitch + (e.clientY - prev[1]) * k));
+    } else if (pointers.size === 1) {
+      S.az -= (e.clientX - prev[0]) * 0.005;
+      S.el = Math.max(-1.55, Math.min(1.55, S.el + (e.clientY - prev[1]) * 0.005));
+    } else if (pointers.size === 2) {
+      const d = gap();
+      if (pinch && fall) fallSeek(fall.f + 0.25 * Math.log(d / pinch));        // spreading two fingers moves in, as it does when hovering
+      else if (pinch) { S.dist = clampDist(S.dist * pinch / d); hideProbe(); }       // the view has changed, so a measurement on show no longer fits it
+      pinch = d;
+    }
+  });
+  const up = e => { pointers.delete(e.pointerId); pinch = 0; if (!pointers.size) canvas.classList.remove('dragging'); if (toss && toss.grab && toss.grab.id === e.pointerId) handUp(e.type !== 'pointerup'); handKeep(); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
+  const clampDist = d => Math.max(toss && !toss.path ? Math.min(S.dist, handRoom()) : 1.6, Math.min(80, d));      // while a ball waits, the camera leaves room for it
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); target = null;
+    if (fall) fallSeek(fall.f - e.deltaY * 0.0002);     // scrolling moves along the fall, the same way round as when hovering
+    else S.dist = clampDist(S.dist * Math.exp(e.deltaY * 0.0012));
+  }, { passive: false });
+
+  // ---------- render ----------
+  function resize() {
+    const q = QUALITY[$('quality').value];
+    const dpr = Math.min(devicePixelRatio || 1, 1.5) * q.scale;
+    const w = Math.max(2, Math.round(innerWidth * dpr)), h = Math.max(2, Math.round(innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+  }
+  addEventListener('resize', resize);
+
+  // ---------- light meter ----------
+  // The camera sets its own exposure. A small picture of the disk's light is drawn off screen and read back; the
+  // library says how that picture is set up, what its reading is and how far the camera closes down for it
+  // (Kerr.meterUniforms, meterLevel and meterExposure in ../lib/kerr.js, where the rule is explained).
+  let meterTarget = null, meterT = -1e9, meterKey = '', wantStops = 0;
+  // Returns the reading (null when the disk lights nothing), or undefined when the picture could not be read back:
+  // the graphics card is not answering, and whatever was read before must not pass for a new reading.
+  function meterRead(scene, w, h) {
+    if (gl.isContextLost()) return undefined;
+    if (!meterTarget || meterTarget.w !== w || meterTarget.h !== h) {
+      if (meterTarget) { gl.deleteFramebuffer(meterTarget.fbo); gl.deleteTexture(meterTarget.tex); }
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      meterTarget = { fbo, tex, w, h, px: new Uint8Array(4 * w * h), ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE };
+    }
+    const px = meterTarget.px, last = px.length - 1;
+    if (!meterTarget.ok) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); return undefined; }
+    try {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, meterTarget.fbo); gl.viewport(0, 0, w, h);
+      setUniforms(Kerr.meterUniforms(scene, w, h)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // the meter writes every pixel fully opaque: a corner still clear afterwards means nothing came back
+      px[3] = px[last] = 0;
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    } finally { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); }
+    return px[3] === 255 && px[last] === 255 ? Kerr.meterLevel(px) : undefined;
+  }
+  // The meter's picture has the shape of the view. While you fall it is twice as fine: from about the horizon on, the
+  // disk's light is a ring thinner than a pixel of the usual one, and the exposure would flicker with how many pixels
+  // happen to catch it.
+  function meter(scene) {
+    const fine = fall ? 2 : 1, rows = fine * Kerr.METER.rows;
+    return meterRead(scene, Math.max(16, Math.min(256 * fine, Math.round(rows * canvas.width / canvas.height))), rows);
+  }
+
+  let last = performance.now(), spf = 1 / 60, hudT = 0;      // spf: seconds per frame, averaged
+  function frame(now) {
+    if (lost) return;
+    // real = true time since the last frame; dt is capped so the camera never lurches after a stall
+    const real = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, real); last = now;
+    if (!(innerWidth > 0 && innerHeight > 0)) return requestAnimationFrame(frame);     // folded away for the moment: there is no picture to draw
+    spf += (Math.min(real, 1) - spf) * 0.05;                    // averaging the time, not the rate, so uneven frames are not flattered
+    // The disk's clock follows real time, so "1 second on screen = ..." holds at any frame rate. It is kept as a phase
+    // within the texture's cycle (cyc matches the shader's) so the number sent to the GPU stays small however long the page runs.
+    const a = spin(), cyc = Math.max(40, Math.min(88, 6 * (rIsco(a) ** 1.5 + a))), fov = parseFloat($('fov').value);
+    if (fall && (fall.path.a !== a || !S.lens)) stopFall();      // another hole, or flat space: the fall is over
+    if (toss && !S.lens) stopToss();                             // flat space: nothing pulls on the ball
+    if (toss && toss.path && toss.path.a !== a) tossHold();      // another hole: the ball is back in the hand
+    let v, diskTime = real * parseFloat($('speed').value) * 2;   // how far the disk's clock moves this frame, in GM/c³
+    if (fall) {
+      if (fall.playing && !fall.held) {
+        // the film keeps to the clock down to two frames a second, so that "one second on screen shows" stays true
+        fall.f = Math.min(1, fall.f + Math.min(0.5, real) * filmRate() * FILM_SHARE / fall.length);
+        if (fall.f >= 1) { fall.playing = false; fallButtons(); }
+      }
+      const s = fall.s = Kerr.fallAtTime(fall.path, fallTime(fall.f));
+      // The gas follows the film: it moves by the camera's own time, stands still while the film is paused or the
+      // slider is held (also when the film is then moved by hand), and is held to the Time rate while the film runs
+      // faster than that, so that the swirls stay watchable.
+      diskTime = fall.playing && !fall.held ? Math.min(diskTime, Math.max(0, s.tau - fall.tau)) : 0; fall.tau = s.tau;
+      // The lens opens up as the black disc grows, to keep sky round it (see Kerr.fallLens). It goes by where the camera
+      // is and by nothing else: an answer that came late or in steps would pull the disc back again and again while it
+      // grows. The Wide button moves between it and the lens as chosen, over a little more than a second (fall.open).
+      fall.open = Math.max(0, Math.min(1, fall.open + (fall.wide ? dt : -dt) / 1.2));
+      const wide = Kerr.fallLens(Kerr.fallOutline(Kerr.fallView(fall.path, s)), fall.first, fov, canvas.width / canvas.height, fall.f, fall.began);
+      fall.width = fov * (wide / fov) ** (fall.open * fall.open * (3 - 2 * fall.open));
+      v = Kerr.fallView(fall.path, s, { width: fall.width, yaw: fall.yaw, pitch: fall.pitch });
+    } else {
+      if (S.orbit && !pointers.size && !toss) S.az += dt * 0.05;      // the camera keeps its place while something is thrown
+      const k = 1 - Math.exp(-dt * 3.5), room = toss && !toss.path ? handRoom() : 0;
+      if (target) {
+        const dist = Math.max(target.dist, room);
+        S.el += (target.el - S.el) * k; S.dist += (dist - S.dist) * k;
+        if (Math.abs(target.el - S.el) < 1e-3 && Math.abs(dist - S.dist) < 1e-2) target = null;
+      }
+      if (S.dist < room) S.dist = Math.min(room, S.dist + (1.1 * room - S.dist) * k);     // a ball waits, and the camera is too close in to show it: it backs off
+      v = Kerr.view({ az: S.az, el: S.el, dist: S.dist, fov, a, lens: S.lens });
+      if (toss && toss.path) {
+        tossCamera(v, now);                                      // has the camera moved?
+        const before = toss.f;
+        if (toss.playing && !toss.held) {
+          // like the fall's, the film keeps to the clock down to two frames a second
+          const T = tossNow(); toss.f = Math.min(toss.rough ? Math.max(toss.f, 0.999) : 1, Math.max(toss.f, tossWhere(T + Math.min(0.5, real) * tossPace() * tossFlow(T))));      // no end on an estimate of it
+          if (toss.f >= 1) { toss.playing = false; tossSlim(false); tossButtons(); }
+        }
+        // The gas keeps the film's time: it moves by as much of the map's time as the film does, stands still while the
+        // film is paused or the slider is held, and is held to the Time rate while the film runs faster than that.
+        diskTime = toss.playing && !toss.held ? Math.min(diskTime, tossTime(toss.f) - tossTime(before)) : 0;
+      } else if (toss) handAimed(v);                             // not thrown yet: it stays at its point of the screen
+    }
+    const ball = toss && toss.start ? toss : null, list = ball && ball.path ? ball.table : null;
+    use(ball ? withBall : plain);
+    S.phase = (S.phase + diskTime / cyc) % 1;
+    const q = QUALITY[$('quality').value];
+    view = v; clockSlow = v.slow || 1;
+    if (toss && toss.path) tossLook(now); else if (toss) handDraw();      // every frame, so that the marks keep up with the ball
+    if (probeShown && (S.orbit || target)) hideProbe();
+    const scene = {
+      ...Kerr.viewUniforms(v),                                   // camera position and frame, spin, the radii that matter
+      uRes: [canvas.width, canvas.height], uTime: S.phase * cyc / 2,
+      uDoppler: S.doppler ? 1 : 0, uDisk: S.disk ? 1 : 0, uOverlay: S.overlay ? 1 : 0,
+      uBlue: S.doppler ? v.blue : 1,
+      uRout: 2 * parseFloat($('rout').value), uTemp: parseFloat($('temp').value),   // lengths go to the shader in units of M: half an rs
+      uStep: q.step, uSteps: q.steps, uTest: 0,
+      // the thrown ball: its list, where in the list the camera's present moment falls, and its lamp
+      uBallOn: ball ? 1 : 0, uBallW: Kerr.BALL.width, uBallN: list ? list.n : 2, uBallRate: list ? 1 / list.dt : 1, uBallNow: list ? tossNow() / list.dt : -1,
+      uBallAt: ball ? ball.start.pos : [0, 0, 0], uBallR: ball ? ball.start.radius : 1, uBallTemp: Kerr.BALL.temp,
+      uBallGlow: TOSS_GLOW * 2 ** parseFloat($('expo').value), uBallFlash: list ? ball.flash : 0, uBallFar: list ? 1.05 * ball.path.rMax : ball ? 1.05 * Math.hypot(...ball.start.pos) : 0,
+    };
+    // The meter's reading depends on these alone: not on where the camera is around the spin axis, nor on the disk's
+    // swirls. Reading it back makes the page wait for the graphics card (about 3 ms), so a new reading is taken only
+    // when one of them has changed, and then at most about eight times a second.
+    const key = [S.el, S.dist, a, v.focal, v.lens, scene.uRout, scene.uTemp, scene.uDoppler, scene.uDisk, canvas.width, canvas.height,
+      fall ? [fall.s.r.toPrecision(3), fall.yaw.toFixed(2), fall.pitch.toFixed(2)] : ''].join();
+    const first = !meterKey;
+    if (key !== meterKey && now - meterT > 120) {
+      const reading = meter(scene); meterT = now;
+      // no reading came back: keep the setting and ask again in a moment
+      if (reading !== undefined) { wantStops = Kerr.meterExposure(reading); meterKey = key; }
+    }
+    // the first reading is taken as it is; after that the exposure eases toward the reading, as an eye or camera adapts
+    autoStops = first ? wantStops : autoStops + (wantStops - autoStops) * (1 - Math.exp(-dt / 0.35));
+    setUniforms({ ...scene, uExposure: 2 ** (autoStops + parseFloat($('expo').value)) });
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    if (now - hudT > 200) {
+      hudT = now; updateExpoNote();
+      const slow = clockSlow;
+      if (fall) fallReadout();
+      if (toss) tossReadout();
+      $('hud').innerHTML = (fall
+        ? `falling freely, <b>${(fall.s.r / 2).toFixed(2)} rₛ</b> = <b>${len(fall.s.r * rsMeters / 2)}</b> from the centre<br>` +
+          `the lens takes in <b>${Math.round(fall.width)}°</b> from top to bottom<br>`
+        : `distance <b>${S.dist.toFixed(1)} rₛ</b> = <b>${len(S.dist * rsMeters)}</b> from the centre<br>` +
+          `hovering here, your clock runs <b>${((1 - 1 / slow) * 100).toFixed(1)}%</b> slow: 1 hour for you = <b>${(60 * slow).toFixed(1)} min</b> far away<br>`) +
+        `${Math.round(1 / Math.max(spf, 1e-3))} fps · ${canvas.width}×${canvas.height}${checkTally}`;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- self-check ----------
+  // The checks of ../lib/kerr.tests.js (the same list the command-line gate runs) plus the picture itself: thin strips
+  // drawn by the real shader on this graphics card in test mode, for a hovering camera and for a falling one, compared
+  // with the library's reference tracer, and the light meter's own readings of four reference views.
+  // The work is done a few milliseconds at a time, just after a frame has been drawn, so the picture keeps moving;
+  // when frames are not coming (the page is in the background) it takes bigger bites instead of stalling.
+  let stripTarget = null, checkTally = '';
+  function drawStrip(uniforms, width) {
+    if (!stripTarget || stripTarget.width !== width) {
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, 1);
+      const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      stripTarget = { fbo, width };
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, stripTarget.fbo); gl.viewport(0, 0, width, 1);
+    setUniforms(uniforms); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8Array(4 * width); gl.readPixels(0, 0, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    return Array.from({ length: width }, (_, i) => (px[4 * i + 1] > 127 ? 1 : 0));       // green means the ray escaped
+  }
+  // Wait for the next drawn frame, or 50 ms if none comes; resolves to how many milliseconds of work to do next.
+  const breathe = () => new Promise(done => {
+    let settled = false; const go = ms => { if (!settled) { settled = true; done(ms); } };
+    requestAnimationFrame(() => go(4)); setTimeout(() => go(40), 50);
+  });
+  const esc = s => String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  async function selfCheck() {
+    const PICTURE = 'The picture on this graphics card';
+    const list = [...KerrTests.checks, ...KerrTests.pictureChecks(drawStrip, PICTURE), ...KerrTests.fallPictureChecks(drawStrip, PICTURE),
+      ...KerrTests.meterChecks(meterRead, PICTURE)], results = [];
+    for (const c of list) {
+      $('checkLine').textContent = `Checking this device: ${results.length + 1} of ${list.length} …`;
+      let ok = true, text;
+      try {
+        let budget = await breathe();
+        const out = c.run();
+        if (out && typeof out.next === 'function') {            // a long check: take it a few milliseconds per frame
+          let step = out.next();
+          for (let t0 = performance.now(); !step.done; step = out.next())
+            if (performance.now() - t0 > budget) { budget = await breathe(); t0 = performance.now(); }
+          text = step.value;
+        } else text = out;
+      } catch (e) { ok = false; text = e.message; }
+      results.push({ group: c.group, name: c.name, ok, text });
+    }
+    const bad = results.filter(r => !r.ok).length, pic = results.filter(r => r.group === PICTURE).length;
+    $('checkLine').innerHTML = bad
+      ? `<span class="fail">✗ ${bad} of ${results.length} checks failed on this device.</span> The list below says which.`
+      : `<span class="ok">✓ All ${results.length} checks passed on this device</span>: ${results.length - pic} of the physics, and ${pic} of the picture as your graphics card draws it.`;
+    let html = '', group = '';
+    for (const r of results) {
+      if (r.group !== group) { group = r.group; html += `<li class="head">${esc(group)}</li>`; }
+      html += `<li${r.ok ? '' : ' class="bad"'}><b>${esc(r.name)}</b>${esc(r.text || '')}</li>`;
+    }
+    $('checkList').innerHTML = html; $('checkBox').hidden = false; $('checkBox').open = bad > 0;
+    checkTally = bad ? ` · ✗ ${bad} of ${results.length} checks failed` : ` · ✓ ${results.length} checks`;
+  }
+
+  // ---------- start-up ----------
+  // Other pages link here with ?m=<solar masses> and optionally &a=<spin, 0 to 0.998> to show a particular hole.
+  const query = new URLSearchParams(location.search), qm = parseFloat(query.get('m')), qa = parseFloat(query.get('a'));
+  if (qm > 0) {
+    $('mass').value = Math.max(-6, Math.min(11, Math.log10(qm)));
+    const p = presetFor(qm);
+    if (p && p.spin !== null) $('spin').value = p.spin;          // a known hole arrives with its published spin, as its button gives
+  }
+  if (qa >= 0) $('spin').value = Math.min(0.998, qa);
+  for (const id in outputs) $(id + 'O').textContent = outputs[id]($(id).value);
+  if (!ballOK) noBall('the address of this page asks for that.');
+  else if (calm.matches) $('tossLamp').textContent = 'you see its clock run slower and its light turn redder and fainter,';     // the lamp glows steadily for them
+  updateFacts(); resize(); requestAnimationFrame(frame);
+  if (window.KerrTests) setTimeout(() => selfCheck().catch(e => { $('checkLine').textContent = 'The self-check could not run: ' + e.message; }), 1500);
+})();
+</script>
+</body>
+</html>
