@@ -16,7 +16,7 @@
   return {
     source: { name: 'Gravitational Wave Open Science Center', url: 'https://gwosc.org/eventapi/html/GWTC-1-confident/GW170817/', doi: 'https://doi.org/10.7935/82H3-HH23', licence: 'CC BY 4.0',
       files: [{key: "h1", site: "LIGO Hanford, Washington", name: "H-H1_GWOSC_4KHZ_R1-1187008867-32.hdf5", bytes: 1033434, sha256: "bd7599fb4b271f7d099786c099c9f83937aa4fecdbd7a6a61fe5a746343114d7"}, {key: "l1", site: "LIGO Livingston, Louisiana", name: "L-L1_GWOSC_4KHZ_R1-1187008867-32.hdf5", bytes: 1036666, sha256: "8d4d7ece1e4e7c7c636dc30fbf947448516eeda47a0cee96573ac548aeeae669"}] },
-    facts: {raw: {h1: 5.33e-19, l1: 1.15e-19}, pieces: {h1: 29, l1: 25}, cut: {l1: [1.1, 0.1, 0.1]}, noise: {tries: 25, middle: 4, highest: 4.7}},
+    facts: {raw: {h1: 5.33e-19, l1: 1.15e-19}, pieces: {h1: 29, l1: 25}, cut: {l1: [1.1, 0.1, 0.1]}, noise: {tries: 25, middle: 4.2, highest: 4.7}},
     rate: 1024, step: 0.05, end: 15.43,
     noise: { df: 0.25, unit: 1e-26,
       h1: [
