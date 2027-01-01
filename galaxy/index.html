@@ -15,6 +15,7 @@
   #side h2 { margin: 12px 0 4px; font-size: 15px; font-weight: 600; }
   #side .row { grid-template-columns: 92px 1fr 84px; }
   #side .note { margin: 0 0 9px; }
+  #tries { gap: 5px; margin: 0 0 6px; }
   .view { grid-area: view; position: relative; overflow: hidden; min-width: 0; min-height: 0; }
   #sky { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
   #sky:active { cursor: grabbing; }
@@ -56,7 +57,7 @@
   <div class="title" id="head">
     <a href="../index.html">← SPACE</a>
     <h1>Build the Milky Way</h1>
-    <p>Gas falls into dark matter, and its own pull does the rest.</p>
+    <p>Gas settles into a turning disk. Watch gravity shape it.</p>
   </div>
   <div class="view" id="view">
     <canvas id="sky" tabindex="0" role="img" aria-label="The galaxy as it grows. Drag to turn it, arrow keys work too"></canvas>
@@ -80,6 +81,9 @@
   </div>
   <div id="side">
     <div class="chips"><button type="button" id="home">Milky Way settings</button></div>
+    <h2>Try this</h2>
+    <div class="chips" id="tries" role="group" aria-label="Experiments"></div>
+    <p class="note" id="tryNote" role="status">Each of these starts a new galaxy with one thing changed.</p>
     <h2>Dark matter</h2>
     <div class="row"><label for="halo">Amount</label><input type="range" id="halo" min="0" max="1000"><output id="haloO"></output></div>
     <p class="note" id="haloNote"></p>
@@ -96,20 +100,20 @@
 
 <main class="page">
   <p class="lead">A galaxy is mostly something you cannot see. Around the Milky Way lies a huge ball of dark matter, called a halo. Ordinary gas fell into it, cooled, and settled into a turning disk, and the disk made stars. Here you can let that happen, with other amounts of dark matter, another spin, or another black hole.</p>
-  <p>You may have expected the black hole to come first. It matters less than it seems: its own pull reaches only a tiny way into the galaxy. What a heavy one can do is stop a galaxy's growth: its winds blow gas out and keep the rest too hot to fall in.</p>
+  <p>You may have expected the black hole to come first. It matters less than it seems: its own pull dominates only very near the centre. What a heavy one can do is stop a galaxy's growth: its winds blow gas out and keep the rest too hot to fall in.</p>
 
   <h2>How close does it come?</h2>
-  <p>The same quantities in the galaxy above and in the real Milky Way. “Put in” means that the page sets it by a rule. “Came out” means that the page does not set it directly, though the rules further down steer it.</p>
+  <p>The same quantities in the galaxy above and in the real Milky Way. “Put in” means that the page sets it by a rule. “Came out” means that the page does not set it directly, but it is not a prediction either: some of the rules further down were adjusted until the galaxy looked like ours.</p>
   <div class="scroll-x"><table class="grid" id="compare"><thead><tr><th>What</th><th style="text-align:right">Yours now</th><th style="text-align:right">Milky Way, measured</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="verdict"></p>
 
   <h2>How fast things circle</h2>
   <figure class="card" style="margin:0"><canvas class="plot" id="plot" role="img" aria-label="Circular speed against distance from the centre"></canvas>
     <ul class="keys"><li><svg width="26" height="14"><path d="M1 7h24" stroke="#ffb36b" stroke-width="2.4"/></svg><span>Everything in your galaxy together</span></li><li><svg width="26" height="14"><path d="M1 7h24" stroke="#8a90a2" stroke-width="2" stroke-dasharray="5 4"/></svg><span>Its dark matter alone</span></li><li><svg width="26" height="14"><circle cx="13" cy="7" r="3" fill="#9fd0ff"/></svg><span>Measured in the Milky Way</span></li></ul></figure>
-  <p style="margin-top:12px">If only the stars and the gas pulled, the curve would fall off steeply on the right. It hardly does, in the real galaxy too. That is one of the reasons to believe in dark matter. With the Milky Way settings the curve here runs too high far out: by about 5% at 50,000 light-years and about 10% at the edge of the diagram. Lately the far end has been argued about: two teams find that the speed drops faster out there, which would mean much less dark matter.</p>
+  <p style="margin-top:12px">In a galaxy like ours, stars and gas alone would give much lower speeds far out. The measured speeds fall much more slowly. The lines show how fast something must go to stay on a circle at each distance. That is one of the reasons to believe in dark matter. With the Milky Way settings the curve here runs too high far out: by about 5% at 50,000 light-years and about 10% at the edge of the diagram. Lately the far end has been argued about: two teams find that the speed drops faster out there, which would mean much less dark matter.</p>
 
   <h2>Speed test</h2>
-  <p>How many stars can your device follow while you watch? The test times two ways of working. In the first, every star feels the pull of all the others, and arms and a bar can form. In the second, stars only follow the pull of the dark matter and the bulge. That is less work, but nothing ever forms. The page uses the first way.</p>
+  <p>How many stars can your device follow while you watch? The test times two ways of working. In the first, every star feels the pull of all the others, and arms and a bar can form. In the second, the disk's own pull along its plane is switched off. That is less work, and stars still form and circle, but no clear bar or arms develop. The page uses the first way.</p>
   <div class="chips"><button type="button" class="lead" id="test">Run the speed test</button></div>
   <p class="note" id="advice" role="status"></p>
   <div class="scroll-x" id="speedBox" hidden><table class="grid" id="speed"><thead><tr><th>Stars</th><th style="text-align:right">All pull on each other</th><th style="text-align:right">Orbits only</th><th style="text-align:right">Drawing</th><th style="text-align:right">A whole galaxy</th></tr></thead><tbody></tbody></table></div>
@@ -120,9 +124,10 @@
     <li><b>Worked out:</b> how every star and gas cloud of the disk moves, under the pull of all the others. The bar and the arms grow out of that. Each dot stands for <span data-v="unit"></span> Suns. Where gas is dense, it turns into stars, as fast as in nearby galaxies.</li>
     <li><b>Put in:</b> the dark matter and the small round bulge. They pull, but they do not react, as real dark matter does. The dark matter also has its full mass from the start, while real halos grow for billions of years.</li>
     <li><b>Put in:</b> how much gas arrives, and when. The supply peaks early and then fades. How many stars a halo of a given mass makes is taken from an average over many galaxies, and the Milky Way lies <span data-v="luck"></span> above it, so the page keeps it there.</li>
-    <li><b>Put in:</b> how wide the disk becomes, from a formula of 1998: gas that keeps its spin while it sinks ends up farther out if it had more. Newer simulations disagree on how well this holds, and some find hardly any link.</li>
-    <li><b>Put in:</b> the black hole's switch. In one large simulated universe, IllustrisTNG, galaxies stop making stars once their hole has more than about <span data-v="quench"></span> Suns. Here the supply of gas ends at that moment, and most of the gas in the disk is removed over the next billion years, as if blown out. In nature it is surely less tidy. The hole itself grows on a fixed schedule to the mass on the slider, even after the gas has stopped.</li>
-    <li><b>Chosen by trial:</b> gas clouds lose their random motion when they meet, but on this page not within <span data-v="core"></span> light-years of the centre. If they did there too, gas would pile up in the middle and no bar could live. So the bar grows by itself, but only because of this rule.</li>
+    <li><b>Put in:</b> how far out the gas settles, from a formula of 1998: gas that keeps its spin while it sinks ends up farther out if it had more. Later gas lands farther out, so the disk grows from the inside out. Newer simulations disagree on how well this holds, and some find hardly any link.</li>
+    <li><b>Put in:</b> the black hole's switch. In one large simulated universe, IllustrisTNG, galaxies whose hole has more than about <span data-v="quench"></span> Suns are much more likely to have stopped making stars. Here that mass is a simple switch: the supply of gas ends at that moment, and most of the gas in the disk is removed over the next billion years, as if blown out. In nature it is surely less tidy. The hole itself grows on a fixed schedule to the mass on the slider, even after the gas has stopped.</li>
+    <li><b>Chosen by trial:</b> gas clouds lose their random motion when they meet, but on this page not within <span data-v="core"></span> light-years of the centre. When we let them do so there too, too much gas gathered in the middle in our trials and the bar disappeared. So the bar grows by itself, but we chose this rule to let it survive. It says nothing about real bars.</li>
+    <li><b>Also chosen by trial, while looking at the real Milky Way:</b> when the supply of gas peaks, how small the bulge is, how much the pull is blurred at short distances, and how restless the gas is. So part of the match in the table above is fitted, not foretold.</li>
     <li><b>Only drawn:</b> the way the gas comes down, and the colours. Young stars are drawn blue, old ones yellow. The glow of the disk is drawn as thick as in real galaxies, because the calculation keeps its stars too close to one plane.</li>
     <li><b>Missing:</b> collisions with other galaxies, exploding stars that blow gas about, the hole's jets, and everything smaller than about <span data-v="soft"></span> light-years. Big round galaxies without a disk form by collisions, so you cannot make one here.</li>
   </ul>
@@ -149,14 +154,14 @@
 
   // ---------- what is chosen ----------
   const scales = { halo: [v => 10 ** v, Math.log10, X.LIMITS.halo], spin: [v => Math.exp(v), Math.log, X.LIMITS.spin.map(Math.log)], hole: [v => 10 ** v, Math.log10, X.LIMITS.hole] };
-  const HOME = { halo: X.HOME.M200, spin: X.HOME_SPIN, hole: MW.hole }; let want = { ...HOME }, stars = 10000, s = null, m = null, seen = { bar: 0 };
+  const HOME = { halo: X.HOME.M200, spin: X.HOME_SPIN, hole: MW.hole }; const PLAIN = { pull: true, dark: true }; let want = { ...HOME, ...PLAIN }, tried = '', stars = 10000, s = null, m = null, seen = { bar: 0 };
   const show = k => { const [, back, [a, b]] = scales[k]; $(k).value = Math.round(1000 * (back(want[k]) - a) / (b - a)); };
-  const near = (k, w) => Math.abs(Math.log(w[k] / HOME[k])) < (k === 'halo' ? 0.02 : 0.03), isHome = () => ['halo', 'spin', 'hole'].every(k => near(k, want));
+  const near = (k, w) => Math.abs(Math.log(w[k] / HOME[k])) < (k === 'halo' ? 0.02 : 0.03), isHome = () => want.pull && want.dark && ['halo', 'spin', 'hole'].every(k => near(k, want));
   function tell() {                                                       // the words beside the sliders
     const p = X.plan(want), stop = X.stopTime(p); put($('haloO'), big(p.halo)); put($('spinO'), sig(p.spin)); put($('holeO'), big(p.hole)); $('halo').setAttribute('aria-valuetext', `${big(p.halo)} Suns`); $('spin').setAttribute('aria-valuetext', sig(p.spin)); $('hole').setAttribute('aria-valuetext', `${big(p.hole)} Suns today`);
-    put($('haloNote'), `${big(p.halo)} Suns of dark matter. A halo like that has gas for about ${big(p.stars)} Suns of stars.` + (near('halo', want) ? ' This is the usual estimate for the Milky Way; some new ones are several times lower.' : ''));
-    put($('spinNote'), `${p.spin < X.SPIN.middle * 0.75 ? 'Less than most halos have' : p.spin > X.SPIN.middle * 1.35 ? 'More than most halos have' : 'An ordinary spin'}. By the formula the disk gets ${p.Rd < MW.discScale * 0.93 ? `smaller than ours, ${sig(p.Rd / MW.discScale)} times as wide` : p.Rd > MW.discScale * 1.07 ? `wider than ours, ${sig(p.Rd / MW.discScale)} times` : 'about as wide as ours'}.`);
-    const ratio = p.hole / p.usual; put($('holeNote'), (ratio > 3 ? `About ${sig(ratio, 1)} times heavier than usual for such a bulge.` : ratio < 1 / 3 ? `About ${sig(1 / ratio, 1)} times lighter than usual for such a bulge.` : 'About what is usual for such a bulge.') + (isFinite(stop) ? ` It passes ${big(X.QUENCH)} Suns ${sig(stop)} billion years after the Big Bang, and then the gas stops coming.` : ' Too light to stop the gas from coming.'));
+    $('halo').parentElement.style.opacity = p.dark ? '' : '.4'; put($('haloNote'), !p.dark ? 'Switched off for this experiment. Move a slider to bring it back.' : `${big(p.halo)} Suns of dark matter. For a halo like that we choose a gas supply aimed at about ${big(p.stars)} Suns of stars.` + (near('halo', want) ? ' This is the usual estimate for the Milky Way; some new ones are several times lower.' : ''));
+    put($('spinNote'), `${p.spin < X.SPIN.middle * 0.75 ? 'Less than most halos have' : p.spin > X.SPIN.middle * 1.35 ? 'More than most halos have' : 'An ordinary spin'}. By the formula the gas lands spread over ${p.Rd < MW.discScale * 0.93 || p.Rd > MW.discScale * 1.07 ? `${sig(p.Rd / MW.discScale)} times the width of ours` : 'about the width of ours'}.`);
+    const ratio = p.hole / p.usual; put($('holeNote'), (ratio > 3 ? `About ${sig(ratio, 1)} times heavier than usual for such a bulge.` : ratio < 1 / 3 ? `About ${sig(1 / ratio, 1)} times lighter than usual for such a bulge.` : 'About what is usual for such a bulge.') + (isFinite(stop) ? ` It passes ${big(X.QUENCH)} Suns ${sig(stop)} billion years after the Big Bang, and then the gas stops coming.` : ' That is below the mass at which this page cuts off the gas.'));
     $('visit').href = `../black-hole/index.html?m=${p.hole.toPrecision(4)}&a=${HOLE_SPIN}`; $('home').classList.toggle('on', isHome());
   }
 
@@ -164,7 +169,7 @@
 
   // ---------- the run ----------
   let atHome = true, playing = !calm, pace = 180, rush = false, owed = 0, costs = 3, last = 0, dirty = true, measured = -1e9;
-  function begin() { s = X.create(X.plan(want), { N: stars }); m = X.measure(s); seen = { bar: 0 }; measured = -1e9; owed = 0; rush = false; dirty = true; put($('clock'), ''); words(); facts(); fill({ unit: big(s.unit), core: sig(X.CORE * s.p.Rd * KPC_LY), soft: sig(s.F.eps * KPC_LY) }); atHome = isHome(); }
+  function begin() { s = X.create(X.plan(want), { N: stars, pull: want.pull }); m = X.measure(s); seen = { bar: 0 }; measured = -1e9; owed = 0; rush = false; dirty = true; put($('clock'), ''); words(); facts(); fill({ unit: big(s.unit), core: sig(X.CORE * s.p.Rd * KPC_LY), soft: sig(s.F.eps * KPC_LY) }); atHome = isHome(); }
   const done = () => X.over(s);
   function work(budget, most) {                                           // steps until the time is used up or enough are done
     const t = performance.now(); let n = 0; while (n < most && !done()) { X.step(s); n++; if (performance.now() - t > budget) break; } if (n) { costs = costs * 0.9 + 0.1 * (performance.now() - t) / n; dirty = true; } return n;
@@ -181,24 +186,24 @@
     put($('clock'), done() ? `Today, ${X.AGE} billion years after the Big Bang` : `${t.toFixed(1)} billion years after the Big Bang`); $('way').firstChild.style.width = `${clamp((s.t - s.began) / (X.AGE * 1000 - s.began), 0, 1) * 100}%`;
     put($('play'), playing || rush ? '❚❚ Pause' : done() ? '▶ Play again' : '▶ Play'); put($('today'), rush ? 'Working…' : 'Straight to today'); $('today').disabled = done() || rush;
     const bar = seen.bar >= X.BAR && live > 1500 && Math.min(m.barLength, 99) > 0.8 * s.p.Rd;
-    put($('caption'), rush ? 'Working it out as fast as this device can…' : done() ? (quiet ? `Your galaxy today: its black hole cut off the gas ${sig(X.AGE - s.stop / 1000)} billion years ago. No young blue stars are left.` : `Your galaxy today. ${bar ? `A bar about ${lightYears(2 * m.barLength)} long crosses the middle.` : 'It has no clear bar.'} It makes about ${sig(m.rate)} Suns of new stars a year. ${atHome ? 'Further down you can see how close that comes to the real Milky Way.' : 'Further down it stands beside the real Milky Way.'}`)
-      : live < 50 && !quiet ? 'Dark matter has pulled together into a halo. It cannot be seen. Gas is on its way down into it; this part is only drawn.'
-      : quiet ? (gas > 0.02 * s.p.disc ? `The black hole has passed ${big(X.QUENCH)} Suns. No more gas comes in, and its winds clear out most of what is there.` : 'The gas is gone, and no new stars form. The blue ones have died, and the old yellow ones go on circling.')
+    put($('caption'), rush ? 'Working it out as fast as this device can…' : done() && tried ? TRY[tried].came() : done() ? (quiet ? `Your galaxy today: its black hole cut off the gas ${sig(X.AGE - s.stop / 1000)} billion years ago. ${m.rate > 0 ? 'A few young stars are still forming from what is left.' : 'No stars have formed in the last half-billion years.'}` : `Your galaxy today. ${bar ? `The middle looks like a bar, roughly ${lightYears(2 * m.barLength)} across.` : 'It has no clear bar.'} Over the last half-billion years it made about ${sig(m.rate)} Suns of new stars a year. ${atHome ? 'Further down you can see how close that comes to the real Milky Way.' : 'Further down it stands beside the real Milky Way.'}`)
+      : live < 50 && !quiet ? !s.p.dark ? 'In nature the gas would hardly have gathered here without dark matter. For the experiment we let it arrive anyway.' : 'Dark matter has pulled together into a halo. It cannot be seen. Gas is on its way down into it; this part is only drawn.'
+      : quiet ? (gas > 0.02 * s.p.disc ? `The black hole has passed ${big(X.QUENCH)} Suns, where this page cuts off the gas. No more gas comes in, and its winds clear out most of what is there.` : 'Little gas is left. Few stars are born, if any, and the bright blue ones disappear. The old yellow ones go on circling.')
       : bar ? 'The pull of the stars on each other has drawn the middle of the disk out into a bar. It turns like a solid thing, though stars keep streaming through it.'
       : t < 3 ? 'The first gas has settled into a small turning disk, and young blue stars light up in it. The round bulge in the middle forms at the same time.'
-      : 'The disk grows from the inside out. Gas gathers wherever the pull of the stars is a little stronger. Such places can wind up into arms, and fade again.');
+      : !s.pull ? 'Stars form and circle, but they do not feel each other. Small uneven patches are smeared out instead of growing.' : 'Later gas lands farther out, so the disk grows from the inside out. Stars and gas pull together into patches, which can stretch into arms and fade again.');
   }
   function facts() {
-    const pull = 0.56 * X.curve(s, [1])[0], reach = X.ruled(m.hole, pull), rows = [['Stars', `${big(m.stars)} Suns`], ['Gas in the disk', `${big(m.gas)} Suns`], ['New stars a year', m.rate > 0.05 ? `${sig(m.rate)} Suns` : 'none'], ['Waiting to fall in', `${big((s.count[X.WAIT] - (s.nb - s.count[X.BULGE]) + s.count[X.FALL]) * s.unit * (s.t > s.stop ? 0 : 1))} Suns`], ['Reach of the hole’s pull', `${sig(reach * KPC_LY)} light-years`]];
+    const pull = 0.56 * X.curve(s, [1])[0], reach = X.ruled(m.hole, pull), rows = [['Stars', `${big(m.stars)} Suns`], ['Gas in the disk', `${big(m.gas)} Suns`], ['New stars a year', m.rate > 0.05 ? `${sig(m.rate)} Suns` : 'none'], ['Waiting to fall in', `${big((s.count[X.WAIT] - (s.nb - s.count[X.BULGE]) + s.count[X.FALL]) * s.unit * (s.t > s.stop ? 0 : 1))} Suns`], ['The hole’s pull dominates within', `${sig(reach * KPC_LY)} light-years`]];
     $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); compare(); plot();
   }
 
   // ---------- beside the real one ----------
   function compare() {
     const B = v => sig(v / 1e9, 3), on = s.t > 3000, n = (v, f = sig) => !on ? '…' : isFinite(v) ? f(v) : 'too few stars', barred = on && m.bar >= X.BAR;
-    const rows = [['Stars, billion Suns', n(m.stars, B), `${B(MW.stars)} ± ${B(MW.starsError)}`, 'partly put in: stars and gas together'], ['Gas in the disk, billion Suns', n(m.gas, B), `about ${B(MW.gas)}`, 'came out: what is not yet stars'], ['New stars, Suns a year', n(m.rate), `${MW.rate[0].toFixed(1)} ± ${MW.rate[1]}`, 'follows mostly from the supply that is put in'],
-      ['Scale of the disk, light-years', n(m.scale * KPC_LY), `${sig(MW.discScale * KPC_LY)} ± ${sig(MW.scaleError * KPC_LY)}`, 'put in, then left to itself'], ['From the centre to the end of the bar, light-years', on ? barred ? sig(m.barLength * KPC_LY) : 'no clear bar' : '…', `${sig(MW.bar[0] * KPC_LY)} ± ${sig(MW.bar[1] * KPC_LY)}`, 'came out, with one rule chosen so that it can'],
-      ['Circling speed at the Sun’s distance, km/s', n(m.sunSpeed, v => sig(v, 3)), `${Math.round(MW.sunSpeed[0])} to ${Math.round(MW.sunSpeed[1])}`, 'partly put in: dark matter gives nearly half of the pull'], ['Random speed of stars there, km/s', n(m.sunSpread), `${MW.spread[0]} (thin disk) to ${MW.spread[1]} (thick)`, 'came out'], ['Black hole, million Suns', sig(m.hole / 1e6), sig(MW.hole / 1e6, 2), 'put in']];
+    const rows = [['Stars, billion Suns', n(m.stars, B), `${B(MW.stars)} ± ${B(MW.starsError)}`, 'partly put in: stars and gas together'], ['Gas in the disk, billion Suns', n(m.gas, B), `about ${B(MW.gas)}`, 'came out: what is not yet stars'], ['New stars, Suns a year, over the last 500 million years', n(m.rate), `${MW.rate[0].toFixed(1)} ± ${MW.rate[1]}`, 'follows mostly from the supply that is put in'],
+      ['Scale of the disk, light-years', n(m.scale * KPC_LY), `${sig(MW.discScale * KPC_LY)} ± ${sig(MW.scaleError * KPC_LY)}`, 'put in, then left to itself'], ['Centre to the end of the bar, estimated, light-years', on ? barred ? sig(m.barLength * KPC_LY) : 'no clear bar' : '…', `${sig(MW.bar[0] * KPC_LY)} ± ${sig(MW.bar[1] * KPC_LY)}`, 'came out, with one rule chosen so that it can'],
+      ['Circling speed at the Sun’s distance, km/s', n(m.sunSpeed, v => sig(v, 3)), `${Math.round(MW.sunSpeed[0])} to ${Math.round(MW.sunSpeed[1])}`, 'partly put in: at the Milky Way settings dark matter gives nearly half of the pull'], ['Random speed of stars there, km/s', n(m.sunSpread), `${MW.spread[0]} (thin disk) to ${MW.spread[1]} (thick)`, 'came out'], ['Black hole, million Suns', sig(m.hole / 1e6), sig(MW.hole / 1e6, 2), 'put in']];
     $('compare').tBodies[0].innerHTML = rows.map(r => `<tr><td>${r[0]}<span class="note">${r[3]}</span></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('');
     put($('verdict'), !done() ? 'Let it run to today before you compare.' : !atHome ? 'These are your settings, so it need not look like the Milky Way.' : `Off the mark: ${[Math.abs(m.gas / MW.gas - 1) > 0.2 && `the gas (${sig(m.gas / MW.gas)} times the real amount)`, Math.abs(m.rate - MW.rate[0]) > MW.rate[1] && 'the rate of new stars', Math.abs(m.stars - MW.stars) > MW.starsError && 'the mass of the stars', Math.abs(m.scale - MW.discScale) > MW.scaleError && 'the scale of the disk', (m.bar < X.BAR || Math.abs(m.barLength - MW.bar[0]) > MW.bar[1] + m.ring / 2) && 'the bar', (m.sunSpeed < MW.sunSpeed[0] - 1 || m.sunSpeed > MW.sunSpeed[1] + 1) && 'the circling speed', (m.sunSpread < MW.spread[0] || m.sunSpread > MW.spread[1]) && 'the random speeds'].filter(Boolean).join(', ') || 'nothing in this list'}. Arms come and go, so their shape today is chance.`);
   }
@@ -206,7 +211,7 @@
     const c = $('plot'), w = c.clientWidth, h = c.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (!w) return; c.width = w * r; c.height = h * r; const x = c.getContext('2d'); x.scale(r, r); x.clearRect(0, 0, w, h);
     const rs = Array.from({ length: 80 }, (_, i) => 0.25 * (i + 1)), all = X.curve(s, rs), dark = rs.map(R => Math.sqrt(X.G_KMS * X.haloMass(s.p, R) / R)), top = Math.max(300, 50 * Math.ceil(Math.max(...all) / 50 + 0.2)), L = 44, T = 12, B = 34, px = R => L + (w - L - 12) * R / 20, py = v => T + (h - T - B) * (1 - v / top);
     x.font = '11px ' + (css('--mono') || 'monospace'); x.fillStyle = css('--muted'); x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1; x.textAlign = 'right'; for (let v = 0; v <= top; v += 100) { x.beginPath(); x.moveTo(L, py(v)); x.lineTo(w - 12, py(v)); x.stroke(); x.fillText(v, L - 7, py(v) + 4); } x.textAlign = 'center'; for (const k of [0, 20, 40, 60]) x.fillText(k ? k + ',000' : '0', px(k * 1000 / KPC_LY), h - B + 16); x.textAlign = 'right'; x.fillText('light-years from the centre', w - 12, h - 3); x.textAlign = 'left'; x.fillText('km/s', L + 5, T + 9);
-    const line = (ys, colour, wide, dash) => { x.strokeStyle = colour; x.lineWidth = wide; x.setLineDash(dash); x.beginPath(); rs.forEach((R, i) => x.lineTo(px(R), py(ys[i]))); x.stroke(); x.setLineDash([]); }; line(dark, css('--muted'), 2, [5, 4]); line(all, css('--accent'), 2.4, []);
+    const line = (ys, colour, wide, dash) => { x.strokeStyle = colour; x.lineWidth = wide; x.setLineDash(dash); x.beginPath(); rs.forEach((R, i) => x.lineTo(px(R), py(ys[i]))); x.stroke(); x.setLineDash([]); }; if (s.p.dark) line(dark, css('--muted'), 2, [5, 4]); line(all, css('--accent'), 2.4, []);
     x.fillStyle = x.strokeStyle = '#9fd0ff'; x.lineWidth = 1; for (const [R, v, e] of MW.curve) { x.beginPath(); x.arc(px(R), py(v), 2.3, 0, 7); x.fill(); x.beginPath(); x.moveTo(px(R), py(v - e)); x.lineTo(px(R), py(v + e)); x.stroke(); }
   }
 
@@ -234,9 +239,22 @@
   document.querySelectorAll('[data-pace]').forEach(b => { b.onclick = () => { pace = +b.dataset.pace; marks(); }; });
   document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { goal.el = b.dataset.view === 'top' ? 1.5 : 0.03; }; });
   $('gas').onclick = () => { gasOnly = flip('gas', !gasOnly); }; $('sun').onclick = () => { sunRing = flip('sun', !sunRing); }; $('bare').onclick = () => { const on = flip('bare', !$('view').classList.contains('bare')); $('view').classList.toggle('bare', on); put($('bare'), on ? 'Show text' : 'Hide text'); };
-  for (const k in scales) { $(k).oninput = () => { const [f, , [a, b]] = scales[k]; want[k] = f(a + (b - a) * $(k).value / 1000); if (near(k, want)) want[k] = HOME[k]; tell(); }; $(k).onchange = () => { begin(); frameIt(); playing = true; words(); }; }
-  $('home').onclick = () => { want = { ...HOME }; for (const k in scales) show(k); tell(); begin(); frameIt(); playing = true; words(); };
+  for (const k in scales) { $(k).oninput = () => { const [f, , [a, b]] = scales[k]; want[k] = f(a + (b - a) * $(k).value / 1000); if (near(k, want)) want[k] = HOME[k]; Object.assign(want, PLAIN); tried = ''; tell(); tellTry(); }; $(k).onchange = () => { begin(); frameIt(); playing = true; words(); }; }
+  $('home').onclick = () => { want = { ...HOME, ...PLAIN }; tried = ''; tellTry(); for (const k in scales) show(k); tell(); begin(); frameIt(); playing = true; words(); };
   const frameIt = () => { goal.dist = FAR * clamp(s.p.Rd / MW.discScale, 0.55, 2.8); };          // the whole disk in the picture
+  // ---------- experiments: one thing changed, what to watch for, and what came of it (from this run, not from memory) ----------
+  const edge = MW.curve[MW.curve.length - 1], here = () => X.curve(s, [MW.sun, edge[0]]), TRY = {
+    pull: { name: 'No pull between stars', change: { pull: false }, watch: 'We switch off the pull of the disk’s stars and gas on each other. Watch whether a bar or arms appear.',
+      came: () => m.bar < X.BAR ? 'No bar and no strong arms. Without the disk’s own gravity the small uneven patches never grew. In nature a passing galaxy can raise arms as well, but there is none on this page.' : 'A lopsided middle appeared even so. That is chance, so try it again with more stars.' },
+    dark: { name: 'No dark matter', change: { dark: false }, watch: 'The same gas arrives, but the dark matter does not pull. Watch the speed curve further down. Nature could not do this: without dark matter the gas would hardly have gathered.',
+      came: () => { const [a, b] = here(); return `At the Sun’s distance things now circle at ${Math.round(a)} km/s, and at ${Math.round(b)} far out. In the real Milky Way it is about ${Math.round(MW.sunSpeed[0])} and ${Math.round(edge[1])}.${edge[1] > Math.SQRT2 * b ? ' Out there, stars as fast as the real ones would fly away. Something unseen must hold them.' : ''}`; } },
+    hole: { name: 'A giant black hole', change: { hole: 1e9 }, watch: 'A black hole that reaches a billion Suns. Our rule cuts off the gas early. Watch the blue young stars fade.',
+      came: () => `The gas was cut off ${sig(X.AGE - s.stop / 1000)} billion years ago, and ${m.rate > 0 ? 'hardly any stars form' : 'no stars have formed for a long time'}. Only ${big(m.stars)} Suns of stars were made. That a heavy hole does this is a rule we put in, so this shows the idea and does not prove it.` },
+    spin: { name: 'Fast-spinning dark matter', change: { spin: 0.1 }, watch: 'The same gas, but spread much wider by the formula. Watch whether the disk still makes a bar.',
+      came: () => `${isFinite(m.scale) ? `The disk is about ${sig(m.scale / MW.discScale)} times as wide as ours. ` : ''}${m.bar < X.BAR ? 'Spread so thin, it built no bar.' : 'It built a bar even so.'} In two sharper test runs of ours no bar came for 11 billion years, and then one of them grew one. So a wide disk is slower to make a bar, not unable to.` } };
+  const tellTry = () => { put($('tryNote'), tried ? TRY[tried].watch : 'Each of these starts a new galaxy with one thing changed.'); $('tries').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === tried); b.setAttribute('aria-pressed', b.dataset.t === tried); }); };
+  const attempt = k => { want = { ...HOME, ...PLAIN, ...TRY[k].change }; tried = k; for (const i in scales) show(i); tell(); tellTry(); begin(); frameIt(); playing = true; words(); };
+  $('tries').innerHTML = Object.entries(TRY).map(([k, t]) => `<button type="button" data-t="${k}">${t.name}</button>`).join(''); $('tries').querySelectorAll('button').forEach(b => { b.onclick = () => attempt(b.dataset.t); }); tellTry();
   const choose = n => { stars = n; marks(); begin(); playing = true; words(); };
   $('counts').innerHTML = COUNTS.map(n => `<button type="button" data-n="${n}">${n.toLocaleString('en-US')} stars</button>`).join(''); $('counts').querySelectorAll('button').forEach(b => { b.onclick = () => choose(+b.dataset.n); });
 
@@ -260,7 +278,7 @@
 
   // ---------- start ----------
   for (const k in scales) show(k); tell();
-  const PAGE = window.PAGE = { get s() { return s; }, get m() { return m; }, get v() { return v; }, cam, goal, draw, test, choose, begin, work, set: w => { want = { ...HOME, ...w }; for (const k in scales) show(k); tell(); begin(); frameIt(); }, stop: () => { playing = rush = false; words(); }, get stars() { return stars; }, get playing() { return playing; }, settle: () => { m = X.measure(s); seen.bar = m.bar; words(); facts(); dirty = true; } };
+  const PAGE = window.PAGE = { attempt, get tried() { return tried; }, get s() { return s; }, get m() { return m; }, get v() { return v; }, cam, goal, draw, test, choose, begin, work, set: w => { want = { ...HOME, ...PLAIN, ...w }; for (const k in scales) show(k); tell(); begin(); frameIt(); }, stop: () => { playing = rush = false; words(); }, get stars() { return stars; }, get playing() { return playing; }, settle: () => { m = X.measure(s); seen.bar = m.bar; words(); facts(); dirty = true; } };
   (async () => { const asked = +new URLSearchParams(location.search).get('stars'); if (asked >= 1000) stars = clamp(Math.round(asked), 1000, 40000); else { const r = (await time(10000, true, 6)).ms; stars = r < 2.6 ? 20000 : r < 5 ? 10000 : 5000; if (r > 9) thrift = 0.75; }      // a first guess; the speed test tells more
     marks(); begin(); fit(); new ResizeObserver(() => { fit(); plot(); }).observe($('view')); requestAnimationFrame(t => { last = t; frame(t); }); })();
 })();
