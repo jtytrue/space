@@ -27,8 +27,10 @@
   #trouble { position: absolute; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; color: var(--muted); }
   #controls { grid-area: controls; border-radius: 0; border-width: 1px 0 0 1px; padding: 10px 14px; }
   #caption { margin: 0 0 9px; font-size: 14px; line-height: 1.45; min-height: 2.9em; max-width: 900px; text-wrap: pretty; }
-  #way { height: 3px; margin: 9px 0 0; border-radius: 2px; background: var(--border); overflow: hidden; }
-  #way i { display: block; height: 100%; width: 0; background: var(--accent); }
+  #real.ask { border-color: var(--accent); color: var(--accent); }
+  #way { display: block; width: 100%; height: 22px; margin: 5px 0 -4px; cursor: grab; } #way:active { cursor: grabbing; }
+  #look { margin: 8px 0 0; } #look summary { font-size: 12.5px; } #look ul { margin: 4px 0 0; padding: 0 0 0 16px; font-size: 12px; line-height: 1.45; color: var(--muted); } #look b { color: var(--text); font-weight: 600; }
+  .view .mark.arm { color: #cfe3ff; transform-origin: 0 0; } .view .mark.arm.us { color: var(--accent); font-weight: 600; }
   #controls .chips { align-items: center; gap: 6px; }
   #controls .chips > span { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-right: 8px; }
   #controls .chips .note { margin: 0 2px 0 0; }
@@ -75,12 +77,19 @@
       <button type="button" id="today">Straight to today</button>
       <span role="group" aria-label="Pace"><span class="note">Pace</span><button type="button" data-pace="60">Slow</button><button type="button" data-pace="180">Normal</button><button type="button" data-pace="500">Fast</button></span>
       <span role="group" aria-label="View"><span class="note">View</span><button type="button" data-view="top">From above</button><button type="button" data-view="side">From the side</button><button type="button" id="nearer" aria-label="Nearer">+</button><button type="button" id="farther" aria-label="Farther away">−</button></span>
-      <span><button type="button" id="gas" aria-pressed="false">Show the gas</button><button type="button" id="sun" aria-pressed="false">Where the Sun is</button><button type="button" id="bare" aria-pressed="false">Hide text</button></span>
+      <span><button type="button" id="real" aria-pressed="false">The real Milky Way</button><button type="button" id="gas" aria-pressed="false">Show the gas</button><button type="button" id="sun" aria-pressed="false">Where the Sun is</button><button type="button" id="bare" aria-pressed="false">Hide text</button></span>
     </div>
-    <div id="way" aria-hidden="true"><i></i></div>
+    <input type="range" id="way" min="0" max="1" step="1" value="0" aria-label="Time: drag to go back or forward">
   </div>
   <div id="side">
     <div class="chips"><button type="button" id="home">Milky Way settings</button></div>
+    <details id="look"><summary>What am I looking at?</summary><ul>
+      <li><b>The film:</b> 13 billion years in about a minute. Gas falls in, settles into a turning disk and becomes stars. Drag the bar under the picture to go back or forward.</li>
+      <li><b>Gold:</b> old stars. <b>Blue:</b> young ones, where gas is still turning into stars.</li>
+      <li><b>Dark lanes:</b> dust in front of the stars. You see it best from the side.</li>
+      <li><b>The bright middle:</b> the bulge, a round crowd of old stars. Long and narrow there means a bar.</li>
+      <li><b>One dot</b> is not one star. The computer follows clumps of about <span data-v="unit"></span> Suns, and each is drawn as several dots.</li>
+      <li><b>Dark matter</b> is never shown. You see only what its pull does.</li></ul></details>
     <h2>Try this</h2>
     <div class="chips" id="tries" role="group" aria-label="Experiments"></div>
     <p class="note" id="tryNote" role="status">Each of these starts a new galaxy with one thing changed.</p>
@@ -103,7 +112,7 @@
   <p>You may have expected the black hole to come first. It matters less than it seems: its own pull dominates only very near the centre. What a heavy one can do is stop a galaxy's growth: its winds blow gas out and keep the rest too hot to fall in.</p>
 
   <h2>How close does it come?</h2>
-  <p>The same quantities in the galaxy above and in the real Milky Way. “Put in” means that the page sets it by a rule. “Came out” means that the page does not set it directly, but it is not a prediction either: some of the rules further down were adjusted until the galaxy looked like ours.</p>
+  <p>To compare the looks, press “The real Milky Way” under the picture. Your galaxy will not have its arms in the same places. Where arms form depends on small accidents in the past, and nobody knows those for ours. What can be compared is how much there is and how fast it turns. The same quantities in the galaxy above and in the real Milky Way. “Put in” means that the page sets it by a rule. “Came out” means that the page does not set it directly, but it is not a prediction either: some of the rules further down were adjusted until the galaxy looked like ours.</p>
   <div class="scroll-x"><table class="grid" id="compare"><thead><tr><th>What</th><th style="text-align:right">Yours now</th><th style="text-align:right">Milky Way, measured</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="verdict"></p>
 
@@ -121,13 +130,14 @@
 
   <h2>What is worked out, and what is put in</h2>
   <ul class="cannot">
-    <li><b>Worked out:</b> how every star and gas cloud of the disk moves, under the pull of all the others. The bar and the arms grow out of that. Each dot stands for <span data-v="unit"></span> Suns. Where gas is dense, it turns into stars, as fast as in nearby galaxies.</li>
+    <li><b>Worked out:</b> how every star and gas cloud of the disk moves, under the pull of all the others. The bar and the arms grow out of that. Each particle stands for <span data-v="unit"></span> Suns and is drawn as several dots, scattered a little around its place. Where gas is dense, it turns into stars, as fast as in nearby galaxies.</li>
     <li><b>Put in:</b> the dark matter and the small round bulge. They pull, but they do not react, as real dark matter does. The dark matter also has its full mass from the start, while real halos grow for billions of years.</li>
     <li><b>Put in:</b> how much gas arrives, and when. The supply peaks early and then fades. How many stars a halo of a given mass makes is taken from an average over many galaxies, and the Milky Way lies <span data-v="luck"></span> above it, so the page keeps it there.</li>
     <li><b>Put in:</b> how far out the gas settles, from a formula of 1998: gas that keeps its spin while it sinks ends up farther out if it had more. Later gas lands farther out, so the disk grows from the inside out. Newer simulations disagree on how well this holds, and some find hardly any link.</li>
     <li><b>Put in:</b> the black hole's switch. In one large simulated universe, IllustrisTNG, galaxies whose hole has more than about <span data-v="quench"></span> Suns are much more likely to have stopped making stars. Here that mass is a simple switch: the supply of gas ends at that moment, and most of the gas in the disk is removed over the next billion years, as if blown out. In nature it is surely less tidy. The hole itself grows on a fixed schedule to the mass on the slider, even after the gas has stopped.</li>
     <li><b>Chosen by trial:</b> gas clouds lose their random motion when they meet, but on this page not within <span data-v="core"></span> light-years of the centre. When we let them do so there too, too much gas gathered in the middle in our trials and the bar disappeared. So the bar grows by itself, but we chose this rule to let it survive. It says nothing about real bars.</li>
     <li><b>Also chosen by trial, while looking at the real Milky Way:</b> when the supply of gas peaks, how small the bulge is, how much the pull is blurred at short distances, and how restless the gas is. So part of the match in the table above is fitted, not foretold.</li>
+    <li><b>The real Milky Way</b>, behind its button, is a drawing and not a run. Nobody has seen our galaxy from outside. The places of its arms come from the distances of <span data-v="masers"></span> groups of newborn stars, nearly all on our side of the centre. On the far side the arms are joined up by a reasoned guess. The length and the direction of the bar are measured too. How bright each part is, how the gas is shared out and the small knots and wobbles in the arms are our choice, for the eye.</li>
     <li><b>Only drawn:</b> the way the gas comes down, and the colours. Young stars are drawn blue, old ones yellow. The glow of the disk is drawn as thick as in real galaxies, because the calculation keeps its stars too close to one plane.</li>
     <li><b>Missing:</b> collisions with other galaxies, exploding stars that blow gas about, the hole's jets, and everything smaller than about <span data-v="soft"></span> light-years. Big round galaxies without a disk form by collisions, so you cannot make one here.</li>
   </ul>
@@ -168,25 +178,32 @@
   const fill = say => document.querySelectorAll('[data-v]').forEach(e => { if (e.dataset.v in say) put(e, String(say[e.dataset.v])); });
 
   // ---------- the run ----------
-  let atHome = true, playing = !calm, pace = 180, rush = false, owed = 0, costs = 3, last = 0, dirty = true, measured = -1e9;
-  function begin() { s = X.create(X.plan(want), { N: stars, pull: want.pull }); m = X.measure(s); seen = { bar: 0 }; measured = -1e9; owed = 0; rush = false; dirty = true; put($('clock'), ''); words(); facts(); fill({ unit: big(s.unit), core: sig(X.CORE * s.p.Rd * KPC_LY), soft: sig(s.F.eps * KPC_LY) }); atHome = isHome(); }
+  let atHome = true, playing = !calm, pace = 180, rush = false, aim = Infinity, owed = 0, costs = 3, last = 0, dirty = true, measured = -1e9;
+  const KEEP = 50; let kept = [], real = null, shown = false;                 // a moment to come back to, every 50 steps (100 million years)
+  function begin() { if (shown) reality(false); kept = []; aim = Infinity; s = X.create(X.plan(want), { N: stars, pull: want.pull }); m = X.measure(s); seen = { bar: 0 }; measured = -1e9; owed = 0; rush = false; dirty = true; put($('clock'), ''); words(); facts(); fill({ unit: big(s.unit), core: sig(X.CORE * s.p.Rd * KPC_LY), soft: sig(s.F.eps * KPC_LY) }); atHome = isHome(); $('way').max = Math.round((X.AGE * 1000 - s.began) / X.DT / KEEP); keep(); }
+  const gapOf = () => (stars > 20000 ? 2 : 1), keep = () => { const k = s.steps / KEEP; if (k % gapOf() === 0 && !kept[k]) kept[k] = X.save(s); };
+  function seek(k) {                                                       // to a moment already worked out at once; to a later one as fast as the device can
+    if (shown) reality(false); k = clamp(Math.round(k / gapOf()) * gapOf(), 0, +$('way').max); let from = k; while (from > 0 && !kept[from]) from--; if (from === k || s.steps > k * KEEP || from * KEEP > s.steps) X.load(s, kept[from]); rush = from < k; aim = rush ? k * KEEP : Infinity; owed = 0; measured = -1e9; dirty = true;
+  }
   const done = () => X.over(s);
   function work(budget, most) {                                           // steps until the time is used up or enough are done
-    const t = performance.now(); let n = 0; while (n < most && !done()) { X.step(s); n++; if (performance.now() - t > budget) break; } if (n) { costs = costs * 0.9 + 0.1 * (performance.now() - t) / n; dirty = true; } return n;
+    const t = performance.now(); let n = 0; while (n < most && !done() && s.steps < aim) { X.step(s); n++; if (s.steps % KEEP === 0) keep(); if (performance.now() - t > budget) break; } if (n) { costs = costs * 0.9 + 0.1 * (performance.now() - t) / n; dirty = true; } return n;
   }
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (testing) return;
-    if (rush) work(40, 1e9); else if (playing && !done()) { owed = Math.min(owed + dt * pace / X.DT, 40); owed -= work(13, Math.floor(owed)); }
+    if (rush) { work(40, 1e9); if (s.steps >= aim) { rush = false; aim = Infinity; measured = -1e9; } } else if (held) owed = 0; else if (playing && !done()) { owed = Math.min(owed + dt * pace / X.DT, 40); owed -= work(13, Math.floor(owed)); }
     if (done() && (playing || rush)) { playing = rush = false; measured = -1e9; dirty = true; }
-    if (s.t - measured >= 100) { m = X.measure(s); measured = s.t; seen.bar = m.bar; words(); facts(); }
+    if (Math.abs(s.t - measured) >= 100) { m = X.measure(s); measured = s.t; seen.bar = m.bar; words(); facts(); }
     if (glide()) dirty = true; if (dirty) { dirty = false; draw(); }
   }
   function words() {
     const t = s.t / 1000, quiet = s.t > s.stop, gas = s.count[X.GAS] * s.unit, live = s.count[X.STAR] + s.count[X.GAS];
-    put($('clock'), done() ? `Today, ${X.AGE} billion years after the Big Bang` : `${t.toFixed(1)} billion years after the Big Bang`); $('way').firstChild.style.width = `${clamp((s.t - s.began) / (X.AGE * 1000 - s.began), 0, 1) * 100}%`;
-    put($('play'), playing || rush ? '❚❚ Pause' : done() ? '▶ Play again' : '▶ Play'); put($('today'), rush ? 'Working…' : 'Straight to today'); $('today').disabled = done() || rush;
+    put($('clock'), done() ? `Today, ${X.AGE} billion years after the Big Bang` : `${t.toFixed(1)} billion years after the Big Bang`); if (!held) $('way').value = Math.round(s.steps / KEEP); $('way').setAttribute('aria-valuetext', $('clock').textContent);
+    put($('play'), playing || rush ? '❚❚ Pause' : done() ? '▶ Play again' : '▶ Play'); put($('today'), rush && aim === Infinity ? 'Working…' : 'Straight to today'); $('today').disabled = done() || rush;
+    $('real').classList.toggle('ask', done() && atHome && !shown);
+    if (shown) { put($('clock'), 'The real Milky Way, drawn from measurements'); put($('caption'), `Nobody has seen our galaxy from outside. This is drawn from measured distances: a bar in the middle, four long arms, and us beside a shorter one. The far side is a reasoned guess. Press the button again to go back to your galaxy.`); return; }
     const bar = seen.bar >= X.BAR && live > 1500 && Math.min(m.barLength, 99) > 0.8 * s.p.Rd;
-    put($('caption'), rush ? 'Working it out as fast as this device can…' : done() && tried ? TRY[tried].came() : done() ? (quiet ? `Your galaxy today: its black hole cut off the gas ${sig(X.AGE - s.stop / 1000)} billion years ago. ${m.rate > 0 ? 'A few young stars are still forming from what is left.' : 'No stars have formed in the last half-billion years.'}` : `Your galaxy today. ${bar ? `The middle looks like a bar, roughly ${lightYears(2 * m.barLength)} across.` : 'It has no clear bar.'} Over the last half-billion years it made about ${sig(m.rate)} Suns of new stars a year. ${atHome ? 'Further down you can see how close that comes to the real Milky Way.' : 'Further down it stands beside the real Milky Way.'}`)
+    put($('caption'), rush ? 'These years have to be worked out first. Going as fast as this device can…' : done() && tried ? TRY[tried].came() : done() ? (quiet ? `Your galaxy today: its black hole cut off the gas ${sig(X.AGE - s.stop / 1000)} billion years ago. ${m.rate > 0 ? 'A few young stars are still forming from what is left.' : 'No stars have formed in the last half-billion years.'}` : `Your galaxy today. ${bar ? `The middle looks like a bar, roughly ${lightYears(2 * m.barLength)} across.` : 'It has no clear bar.'} Over the last half-billion years it made about ${sig(m.rate)} Suns of new stars a year. ${atHome ? 'Now press “The real Milky Way” to compare.' : 'Further down it stands beside the real Milky Way.'}`)
       : live < 50 && !quiet ? !s.p.dark ? 'In nature the gas would hardly have gathered here without dark matter. For the experiment we let it arrive anyway.' : 'Dark matter has pulled together into a halo. It cannot be seen. Gas is on its way down into it; this part is only drawn.'
       : quiet ? (gas > 0.02 * s.p.disc ? `The black hole has passed ${big(X.QUENCH)} Suns, where this page cuts off the gas. No more gas comes in, and its winds clear out most of what is there.` : 'Little gas is left. Few stars are born, if any, and the bright blue ones disappear. The old yellow ones go on circling.')
       : bar ? 'The pull of the stars on each other has drawn the middle of the disk out into a bar. It turns like a solid thing, though stars keep streaming through it.'
@@ -217,10 +234,15 @@
 
   // ---------- the picture ----------
   const v = GalaxyView.create($('sky')), FAR = 46, cam = { az: -1.2, el: 0.95, dist: FAR }, goal = { ...cam }; let gasOnly = false, sunRing = false;
+  let tags = [], held = false;
+  function reality(on) {                                                   // the drawing from measurements, in place of the run
+    shown = flip('real', on); if (on) { playing = rush = false; aim = Infinity; real = real || X.real({ N: stars > 5000 ? 40000 : 20000, size: stars > 5000 ? 384 : 256 }); if (!tags.length) tags = real.names.map(([n]) => { const e = document.createElement('span'); e.className = 'mark arm' + (n === 'Sun' ? ' us' : ''); e.textContent = n === 'Sun' ? '☉ we are here' : n; $('view').append(e); return e; }); goal.dist = FAR; if (Math.abs(goal.el) < 0.25) goal.el = 1.1; goal.az = cam.az = -1.2; } else frameIt();
+    tags.forEach(e => { e.hidden = !on; }); put($('real'), on ? 'Back to your galaxy' : 'The real Milky Way'); words();
+  }
   const fit = () => { const e = $('view'), w = e.clientWidth, h = e.clientHeight; if (v && w && h) { v.size(w, h, Math.min(2, devicePixelRatio || 1) * thrift); dirty = true; } }; let thrift = 1;
   const glide = () => { let on = false; for (const k in goal) { const d = goal[k] - cam[k]; if (Math.abs(d) > 1e-3 * (k === 'dist' ? 10 : 1)) { cam[k] += calm ? d : d * 0.14; on = true; } } return on; };
   function draw() {
-    if (!v) return; v.look(cam); v.draw(s, { gas: gasOnly }); const one = v.across(), [len, name] = [[1000, '1,000'], [3000, '3,000'], [10000, '10,000'], [30000, '30,000']].filter(q => q[0] / KPC_LY / one < 150).pop() || [1000, '1,000']; $('bar').lastElementChild.style.width = `${len / KPC_LY / one}px`; put($('bar').firstElementChild, name + ' light-years');
+    if (!v) return; const q = shown ? real : s; v.look(cam); v.draw(q, { gas: gasOnly }); if (shown) real.names.forEach(([n, x, y], i) => { const p = v.where(x, y), e = tags[i]; e.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px) translate(-50%, -50%)`; e.hidden = Math.abs(cam.el) < 0.25; }); const one = v.across(), [len, name] = [[1000, '1,000'], [3000, '3,000'], [10000, '10,000'], [30000, '30,000']].filter(q => q[0] / KPC_LY / one < 150).pop() || [1000, '1,000']; $('bar').lastElementChild.style.width = `${len / KPC_LY / one}px`; put($('bar').firstElementChild, name + ' light-years');
     $('ringName').hidden = !sunRing; $('ring').setAttribute('d', sunRing ? 'M' + Array.from({ length: 97 }, (_, i) => { const a = i / 48 * Math.PI, p = v.where(MW.sun * Math.cos(a), MW.sun * Math.sin(a)); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L') : ''); if (sunRing) { const p = v.where(MW.sun * Math.cos(cam.az), MW.sun * Math.sin(cam.az)); $('ringName').style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y + 6).toFixed(0)}px) translateX(-50%)`; }
   }
   if (v) v.back = () => { dirty = true; }; else { $('trouble').hidden = false; put($('trouble'), `The galaxy cannot be drawn here. ${GalaxyView.why} The numbers below still work.`); }
@@ -234,8 +256,9 @@
   // ---------- buttons ----------
   const marks = () => { document.querySelectorAll('[data-pace]').forEach(b => { b.classList.toggle('on', +b.dataset.pace === pace); b.setAttribute('aria-pressed', +b.dataset.pace === pace); }); $('counts').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.n === stars); b.setAttribute('aria-pressed', +b.dataset.n === stars); }); };
   const flip = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); dirty = true; return on; };
-  $('play').onclick = () => { if (done()) { begin(); playing = true; } else { playing = rush ? false : !playing; rush = false; } words(); };
-  $('again').onclick = () => { begin(); playing = true; words(); }; $('today').onclick = () => { rush = true; words(); };
+  $('way').oninput = () => { held = true; seek(+$('way').value); }; $('way').onchange = () => { held = false; words(); }; $('real').onclick = () => reality(!shown);
+  $('play').onclick = () => { if (shown) reality(false); if (done()) { begin(); playing = true; } else { playing = rush ? false : !playing; rush = false; } words(); };
+  $('again').onclick = () => { begin(); playing = true; words(); }; $('today').onclick = () => { if (shown) reality(false); rush = true; aim = Infinity; words(); };
   document.querySelectorAll('[data-pace]').forEach(b => { b.onclick = () => { pace = +b.dataset.pace; marks(); }; });
   document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { goal.el = b.dataset.view === 'top' ? 1.5 : 0.03; }; });
   $('gas').onclick = () => { gasOnly = flip('gas', !gasOnly); }; $('sun').onclick = () => { sunRing = flip('sun', !sunRing); }; $('bare').onclick = () => { const on = flip('bare', !$('view').classList.contains('bare')); $('view').classList.toggle('bare', on); put($('bare'), on ? 'Show text' : 'Hide text'); };
@@ -243,15 +266,15 @@
   $('home').onclick = () => { want = { ...HOME, ...PLAIN }; tried = ''; tellTry(); for (const k in scales) show(k); tell(); begin(); frameIt(); playing = true; words(); };
   const frameIt = () => { goal.dist = FAR * clamp(s.p.Rd / MW.discScale, 0.55, 2.8); };          // the whole disk in the picture
   // ---------- experiments: one thing changed, what to watch for, and what came of it (from this run, not from memory) ----------
-  const edge = MW.curve[MW.curve.length - 1], here = () => X.curve(s, [MW.sun, edge[0]]), TRY = {
+  const flung = () => { let a = 0, n = 0; for (let i = 0; i < s.nd; i++) if (s.state[i] === X.GAS || s.state[i] === X.STAR) { n++; if (Math.hypot(s.x[i], s.y[i], s.z[i]) > 40) a++; } return a / Math.max(1, n); }, edge = MW.curve[MW.curve.length - 1], here = () => X.curve(s, [MW.sun, edge[0]]), TRY = {
     pull: { name: 'No pull between stars', change: { pull: false }, watch: 'We switch off the pull of the disk’s stars and gas on each other. Watch whether a bar or arms appear.',
       came: () => m.bar < X.BAR ? 'No bar and no strong arms. Without the disk’s own gravity the small uneven patches never grew. In nature a passing galaxy can raise arms as well, but there is none on this page.' : 'A lopsided middle appeared even so. That is chance, so try it again with more stars.' },
-    dark: { name: 'No dark matter', change: { dark: false }, watch: 'The same gas arrives, but the dark matter does not pull. Watch the speed curve further down. Nature could not do this: without dark matter the gas would hardly have gathered.',
-      came: () => { const [a, b] = here(); return `At the Sun’s distance things now circle at ${Math.round(a)} km/s, and at ${Math.round(b)} far out. In the real Milky Way it is about ${Math.round(MW.sunSpeed[0])} and ${Math.round(edge[1])}.${edge[1] > Math.SQRT2 * b ? ' Out there, stars as fast as the real ones would fly away. Something unseen must hold them.' : ''}`; } },
+    dark: { name: 'No dark matter', change: { dark: false }, watch: 'The same gas arrives, but the dark matter does not pull. With nothing to steady it, the disk breaks into clumps, and they fling stars far out. Watch that, and the speed curve further down. Nature could not do this: without dark matter the gas would hardly have gathered.',
+      came: () => { const [a, b] = here(), out = flung(); return `${out > 0.03 ? `About ${Math.round(100 * out)}% of the disk has been flung far out. ` : ''}At the Sun’s distance things now circle at ${Math.round(a)} km/s, and at ${Math.round(b)} far out. In the real Milky Way it is about ${Math.round(MW.sunSpeed[0])} and ${Math.round(edge[1])}.${edge[1] > Math.SQRT2 * b ? ' Out there, stars as fast as the real ones would fly away. Something unseen must hold them.' : ''}`; } },
     hole: { name: 'A giant black hole', change: { hole: 1e9 }, watch: 'A black hole that reaches a billion Suns. Our rule cuts off the gas early. Watch the blue young stars fade.',
       came: () => `The gas was cut off ${sig(X.AGE - s.stop / 1000)} billion years ago, and ${m.rate > 0 ? 'hardly any stars form' : 'no stars have formed for a long time'}. Only ${big(m.stars)} Suns of stars were made. That a heavy hole does this is a rule we put in, so this shows the idea and does not prove it.` },
     spin: { name: 'Fast-spinning dark matter', change: { spin: 0.1 }, watch: 'The same gas, but spread much wider by the formula. Watch whether the disk still makes a bar.',
-      came: () => `${isFinite(m.scale) ? `The disk is about ${sig(m.scale / MW.discScale)} times as wide as ours. ` : ''}${m.bar < X.BAR ? 'Spread so thin, it built no bar.' : 'It built a bar even so.'} In two sharper test runs of ours no bar came for 11 billion years, and then one of them grew one. So a wide disk is slower to make a bar, not unable to.` } };
+      came: () => `${isFinite(m.scale) ? `The disk is about ${sig(m.scale / MW.discScale)} times as wide as ours. ` : ''}${m.bar < X.BAR ? 'Spread so thin, it built no bar.' : 'It built a bar even so.'} Three sharper test runs of ours made none either. Real galaxies are less simple: some wide ones do have bars.` } };
   const tellTry = () => { put($('tryNote'), tried ? TRY[tried].watch : 'Each of these starts a new galaxy with one thing changed.'); $('tries').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === tried); b.setAttribute('aria-pressed', b.dataset.t === tried); }); };
   const attempt = k => { want = { ...HOME, ...PLAIN, ...TRY[k].change }; tried = k; for (const i in scales) show(i); tell(); tellTry(); begin(); frameIt(); playing = true; words(); };
   $('tries').innerHTML = Object.entries(TRY).map(([k, t]) => `<button type="button" data-t="${k}">${t.name}</button>`).join(''); $('tries').querySelectorAll('button').forEach(b => { b.onclick = () => attempt(b.dataset.t); }); tellTry();
@@ -272,13 +295,13 @@
   $('test').onclick = test;
 
   // ---------- words that carry numbers, and sources ----------
-  fill({ luck: `${Math.round(100 * (X.LUCK - 1))}%`, quench: big(X.QUENCH), middle: sig(X.SPIN.middle), low: sig(X.SPIN.middle * Math.exp(-X.SPIN.scatter)), high: sig(X.SPIN.middle * Math.exp(X.SPIN.scatter)), homeSpin: sig(X.HOME_SPIN), guess: MW.spinGuess.map(x => sig(x)).join(' to '), usual: big(X.usualHole(MW.bulge)), ours: big(MW.hole), lighter: ['', '', 'half', 'third', 'quarter', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][Math.round(X.usualHole(MW.bulge) / MW.hole)] || 'small part', holeSpin: HOLE_SPIN });
-  const FOR = { mcmillan: 'The Milky Way’s dark matter, stars, bulge and gas.', eilers: 'The blue points of the diagram.', ou: 'The same with newer data, and the faster drop far out.', jiao: 'The second team that finds the faster drop.', gravity: 'The black hole’s mass and the Sun’s distance.', context: 'The bar, and how fast stars near the Sun move at random.', elia: 'How many stars form today.', mmw: 'How the spin of the halo sets the size of the disk.', bullock: 'How much halos turn.', obreja: 'The one estimate of our own halo’s spin.', jiang: 'Simulations in which that spin hardly matters.', dutton: 'How tightly halos of each mass are packed.', moster: 'How many stars a halo makes.', leroy: 'How fast gas turns into stars.', kormendy: 'The usual black hole for a bulge.', terrazas: 'Where black holes end the making of stars.' };
+  fill({ luck: `${Math.round(100 * (X.LUCK - 1))}%`, quench: big(X.QUENCH), middle: sig(X.SPIN.middle), low: sig(X.SPIN.middle * Math.exp(-X.SPIN.scatter)), high: sig(X.SPIN.middle * Math.exp(X.SPIN.scatter)), homeSpin: sig(X.HOME_SPIN), masers: X.ARMS.reduce((a, q) => a + q.stars, 0), guess: MW.spinGuess.map(x => sig(x)).join(' to '), usual: big(X.usualHole(MW.bulge)), ours: big(MW.hole), lighter: ['', '', 'half', 'third', 'quarter', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][Math.round(X.usualHole(MW.bulge) / MW.hole)] || 'small part', holeSpin: HOLE_SPIN });
+  const FOR = { mcmillan: 'The Milky Way’s dark matter, stars, bulge and gas.', eilers: 'The blue points of the diagram.', ou: 'The same with newer data, and the faster drop far out.', jiao: 'The second team that finds the faster drop.', gravity: 'The black hole’s mass and the Sun’s distance.', context: 'The bar, its direction and its mass, and how fast stars near the Sun move at random.', elia: 'How many stars form today.', mmw: 'How the spin of the halo sets the size of the disk.', bullock: 'How much halos turn.', obreja: 'The one estimate of our own halo’s spin.', reid: 'Where the arms of the real Milky Way lie.', jiang: 'Simulations in which that spin hardly matters.', dutton: 'How tightly halos of each mass are packed.', moster: 'How many stars a halo makes.', leroy: 'How fast gas turns into stars.', kormendy: 'The usual black hole for a bulge.', terrazas: 'Where black holes end the making of stars.' };
   $('sources').innerHTML = '<table class="grid"><tbody>' + Object.entries(X.PAPERS).map(([k, p]) => `<tr><td><a href="${p.href}">${p.title}</a><br>${p.who}. ${p.where}.</td><td>${FOR[k]}</td></tr>`).join('') + '</tbody></table>';
 
   // ---------- start ----------
   for (const k in scales) show(k); tell();
-  const PAGE = window.PAGE = { attempt, get tried() { return tried; }, get s() { return s; }, get m() { return m; }, get v() { return v; }, cam, goal, draw, test, choose, begin, work, set: w => { want = { ...HOME, ...PLAIN, ...w }; for (const k in scales) show(k); tell(); begin(); frameIt(); }, stop: () => { playing = rush = false; words(); }, get stars() { return stars; }, get playing() { return playing; }, settle: () => { m = X.measure(s); seen.bar = m.bar; words(); facts(); dirty = true; } };
+  const PAGE = window.PAGE = { attempt, get tried() { return tried; }, get s() { return s; }, get m() { return m; }, get v() { return v; }, cam, goal, draw, test, choose, begin, work, set: w => { want = { ...HOME, ...PLAIN, ...w }; for (const k in scales) show(k); tell(); begin(); frameIt(); }, stop: () => { playing = rush = false; aim = Infinity; words(); }, seek, reality, get shown() { return shown; }, get kept() { return kept; }, get stars() { return stars; }, get playing() { return playing; }, settle: () => { m = X.measure(s); seen.bar = m.bar; words(); facts(); dirty = true; } };
   (async () => { const asked = +new URLSearchParams(location.search).get('stars'); if (asked >= 1000) stars = clamp(Math.round(asked), 1000, 40000); else { const r = (await time(10000, true, 6)).ms; stars = r < 2.6 ? 20000 : r < 5 ? 10000 : 5000; if (r > 9) thrift = 0.75; }      // a first guess; the speed test tells more
     marks(); begin(); fit(); new ResizeObserver(() => { fit(); plot(); }).observe($('view')); requestAnimationFrame(t => { last = t; frame(t); }); })();
 })();
