@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space</title>
-<meta name="claude:search" content="Space is a set of interactive astronomy pages about black holes and the wider universe. You fly around a ray-traced spinning black hole, fire light rays past it, weigh Sagittarius A* and M87* from real measurements, hear and weigh the first recorded gravitational wave, and measure the expansion of the universe from exploding stars. Dark pages with warm orange accents, sliders, charts and worked arithmetic. An astrophysics explorer and physics notebook.">
+<meta name="claude:search" content="Space is a set of interactive astronomy pages about black holes and the wider universe. You fly around a ray-traced spinning black hole, fire light rays past it, weigh Sagittarius A* and M87* from real measurements, hear and weigh the first recorded gravitational wave, follow two neutron stars from their last orbits to the kilonova glow they left, crash stars, white dwarfs and neutron stars into each other and into black holes, and measure the expansion of the universe from exploding stars. Dark pages with warm orange accents, sliders, charts and worked arithmetic. An astrophysics explorer and physics notebook.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cellipse cx=%2716%27 cy=%2717%27 rx=%2713%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%272.4%27/%3E%3Ccircle cx=%2716%27 cy=%2715%27 r=%276.5%27 fill=%27%23000%27 stroke=%27%23ffe2bd%27 stroke-width=%271.6%27/%3E%3C/svg%3E">
 <style>
   :root {
@@ -76,6 +76,10 @@ const CARDS = [
     href: 'm87-ring/index.html', tag: 'Experiment', art: 'ring' },
   { title: 'Hear two black holes merge', blurb: 'Play the chirp of the first gravitational wave ever recorded, real and rebuilt from formulas. Weigh the pair from its swings, then with a published full solution of Einstein\'s equations.',
     href: 'merger/index.html', tag: 'Experiment', art: 'chirp' },
+  { title: 'Two neutron stars collide', blurb: 'The crash of August 2017, from the last orbits to the glow of its fresh heavy elements. Hear the wave, find it in the noise, and fit a cloud to the measured light.',
+    href: 'kilonova/index.html', tag: 'Experiment', art: 'kilonova' },
+  { title: 'Crash two stars', blurb: 'Pick any two of a star, a white dwarf, a neutron star and two sizes of black hole. Aim one at the other and watch the gas as it is worked out.',
+    href: 'collisions/index.html', tag: 'Simulation', art: 'crash' },
   { title: 'Calc Sheet', blurb: 'Every number for one black hole, with its formula and the working, ready to print.',
     href: 'calc-sheet/index.html', tag: 'Reference', art: 'sheet' },
   { title: 'Scale of the universe', blurb: 'From a star the size of a city out to the edge of what can be seen, drawn to scale round one centre.',
@@ -109,6 +113,17 @@ const ART = {
   chirp: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M24 60Q39 46 54 60Q66.7 75.6 79.5 60Q90.3 42.6 101.1 60Q110.4 79.4 119.6 60Q127.4 38.4 135.2 60Q141.8 84.1 148.5 60Q154.1 33.1 159.8 60Q164.6 89.9 169.4 60' +
     'Q173.4 26.6 177.5 60Q181 97.2 184.4 60Q187.4 18.5 190.3 60Q192.8 106.2 195.3 60Q197.8 8 200.3 60Q202.8 83.4 205.3 60Q207.8 49.5 210.3 60Q212.8 64.7 215.3 60H228" stroke="#ffb36b" stroke-width="1.4" opacity=".9"/></svg></div>',
+  // the glow of a kilonova: the fast blue part outside, the slower red one inside, and the two jets
+  kilonova: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round">' +
+    '<path d="M120 60 L166 8 M120 60 L74 112" stroke="#bcd4ff" stroke-width="5" opacity=".16"/><path d="M120 60 L166 8 M120 60 L74 112" stroke="#e8f0ff" stroke-width="1.4" opacity=".8"/>' +
+    '<circle cx="120" cy="60" r="46" fill="#5f8dff" opacity=".2"/><circle cx="120" cy="60" r="36" fill="#8fb4ff" opacity=".28"/><circle cx="120" cy="60" r="26" fill="#c58bd0" opacity=".45"/>' +
+    '<circle cx="120" cy="60" r="18" fill="#ff8a4c" opacity=".8"/><circle cx="120" cy="60" r="9" fill="#ffc98c"/></svg></div>',
+  // two stars that have hit off-centre: the ways they came, and gas flung out on both sides
+  crash: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round">' +
+    '<path d="M28 22 C62 24 84 34 101 47 M212 98 C178 96 156 86 139 73" stroke="#9fd0ff" stroke-width="1.3" stroke-dasharray="4 5" opacity=".7"/>' +
+    '<path d="M97 70 C88 84 74 92 56 95 M143 50 C152 36 166 28 184 25" stroke="#ff7a3c" stroke-width="7" opacity=".28"/><path d="M99 69 C91 81 79 88 66 91 M141 51 C149 39 161 32 174 29" stroke="#ffb36b" stroke-width="2.4" opacity=".75"/>' +
+    '<circle cx="107" cy="55" r="22" fill="#ffb36b" opacity=".25"/><circle cx="133" cy="65" r="22" fill="#ffb36b" opacity=".25"/><circle cx="108" cy="55" r="16" fill="#ffc98c"/><circle cx="132" cy="65" r="16" fill="#ffc98c"/>' +
+    '<circle cx="109" cy="56" r="8" fill="#fff3df"/><circle cx="131" cy="64" r="8" fill="#fff3df"/></svg></div>',
   // a sheet of working: lines of figures, a result, a tick
   sheet: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="82" y="13" width="76" height="94" rx="4" fill="#0e1119" stroke="#8a90a2" stroke-width="1.2"/>' +

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crash two stars · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Cpath d=%27M4 9l7 4M28 23l-7-4%27 stroke=%27%23ffb36b%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 opacity=%27.7%27/%3E%3Ccircle cx=%2713.4%27 cy=%2714.4%27 r=%275.6%27 fill=%27%23ffd9a0%27/%3E%3Ccircle cx=%2720%27 cy=%2718.6%27 r=%274%27 fill=%27%239fd0ff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only */
+  body { overflow-x: hidden; }
+  .stage { display: grid; grid-template-columns: 336px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head view" "side view" "side controls"; height: calc(100vh - 30px); height: calc(100dvh - 30px); min-height: 600px; max-height: 1000px; }
+  #head { grid-area: head; padding: 14px 14px 6px 16px; }
+  #side { grid-area: side; padding: 4px 12px 12px 16px; overflow-y: auto; scrollbar-width: thin; }
+  .view { grid-area: view; position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+  #sky { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+  #sky:active { cursor: grabbing; }
+  .aiming #sky { touch-action: none; cursor: crosshair; }
+  .when { position: absolute; left: 16px; bottom: 13px; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+  #caption { margin: 0 0 9px; max-width: 900px; text-wrap: pretty; min-height: 2.9em; font-size: 14px; line-height: 1.45; }
+  #clock { display: block; font: 600 15px var(--mono); color: var(--accent); }
+  #pace { display: block; font: 11px var(--mono); color: var(--muted); margin-top: 2px; }
+  #now { position: absolute; right: 14px; top: 14px; min-width: 210px; margin: 0; }
+  #now:empty { display: none; }
+  #inset { position: absolute; right: 14px; bottom: 58px; width: 158px; margin: 0; padding: 7px; font-size: 11px; line-height: 1.35; color: var(--muted); text-align: center; }
+  #inset canvas { display: block; width: 144px; height: 144px; margin-bottom: 4px; border-radius: 7px; }
+  #bar { position: absolute; right: 16px; bottom: 16px; text-align: right; font: 11px var(--mono); color: var(--text); pointer-events: none; text-shadow: 0 0 5px #000, 0 0 2px #000; }
+  #bar i { display: block; height: 5px; margin: 3px 0 0 auto; border: 1px solid var(--text); border-top: 0; }
+  #marks span { position: absolute; left: 0; top: 0; font: 11px var(--mono); color: var(--text); white-space: pre; text-align: center; pointer-events: none; text-shadow: 0 0 5px #000, 0 0 2px #000; }
+  #busy { position: absolute; left: 12px; right: 12px; top: 24px; text-align: center; font: 12px var(--mono); color: var(--muted); pointer-events: none; }
+  #busy i { font-style: normal; }
+  #result { position: absolute; left: 14px; top: 14px; padding: 7px 12px; font-size: 12px; color: var(--accent); border-color: var(--accent); background: rgba(6,8,13,.78); }
+  .told #options > span:first-child, .told #cut, .told #key { display: none; }      /* without gas there is nothing to colour or to cut open */
+  .bare .when, .bare #now, .bare #inset, .bare #caption, .bare #result { display: none; }
+  .view { container-type: size; }
+  @container (max-height: 360px) { #inset { bottom: 42px; width: 122px; padding: 5px; } #inset canvas { width: 110px; height: 110px; } .far-away #now { right: 148px; } }      /* a low picture: the readings stand beside the small map, not above it */
+  #controls { grid-area: controls; border-radius: 0; border-width: 1px 0 0 1px; padding: 10px 14px 10px; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 18px; align-content: start; }
+  #controls.plotted { grid-template-columns: minmax(0, 1fr) 336px; } .plotted #caption { min-height: 4.4em; }
+  .line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+  .line .lead { min-width: 122px; }
+  .time { position: relative; }
+  #ready { position: absolute; left: 8px; bottom: -3px; height: 2px; border-radius: 1px; background: var(--muted); opacity: .7; }
+  #options { align-items: center; gap: 6px 14px; margin-top: 9px; }
+  #options > span { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  #options .note { margin: 0; }
+  #key { display: flex; flex-wrap: wrap; gap: 3px 14px; min-height: 18px; margin: 7px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--muted); align-items: center; }
+  #key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  #key i.ramp { width: 90px; height: 8px; border-radius: 4px; margin: 0 7px; vertical-align: 0; }
+  /* the fifteen pairs */
+  #map { position: relative; display: grid; grid-template-columns: 74px repeat(5, minmax(0, 1fr)); gap: 3px; margin: 6px 0 10px; }
+  #map > span { font-size: 11px; line-height: 1.15; color: var(--muted); align-self: center; }
+  #map > .foot { text-align: center; align-self: start; font-size: 10px; }
+  #map button { position: relative; padding: 0; height: 38px; border-radius: 7px; }
+  #map button svg { display: block; width: 100%; height: 100%; }
+  #map button.on { box-shadow: inset 0 0 0 1px var(--accent); }
+  #map .legend { position: absolute; right: 0; top: 0; margin: 0; padding: 0; list-style: none; font-size: 11px; line-height: 1.6; color: var(--muted); text-align: left; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid var(--accent); margin-right: 6px; }
+  .dot.seen { background: var(--accent); } .dot.hinted { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
+  #map button .dot { position: absolute; left: 4px; top: 4px; width: 6px; height: 6px; margin: 0; }
+  #pair { margin: 2px 0 2px; font-size: 15px; font-weight: 600; }
+  #side p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
+  #side .chips { margin: 6px 0; } #side .row { grid-template-columns: 104px 1fr 56px; } #side #knobNote { margin: -1px 0 8px; font-size: 11.5px; }
+  #outcome { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+  #outcome h3 { margin: 0 0 4px; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  #outcome .facts { margin: 6px 0 0; font-size: 12px; grid-template-columns: auto minmax(0, 1fr); } #outcome .facts dd { white-space: normal; } #outcome .note { margin: 6px 0 0; }
+  #plotBox { grid-column: 2; grid-row: 1 / span 4; margin: 0; } #plot { height: 142px; border-radius: 10px; } #plotBox figcaption { margin: 5px 0 0; font-size: 11.5px; line-height: 1.35; }
+  .page { overflow-wrap: break-word; padding-top: 26px; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  .pairs td { font-size: 13.5px; line-height: 1.45; } .pairs td:first-child { min-width: 128px; } .pairs button { font-size: 11.5px; margin-top: 5px; } .pairs p { margin: 0 0 5px; } .pairs p:last-child { margin: 0; }
+  .fig svg { display: block; width: 100%; height: auto; margin: 10px 0 0; }
+  #trust .note { margin: 3px 0 0; font-size: 12.5px; }
+  @media (min-width: 861px) and (max-width: 1230px) { #plotBox { grid-row: 1 / span 2; } #plot { height: 116px; } .plotted #options, .plotted #key { grid-column: 1 / -1; } }
+  @media (pointer: coarse) { button { padding: 8px 12px; } #time, #side .row input { height: 28px; } #map button { height: 44px; } }
+  @media (max-width: 860px) {
+    .stage { display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; }
+    #head { padding: 12px 14px 8px; }
+    .view { position: sticky; top: 0; z-index: 2; height: 46vh; min-height: 270px; flex: none; background: var(--bg); }
+    #controls { border-width: 1px 0; } #controls.plotted { grid-template-columns: minmax(0, 1fr); } #plotBox { grid-column: 1; grid-row: auto; margin-top: 10px; } #plot { height: 168px; } #side { overflow: visible; padding: 10px 14px 4px; }
+    .when { left: 10px; bottom: 8px; } #clock { font-size: 12.5px; } #pace { font-size: 10px; }
+    .stage > #caption { position: sticky; top: max(46vh, 270px); z-index: 2; margin: 0; padding: 8px 14px 9px; min-height: calc(5.6em + 17px); max-width: none; background: var(--bg); font-size: 12.5px; line-height: 1.4; }      /* the words stay under the picture, whatever is scrolled below them */
+    html { overflow-anchor: none; } #busy { text-align: left; top: 14px; } .far-away #busy { top: 64px; }      /* beside the readings, or under them */
+    #now { right: 8px; top: 8px; min-width: 0; padding: 6px 9px; font-size: 11px; gap: 1px 8px; } #now dd { font-size: 10.5px; }
+    #inset { right: 8px; top: 8px; bottom: auto; width: 104px; padding: 5px; font-size: 10px; } #inset canvas { width: 94px; height: 94px; } .far-away #now { right: auto; left: 8px; }
+    #bar { right: 10px; bottom: 60px; }      /* above the clock, which may fill the whole width, and two lines of it */
+    #result { left: 8px; top: 8px; } .far-away #result { top: 60px; }
+    #map { max-width: 440px; }
+    .pairs thead { display: none; } .pairs, .pairs tbody { display: block; } .pairs tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); } table.pairs td { display: block; padding: 0 0 7px; border: 0; }
+    .pairs td[data-name]::before { content: attr(data-name); display: block; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
+  }
+  @media (max-width: 350px) { #inset { top: 58px; } #inset > span { display: none; } }      /* no room for the readings and the map side by side */
+  /* a phone held sideways: the picture stays on the left, and beside it the words, with everything to press running under them */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(272px, 40vw, 350px); grid-template-rows: auto auto auto 1fr; grid-template-areas: "view head" "view words" "view controls" "view side"; height: auto; min-height: 0; max-height: none; }
+    #head { padding: 8px 14px 4px; } .view { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; min-height: 0; }
+    .stage > #caption { grid-area: words; position: sticky; top: 0; z-index: 2; margin: 0; padding: 7px 14px 8px; min-height: calc(7em + 15px); max-width: none; background: var(--bg); font-size: 12.5px; line-height: 1.4; }
+    #controls { border-width: 1px 0 1px 1px; } #controls.plotted { grid-template-columns: minmax(0, 1fr); } #plotBox { grid-column: 1; grid-row: auto; margin-top: 10px; } #plot { height: 150px; } #side { overflow: visible; padding: 10px 14px 4px; }
+    .line { grid-template-columns: minmax(0, 1fr); gap: 4px; } .line .lead { justify-self: start; }
+    html { overflow-anchor: none; } #busy { text-align: left; top: 14px; } .far-away #busy { top: 64px; }      /* beside the readings, or under them */
+    #bar { bottom: 60px; } #result { left: 8px; top: 8px; } .far-away #result { top: 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="title" id="head">
+    <a href="../index.html">← SPACE</a>
+    <h1>Crash two stars</h1>
+    <p>Pick two bodies and let them meet. The gas is worked out here, while you watch.</p>
+  </div>
+  <div class="view" id="view">
+    <canvas id="sky" tabindex="0" role="img" aria-label="The crash, as it is being worked out"></canvas>
+    <div id="marks" aria-hidden="true"><span hidden></span><span hidden></span></div>
+    <span id="busy" role="status"><span></span><i aria-hidden="true"></i></span>
+    <button type="button" id="result" hidden>What came of it <span aria-hidden="true">↓</span></button>
+    <dl class="facts on-picture" id="now"></dl>
+    <figure class="on-picture" id="inset" hidden><canvas width="288" height="288" role="img" aria-label="Map of the star's way round the black hole"></canvas><span></span></figure>
+    <div class="when"><b id="clock"></b><span id="pace"></span></div>
+    <div id="bar" aria-hidden="true"><span></span><i></i></div>
+  </div>
+  <div class="panel" id="controls" role="group" aria-label="Controls of the picture">
+    <p id="caption"></p>
+    <div class="line">
+      <button type="button" class="lead" id="play">❚❚ Pause</button>
+      <div class="time"><input type="range" id="time" min="0" max="2000" step="1" value="0" aria-label="Moment of the crash"><i id="ready"></i></div>
+    </div>
+    <div class="chips" id="options">
+      <span role="group" aria-label="What the colours show"><span class="note">Colours</span><button type="button" data-colour="eye">Natural</button><button type="button" data-colour="heat">Heat of the crash</button><button type="button" data-colour="origin">Where it came from</button><button type="button" data-colour="fate">Where it ends up</button></span>
+      <span><button type="button" id="cut" aria-pressed="false">Cut open</button><button type="button" id="nearer" aria-label="Nearer">+</button><button type="button" id="farther" aria-label="Farther away">−</button><button type="button" id="home">Reset view</button><button type="button" id="bare" aria-pressed="false">Hide text</button></span>
+    </div>
+    <ul id="key" aria-live="polite"></ul>
+    <figure id="plotBox" hidden><canvas class="plot" id="plot" role="img"></canvas><figcaption class="note" id="plotNote"></figcaption></figure>
+  </div>
+  <div id="side">
+    <div id="map" role="group" aria-label="The fifteen pairs"></div>
+    <h2 id="pair"></h2>
+    <p id="story"></p>
+    <div class="chips" id="stars" role="group" aria-label="Which stars"></div>
+    <div class="chips" id="ways" role="group" aria-label="How they meet"></div>
+    <div class="row" id="knobRow"><label for="knob"></label><input type="range" id="knob" min="0" max="1000"><output id="knobOut"></output></div>
+    <p class="note" id="knobNote"></p>
+    <div id="outcome" role="status" tabindex="-1" hidden></div>
+  </div>
+</div>
+
+<main class="page">
+  <p class="lead">Space is so empty that two stars almost never hit each other. But there are so many stars that somewhere it happens all the time. There are five kinds of bodies here and so fifteen pairs. Some of these crashes have been seen or heard, some have left traces, and some are known only from computers. The picture above is no film: this device works out where the gas goes, up to <span data-v="parcels"></span> parcels of it, step by step.</p>
+  <p class="note"><b>What is real here, and what is drawn.</b> Masses, sizes, speeds and times are to scale, except where the picture says that something is drawn too big. The gas moves by its own gravity (Newton's), by its pressure, and by shocks. Its colour is a rule for drawing and not a computed temperature: a star starts in the colour of its surface, gas that is squeezed or shocked turns bluer, and gas that spreads out turns redder. Stars and white dwarfs that spiral together take millions of years or more for that. Here their last turns are hurried.</p>
+
+  <h2>The fifteen pairs</h2>
+  <p>For each pair: what happens, how sure we are, and what could be seen or heard of it. Heard means by its gravitational waves. <b>LIGO</b>, two detectors in the United States, hears the fast ones that small, heavy bodies send out. <b>LISA</b>, three spacecraft planned for the 2030s, is to hear slower ones. “Per volume” means per year in a cube 3.3 billion light-years wide.</p>
+  <table class="grid pairs" id="pairs"><thead><tr><th>Pair</th><th>What happens</th><th>Light and waves</th><th>How often, and an example</th></tr></thead><tbody></tbody></table>
+
+  <h2>The softer body sets the pace</h2>
+  <p>Two bodies circle each other faster the closer they get, and the last turn before they touch is the fastest. How fast that is depends on the <i>less</i> dense of the two, because it is the one that spills over or is torn apart first. A star like the Sun takes hours for its last turn even with a black hole. Two neutron stars take a thousandth of a second. That also decides who can hear them.</p>
+  <figure class="card fig" style="margin:0" id="paceFig"></figure>
+
+  <h2>A star and a giant black hole</h2>
+  <p>In the middle of nearly every large galaxy sits a black hole of a million Suns or more. Now and then a star falls past it too closely. A hole pulls harder on the near side of the star than on the far side. At the <b>tearing distance</b> this difference beats the star's own gravity. For the Sun and a hole of a million Suns that is <span data-v="tearSuns"></span> times the Sun's radius, about <span data-v="tearHoles"></span> times as far out as the hole's edge.</p>
+  <p>What follows is slow. The pieces nearer to the hole are caught, the others are flung out for good, about half and half. In the simplest picture, in which the star comes apart in an instant, the first caught gas is back after <b><span data-v="firstBack"></span> days</b>, and from then on ever less arrives: the flow falls with time to the power of −5/3. Real stars are packed towards their middle, so the gas comes back sooner or later depending on how deep the star went. Run “Star + giant black hole” above and watch the curve. Some three hundred such flares are known. Their light rises within weeks or months and fades more slowly.</p>
+  <p>A bigger hole is not a better shredder. The tearing distance grows more slowly than the hole itself, so a hole of more than about <span data-v="hills"></span> million Suns swallows a Sun whole, and nothing is seen, unless the hole spins fast.</p>
+
+  <h2>A neutron star and a black hole</h2>
+  <p>Here it is a race. If the hole's last safe orbit lies farther out than the point where the star is torn, the star drops in whole and in the dark. That is the usual case. Only a light hole, or one that spins fast in the same direction as the orbit, lets the star come close enough to be torn first. Then some matter stays outside for a while and may shine. The detectors have caught several such pairs, and no light has been seen from any. The slider above sets the hole's spin.</p>
+
+  <h2>How far to trust it</h2>
+  <p>The same crashes have been worked out by specialists with up to a hundred times more parcels, or with Einstein's gravity. Here is how this page compares.</p>
+  <div class="scroll-x"><table class="grid" id="trust"><thead><tr><th>Crash, and who published it</th><th style="text-align:right">Here</th><th style="text-align:right">Published</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">In these tests the amounts for ordinary stars lie in the published range, or within three hundredths of the star from it. For a neutron star and a black hole they do not: see the next list.</p>
+
+  <h2>What this page cannot do</h2>
+  <ul class="cannot">
+    <li><b>No Einstein.</b> The gas feels Newton's gravity. That is fine for stars and nearly fine for white dwarfs. For neutron stars and black holes it is a sketch. Pairs of these lose their orbit to gravitational waves at the rate Einstein's formula gives, and the hole pulls more steeply close in, as it should, but the star's own gravity is too weak here. That is why too much of it is left outside the hole.</li>
+    <li><b>No fire.</b> There are no nuclear reactions. A real white dwarf that is hit hard enough can explode. Here it never does.</li>
+    <li><b>No light, no magnetism, no neutrinos.</b> The gas does not cool by shining. What happens in the months and years after a crash is therefore missing: the merged star that swells and glows, the jets, the winds.</li>
+    <li><b>Small amounts are uncertain.</b> One parcel is about a thousandth of all the gas. When fewer than <span data-v="few"></span> parcels get away, the page says only that it was little.</li>
+    <li><b>The Sun here is packed a little too loosely.</b> The simple model star has <span data-v="sunCentre"></span> times the Sun's average density at its centre. The real Sun has about twice that.</li>
+    <li><b>No disk is shown forming.</b> Gas that returns to a giant hole simply disappears from the picture. How it settles into a disk, and how that makes the light, is still being argued about.</li>
+    <li><b>Black holes next to ordinary stars are drawn far too big</b>, and their pull is softened close in, so that the computer can follow it.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <div id="sources"></div>
+  <details id="self"><summary>Check this page's numbers</summary><ul class="checks" id="checks"></ul></details>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/waves.js"></script>
+<script src="../lib/kilonova.js"></script>
+<script src="../lib/gas.js"></script>
+<script src="../lib/crash.js"></script>
+<script src="../lib/glow.js"></script>
+<script>
+(() => {
+  'use strict';
+  const X = Crash, K = Kilonova, SI = Kerr.SI, P = X.PAPERS, PI = Math.PI, AU = SI.AU, DAY = X.DAY, C = SI.C, GMSUN = SI.G * SI.MSUN, $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lg = Math.log10, hyp = (...a) => Math.sqrt(a.reduce((s, v) => s + v * v, 0));
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ACCENT = css('--accent') || '#ffb36b', TEXT = css('--text') || '#e8eaf0', MUTED = css('--muted') || '#8a90a2', MONO = css('--mono') || 'monospace', GROUND = '#080a11', GRID = 'rgba(255,255,255,.07)', INK = ['#338ced', '#e24d8b', '#d28e05', '#00a888'];
+
+  // ---------- numbers as text ----------
+  const whole = n => Math.round(n).toLocaleString('en-US'), sig = (x, n = 2) => Number(x.toPrecision(n)).toLocaleString('en-US', { maximumFractionDigits: 8 }), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const count = (n, one, many = one + 's') => `${n} ${n === '1' ? one : many}`, percent = x => x > 0.9945 && x < 0.99995 ? 'over 99%' : `${sig(100 * x)}%`, put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+  const lasting = s => s < 0.0995 ? count(sig(s * 1e3), 'thousandth of a second', 'thousandths of a second') : s < 99.5 ? count(sig(s), 'second') : s < 5970 ? count(sig(s / 60), 'minute') : s < 1.98 * DAY ? count(sig(s / 3600), 'hour') : s < 700 * DAY ? count(sig(s / DAY), 'day') : count(sig(s / SI.YEAR), 'year');
+  const short = s => s < 0.0995 ? `${sig(s * 1e3)} ms` : s < 99.5 ? `${sig(s)} s` : s < 5970 ? `${sig(s / 60)} min` : s < 1.98 * DAY ? `${sig(s / 3600)} h` : `${sig(s / DAY)} days`;
+  const long = m => m < 1e9 ? `${sig(m / 1e3)} km` : m < 0.7 * AU ? `${sig(m / 1e9)} million km` : `${sig(m / AU)} × Earth to Sun`, speedText = v => v > 0.02 * C ? `${percent(v / C)} of light speed` : `${sig(v / 1e3)} km/s`;
+  const fact = rows => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+  // ====================================================================================================== what is chosen
+  const KIND = Object.fromEntries(X.KINDS), keys = Object.keys(X.PAIRS), live = k => X.LIVE.includes(k), named = k => k.split('+').map((s, i) => i ? KIND[s].toLowerCase() : KIND[s]).join(' + ');
+  const SEEN = { seen: 'It has been seen', hinted: 'There are signs of it', computed: 'Known only from computers' }, HEARD = { 'neutron+neutron': 'It has been heard and seen', 'neutron+hole': 'It has been heard, but not seen', 'hole+hole': 'It has been heard, but not seen' }, known = k => HEARD[k] || SEEN[X.PAIRS[k].seen];
+  // near, spin and from belong to the way they meet; own: the visitor aimed
+  const want = { key: 'star+star', stars: 0, way: 0, near: 0, spin: 0, circle: false, from: null }, state = { colour: '', cut: false, zoom: 1, parcels: 0 }, hand = { az: 0, el: 0 };
+  let job = null, going = false, u = 0, speed = 0;
+
+  // ---------- how many parcels: as many as this device can follow. How fast it is shows while it builds the first star ----------
+  const coarse = matchMedia('(pointer: coarse)').matches, wish = +(new URLSearchParams(location.search).get('parcels') || 0), ASKED = wish && clamp(wish, 200, 6000), LEVELS = [2000, 1400, 1000, 700], PATIENCE = 16000;      // of both stars together (?parcels=4000 in the address asks for more), and for how many milliseconds of computing one crash may ask
+  let tick = 0;                                                                                                       // milliseconds for one step of a star of 1,000 parcels while it settles. 0: not known yet
+  // what a crash costs with N parcels. One of its steps takes as long as 2.7 steps of one of its two stars (about one when only one is of gas), and the time for a step grows like N to the power 1.2: both measured
+  const costOf = (plan, N) => X.steps(plan, N) * tick * (plan.point ? (N / 1000) ** 1.2 : 2.7 * (N / 2000) ** 1.2);
+  const total = plan => ASKED || state.parcels || (tick ? LEVELS.find(N => costOf(plan, N) < PATIENCE) || LEVELS[LEVELS.length - 1] : LEVELS[coarse ? 1 : 0]), models = new Map(), REST = 5, modelKey = (s, n) => `${s.n} ${s.gamma} ${n}`;
+
+  // ====================================================================================================== a crash: set up, compute, keep
+  function bodies() { const pair = X.PAIRS[want.key], pick = (X.STARS[want.key] || [])[want.stars]; return pick ? [X.BODIES[pick[1]], X.BODIES[pick[2]]] : [X.BODIES[pair.a], X.BODIES[pair.b]]; }
+  function planOf() {
+    const [a, b] = bodies(), o = { a, b, near: want.near, spin: want.spin, circle: want.circle };
+    if (want.from) { const f = want.from, m = 1 + b.mass / a.mass; o.from = f; o.near = 0; o.long = Math.min(200, X.track(m, f, { long: 200, most: 6000 }).meets.t) + (X.path(m, f).closest < 4 ? 32 : 6); }
+    return X.set(want.key, o);
+  }
+  // a new crash with what is chosen now. aiming: wait, and let the visitor place and throw the second body
+  function begin({ aiming = false, still = false } = {}) {
+    const key = want.key; stage.classList.toggle('aiming', aiming); stage.classList.toggle('told', !live(key));
+    if (!live(key)) { job = { told: true, key, plan: { a: bodies()[0], b: bodies()[1] }, units: X.units(X.BODIES.hole), LONG: TOLD.long }; u = 0; speed = 0; going = !still; settleCam(true); after(); return; }
+    const plan = planOf(), M = 1 + plan.b.mass / plan.a.mass, U = X.units(plan.a), all = total(plan), n = plan.point ? all : Math.round(all / 2);
+    job = { key, plan, M, units: U, all, aiming, w: null, parts: [], build: [], U, spiral: !!plan.drag, giant: !!plan.follow, count: null, pieces: null, wide: [], paint: null, tc: null, tight: Infinity };
+    // the stars it needs: those built before are used again, and two of a kind are built once
+    for (const s of plan.point ? [plan.a] : [plan.a, plan.b]) { const k = modelKey(s, n), same = job.build.find(e => e.key === k); let m = models.get(k) || same && same.w.model; if (!m) { const e = { key: k, w: Gas.settling(s.n, n, s.gamma, REST), spent: 0, n, name: s.name }; job.build.push(e); m = e.w.model; } job.parts.push(m); }
+    if (job.spiral) job.pace = plan.long / 21; else job.pace = 1.6;                                                       // units of the run per second of film
+    job.way = X.path(M, plan.from); job.start = hyp(plan.from.x, plan.from.y); if (aiming) job.room = roomFor(); refused = '';
+    // tc: when they would touch if both were points, or else come closest. A hole has nothing to touch
+    if (!job.spiral) { const pts = X.track(M, plan.from, { touch: plan.b.hole ? 0 : plan.reach, long: 200, most: 6000 }); job.tc = Math.min(plan.long, pts.meets.t); job.hit = pts.meets.hit; if (want.from) job.open = opening(pts.filter(p => p[2] <= job.tc), M); }
+    job.S1 = plan.long / job.pace; job.S2 = job.giant ? 18 : 0; job.LONG = job.S1 + job.S2; job.fits = []; u = 0; speed = 0; going = !aiming && !still; settleCam(!cam.set || !going); after();
+  }
+  // a crash that was thrown by hand can begin in any direction, and even go outwards at first. The room both need until they meet: its middle, how far it
+  // reaches to each side and up and down, and t: when they are farthest apart, from when on the picture may close in
+  function opening(pts, M) { const both = pts.flatMap(([x, y]) => [[x / M, y / M], [(1 / M - 1) * x, (1 / M - 1) * y]]), [x, y] = [0, 1].map(k => { const v = both.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }), far = pts.reduce((a, b) => hyp(b[0], b[1]) > hyp(a[0], a[1]) ? b : a); return { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, w: (x[1] - x[0]) / 2, h: (y[1] - y[0]) / 2, t: far[2] }; }
+  function after() { told = ''; $('outcome').hidden = $('result').hidden = true; panel(); button(); if (g) once(); }
+  // ---- compute for about so many milliseconds. True while there is more to do ----
+  function compute(ms) {
+    if (!job || job.told) return false; const end = performance.now() + ms;
+    while (job.build.length) {
+      const e = job.build[0], s = e.w.s, t0 = performance.now(); while (!e.w.done) { e.w.step(); if (performance.now() > end) break; } e.spent += performance.now() - t0;
+      // two dozen steps to warm up, two dozen to see how fast this device is. If that is too slow for so many parcels, begin again with fewer
+      if (!e.warm && s.steps > 24) { e.warm = s.steps; e.spent = 0; } else if (e.warm && !e.timed && s.steps > e.warm + 24) { e.timed = true; const first = !tick, now = e.spent / (s.steps - e.warm) / (e.n / 1000) ** 1.2; tick = first ? now : (tick + now) / 2; if (first && total(job.plan) !== job.all) { begin({ aiming: job.aiming, still: !going }); return true; } }
+      if (!e.w.done) return true; e.w.take(); models.set(e.key, e.w.model); if (models.size > 6) models.delete(models.keys().next().value); job.build.shift();
+    }
+    if (job.aiming) return false; if (!job.w) { job.w = X.run(job.plan, job.parts); job.totals = job.plan.point || job.spiral ? null : Gas.totals(job.w.s); }
+    if (!job.w.done) { const left = end - performance.now(); job.w.work(Math.max(1, left)); spreads(); watchMeeting(); watchParting(); if (!job.w.done) return true;
+      const more = X.unfinished(job.w); if (more) { job.w.more(more); job.S1 = job.LONG = job.w.long / job.pace; return true; } finish(); }      // they are just meeting again: the film grows longer
+    return false;
+  }
+  // how far out most of the gas lies in each frame, and from that how wide the picture has to be: it widens as the gas spreads and
+  // never comes back in, except while two bodies spiral together
+  const girth = (w, k, share) => { const d = w.frames[k].d, r = [], step = Math.max(1, Math.floor(w.N / 240)); for (let i = 0; i < w.N; i += step) if (d[8 * i + 3] > 0) r.push(Math.hypot(d[8 * i], d[8 * i + 1])); r.sort((a, b) => a - b); return r[Math.floor(share * r.length)] || 0; };
+  function spreads() { const { w, wide, plan } = job; for (let k = wide.length; k < w.frames.length; k++) { const p = plan.point && !plan.b.hole && !job.spiral ? w.frames[k].p[0] : [0, 0], r = Math.max(girth(w, k, job.giant ? 0.93 : 0.8), hyp(p[0], p[1])); if (job.spiral && !(r > job.tight)) { job.tight = r; wide.push(r); } else wide.push(Math.max(k ? wide[k - 1] : job.giant ? 1 : 0, r)); } }
+  function finish() {
+    const w = job.w; watchParting(); if (w.broken) { job.count = { first: 0, second: 0, held: 0, gone: 0, eaten: 0, around: 0, count: 0, fate: new Uint8Array(w.N) }; job.S1 = job.LONG = w.frames[w.frames.length - 1].t / job.pace; job.S2 = 0; } else job.count = w.kept ? w.kept.tally : X.tally(w); if (job.giant && !w.broken) { job.pieces = w.kept ? w.kept.P : X.pieces(w, job.count); lateSetUp(); } outcome(); if (tint() === 'fate') key(); marksOf(); paintPlot(); if (g) once();
+  }
+
+  // ====================================================================================================== the colours
+  const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, hexes = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), HOT = [[0.20, 0.42, 0.88], [0.49, 0.34, 0.90], [0.86, 0.29, 0.62], [1, 0.53, 0.22], [1, 0.90, 0.62]];
+  const ramp = v => { const x = clamp(v, 0, 0.9999) * (HOT.length - 1), i = Math.floor(x); return HOT[i].map((a, k) => mix(a, HOT[i + 1][k], x - i)); };
+  const HEATS = new Float32Array(3 * 256), WARM = new Float32Array(3 * 256), COLD = 1200, HOTTEST = 2e5, toWarm = T => 255 * clamp(Math.log(T / COLD) / Math.log(HOTTEST / COLD), 0, 1);
+  for (let i = 0; i < 256; i++) { const v = i / 255, c = ramp(v), t = K.glow(COLD * (HOTTEST / COLD) ** v); for (let k = 0; k < 3; k++) { HEATS[3 * i + k] = linear(c[k]) * (1.1 + 1.6 * v); WARM[3 * i + k] = t[k]; } }
+  const FATES = [['first', INK[0]], ['second', INK[3]], ['held', INK[1]], ['gone', INK[2]], ['eaten', '#5b6072'], ['around', '#9b8cff']];      // in the order of Crash.FATE
+  const ORIGIN = [[[1, 0.86, 0.55], [0.86, 0.2, 0.06]], [[0.62, 0.86, 1], [0.05, 0.22, 0.85]]];                                              // of each star: the middle, and the outside
+  // stars are coloured as the eye would see them; white dwarfs and neutron stars are so hot that all of that is the same pale blue, so there the heat of the shocks is shown
+  const tint = () => state.colour || (/^star/.test(want.key) ? 'eye' : 'heat'), grain = Float32Array.from({ length: 6400 }, (_, i) => 0.65 + 0.7 * ((i * 7919) % 997) / 997);      // grain: no two parcels are quite equally bright, so that a surface can be seen to move
+  // colours that belong to a parcel for good: by where in its star it was, or by where it ends up
+  function fixed(w, kind) {
+    if (job.paint && job.paint.kind === kind) return job.paint.rgb; const rgb = new Float32Array(3 * w.N), d = w.frames[0].d;
+    if (kind === 'fate') { const f = job.count.fate; for (let i = 0; i < w.N; i++) { const c = hexes(FATES[f[i]][1]); for (let k = 0; k < 3; k++) rgb[3 * i + k] = 1.5 * linear(c[k]); } }
+    else { const mid = [centre(0, 0), centre(0, 1)]; for (let i = 0; i < w.N; i++) { const t = w.tag[i], m = mid[t], r = Math.hypot(d[8 * i] - m[0], d[8 * i + 1] - m[1], d[8 * i + 2] - m[2]) / (t ? w.rb : 1), [a, b] = ORIGIN[t], q = smooth(r / 0.8); for (let k = 0; k < 3; k++) rgb[3 * i + k] = 1.25 * mix(a[k], b[k], q); } }
+    job.paint = { kind, rgb }; return rgb;
+  }
+  // the middle of one star, in one of the kept frames: of its dense part, by which parcels are small. Gas that flies off counts for nothing
+  function centre(k, tag) { return X.core(job.w, k, tag); }
+  // expose: the wider the picture, the longer the exposure, so that thin gas stays visible
+  const expose = D => Math.max(1, (D * HALF / 4.5) ** 1.5), bright = (T, T0) => clamp((T / T0) ** 1.4, 0.34, 3.4), THICK = 33, MOST = 6400, out = new Float32Array(5 * MOST), now = { t: 0, points: [] };
+  // how hot a parcel has become: the energy that shocks and friction have put into each kilogram of it, over three powers of ten up to what holds the first
+  // star together (G M/R). The same measure as in the film on the page of the two neutron stars
+  const hotness = (w, i, h, e) => { const g1 = w.plan.a.gamma - 1; return clamp((lg((Math.exp(e) - 1) * w.A0[i] * (w.mass[i] * (1.3 / h) ** 3) ** g1 / g1 + 1e-5) + 3.2) / 3.2, 0, 1); };
+  // the parcels of one picture, from their places in `out` (Crash.look)
+  function gas(A, w) {
+    const kind = tint() === 'fate' && !job.count ? 'eye' : tint(), flat = kind === 'origin' || kind === 'fate' ? fixed(w, kind) : null, first = w.frames[0].d, g1 = job.plan.a.gamma, k1 = [job.plan.a.kelvin, job.plan.b.kelvin || 0], thick = THICK * expose(cam.D); let m = 0;
+    for (let i = 0, o = 0; i < w.N; i++, o += 5) {
+      const h = out[o + 3], dark = thick * w.mass[i] / (h * h); if (!(h > 1e-6) || dark < 3e-4 || state.cut && out[o + 2] > 0.02) continue; let R, G, B; const s = grain[i % 6400];
+      if (flat) { R = flat[3 * i] * s; G = flat[3 * i + 1] * s; B = flat[3 * i + 2] * s; }
+      else if (kind === 'heat') { const k = 3 * Math.round(255 * hotness(w, i, h, out[o + 4])); R = HEATS[k] * s; G = HEATS[k + 1] * s; B = HEATS[k + 2] * s; }
+      else { const T0 = k1[w.tag[i]], T = X.shown(T0, g1, out[o + 4], Math.log(h / first[8 * i + 3])), k = 3 * Math.round(toWarm(T)), f = s * bright(T, T0); R = WARM[k] * f; G = WARM[k + 1] * f; B = WARM[k + 2] * f; }
+      A[m] = out[o]; A[m + 1] = out[o + 1]; A[m + 2] = out[o + 2]; A[m + 3] = h; A[m + 4] = R; A[m + 5] = G; A[m + 6] = B; A[m + 7] = dark; m += 8;
+    }
+    return m / 8 + dots(A, m, now.points);
+  }
+  // a white dwarf or a neutron star beside a much bigger star: a bright point
+  function dots(A, m, points) { const b = job.plan.b; if (!job.plan.point || b.hole || !points[0]) return 0; const p = points[0], c = K.glow(b.kelvin), h = Math.max(b.radius / job.units.L, 0.035); A.set([p.x, p.y, p.z, h, 5 * c[0], 5 * c[1], 5 * c[2], 9], m); return 1; }
+  // the two bodies where they start, before anything is computed
+  function waiting(A) {
+    const { plan, M } = job, f = plan.from, mb = plan.b.mass / plan.a.mass, rb = plan.b.radius / plan.a.radius, cold = tint() === 'heat'; let m = 0;
+    job.parts.forEach((s, j) => { const e = job.build.find(e => e.w.model === s), src = e ? e.w.s : s, n = s.N, at = j ? 1 / M : -mb / M, big = j ? rb : 1, mass = j ? mb : 1, T = (j ? plan.b : plan.a).kelvin, k = cold ? 0 : 3 * Math.round(toWarm(T)), from = cold ? HEATS : WARM; for (let i = 0; i < n; i++) { if (state.cut && src.z[i] > 0.02) continue; const h = big * src.h[i], s1 = grain[(i + 3001 * j) % 6400]; A[m] = at * f.x + big * src.x[i]; A[m + 1] = at * f.y + big * src.y[i]; A[m + 2] = big * src.z[i]; A[m + 3] = h; A[m + 4] = from[k] * s1; A[m + 5] = from[k + 1] * s1; A[m + 6] = from[k + 2] * s1; A[m + 7] = THICK * mass * src.m[i] / (h * h); m += 8; } });
+    now.points = plan.point ? [{ x: f.x / M, y: f.y / M, z: 0, m: mb }] : []; if (job.giant) { now.points = [{ x: f.x, y: f.y, z: 0, m: mb }]; for (let i = 0; i < m; i += 8) { A[i] += mb / M * f.x; A[i + 1] += mb / M * f.y; } } return m / 8 + dots(A, m, now.points);
+  }
+
+  // ====================================================================================================== the clock of the film
+  const lateAt = x => { const L = job.late; return L.t0 * (L.t1 / L.t0) ** (x * (L.ease + (1 - L.ease) * x)); };                     // x: 0 to 1 through the second part; units of the run since the closest approach
+  const timeAt = v => job.told ? v : Math.min(job.S1, v) * job.pace, isLate = v => job.giant && job.pieces && v > job.S1;
+  const edge = () => !job ? 0 : job.told ? job.LONG : !job.w ? 0 : job.w.done ? (job.giant && !job.pieces ? job.S1 : job.LONG) : job.w.frames[job.w.frames.length - 1].t / job.pace;
+  function lateSetUp() {
+    const w = job.w, T = job.pieces, list = T.list.filter(q => !q.kept), m = list.reduce((s, q) => s + q.m, 0) || 1, mean = f => [0, 1, 2].map(k => list.reduce((s, q) => s + q.m * q[f][k], 0) / m), U = job.units.T;
+    job.late = { t0: w.frames[w.frames.length - 1].t - w.nearest.t, t1: 300 * DAY / U, ease: 0.22, x: T.core ? T.core.x : mean('x'), v: T.core ? T.core.v : mean('v') }; const top = job.late, peak = []; for (let d = 5; d < 300; d *= 1.02) peak.push([d, X.comeback(T, d * DAY / U) / U * SI.YEAR]);
+    // how each parcel looked in the last picture of the run: its colour, how opaque it was, and its size
+    X.look(w, w.frames[w.frames.length - 1].t, out); top.rgb = new Float32Array(3 * w.N); top.dark = new Float32Array(w.N); top.size = Float32Array.from({ length: w.N }, (_, i) => out[5 * i + 3]); const thick = THICK * expose(goal(job.S1 - 1e-6).D); for (let i = 0; i < w.N; i++) { const h = out[5 * i + 3], T0 = job.plan.a.kelvin, t = X.shown(T0, job.plan.a.gamma, out[5 * i + 4], Math.log(h / w.frames[0].d[8 * i + 3])), k = 3 * Math.round(toWarm(t)), f = bright(t, T0); for (let j = 0; j < 3; j++) top.rgb[3 * i + j] = WARM[k + j] * f; top.dark[i] = thick * w.mass[i] / (h * h); }
+    const loose = T.flow.map(q => top.size[q.id]).sort((a, b) => a - b), end = X.glide(T.mu, top.x, top.v, top.t1 - T.t, [0, 0, 0]); top.wide = loose[loose.length >> 1] || 0; top.way = Math.atan2(end[1], end[0]); top.side = Math.abs(nearest(top.way - lateFrame(1).beta - lateFrom())) <= Math.abs(nearest(top.way - lateFrame(-1).beta - lateFrom())) ? 1 : -1;      // how wide the stream was, which way it goes in the end, and on which side of the picture the hole will stand: the one that needs the smaller turn
+    job.flow = peak; job.flowTop = peak.reduce((a, b) => b[1] > a[1] ? b : a); const home = list.filter(q => q.back < Infinity).sort((a, b) => a.back - b.back), few = 0.01 * home.reduce((s, q) => s + q.m, 0); let s = 0; top.first = (home.find(q => (s += q.m) >= few) || { back: Infinity }).back;      // first: when the first hundredth of what comes back is there
+  }
+
+  // ====================================================================================================== the camera
+  const FOV = 40, HALF = Math.tan(FOV * PI / 360), cam = { set: false, x: 0, y: 0, z: 0, D: 9, el: 0.95, az: -PI / 2 }, stage = $('stage'), view = $('view'), canvas = $('sky'); let g = null, noFilm = false;
+  const aspect = () => view.clientWidth / Math.max(1, view.clientHeight), fitD = (wide, high) => { const a = aspect(); return (a > 1 ? Math.max(wide / a, high) : Math.max(wide, high * a)) / HALF; };      // the field of view is across the shorter side
+  const RISE = 0.95, WIDEST = { hole: 30, spin: 34, else: 15 };                                                                    // how high the camera stands over the plane of the orbit; and how far out the picture goes at most, in radii of the first star
+  // how far away it must stand to show a circle of radius r in that plane, with bodies of size s on it: the near side of the circle looks bigger
+  const fitRing = (r, s) => { const a = aspect(), X = HALF * Math.max(1, a), Y = HALF * Math.max(1, 1 / a); return Math.max((r + s) / (0.94 * X), (r * Math.sin(RISE) + s) / (0.88 * Y) + r * Math.cos(RISE)); };
+  const fitBox = (w, h, s) => { const a = aspect(); return Math.max((w + s) / (0.94 * HALF * Math.max(1, a)), (h * Math.sin(RISE) + s) / (0.88 * HALF * Math.max(1, 1 / a))) + h * Math.cos(RISE); };      // the same for bodies that stay within w to each side and h up and down
+  // where the camera wants to be at one moment. Every part of it changes smoothly with time, so the picture never pumps in and out
+  function goal(v) {
+    if (job.told) return { x: 0, y: 0, z: 0, D: fitRing(...TOLD.wide(job.key)), el: RISE };
+    const { plan, M, start } = job, t = timeAt(v), f = plan.from, mb = plan.b.mass / plan.a.mass, rb = plan.b.hole ? 0.6 : plan.b.radius / plan.a.radius, size = Math.max(1, rb);
+    if (job.aiming) return { x: -mb / M * f.x + 0.35 * job.room * clamp(3.5 - 2.5 * aspect(), 0, 1), y: -mb / M * f.y, z: 0, D: 1.16 * job.room / HALF, el: PI / 2 };
+    if (job.giant) { const k = job.w ? wideAt(t) : 1; return { x: 0, y: 0, z: 0, D: fitD(1.35 * k + 1.6, 1.1 * k + 1.5), el: RISE }; }
+    const most = WIDEST[plan.eat ? 'spin' : plan.b.hole && !job.spiral ? 'hole' : 'else'], wide = Math.min(most, job.w ? wideAt(t) : 0);
+    if (job.spiral) return { x: 0, y: 0, z: 0, D: fitRing(Math.max(wide || start * Math.max(mb, 1) / M + 0.3 * size, 2 * size), size), el: RISE };
+    const O = job.open, from = O ? O.t : 0, s = smooth((t - from) / Math.max(0.5, job.tc - from)), mid = (1 / M - mb / M) / 2, near = O ? { x: O.x, y: O.y, D: fitBox(O.w, O.h, 1.2 * size) } : { x: mid * f.x, y: mid * f.y, D: fitD(start / 2 + 1.5 * size, 1.9 * size) };
+    return { x: mix(near.x, 0, s), y: mix(near.y, 0, s), z: 0, D: mix(near.D, Math.max(fitD(4.6 * size, 3.5 * size), fitRing(Math.max(wide, O ? Math.min(most, job.way.closest * Math.max(1, mb) / M) : 0), size)), s), el: RISE };
+  }
+  const wideAt = t => { const F = job.w.frames, W = job.wide; let k = Math.min(W.length, F.length) - 1; while (k > 0 && F[k - 1].t >= t) k--; if (k < 1) return W[0] || 1; const a = F[k - 1].t, b = F[k].t; return mix(W[k - 1], W[k], clamp((t - a) / (b - a || 1), 0, 1)); };
+  function settleCam(hard) { cam.hard = hard; }
+  function moveCam(dt) {
+    if (isLate(u)) { cam.moving = false; return; } const q = goal(u), k = cam.hard || !cam.set ? 1 : 1 - Math.exp(-dt / 0.45); let far = 0;
+    for (const n of ['x', 'y', 'z', 'D', 'el']) { const d = q[n] - cam[n]; far = Math.max(far, Math.abs(d) / (n === 'D' ? cam.D : n === 'el' ? 1 : cam.D * 0.3)); if (n === 'D') cam.D *= (q.D / cam.D) ** k; else cam[n] += d * k; } cam.set = true; cam.hard = false; cam.moving = far > 0.002;
+  }
+
+  // ====================================================================================================== drawing one moment
+  const ring = (r, n = 96) => Array.from({ length: n + 1 }, (_, i) => [r * Math.cos(2 * PI * i / n), r * Math.sin(2 * PI * i / n), 0]), orbits = K.MARKS.map(m => { const el = document.createElement('span'); el.textContent = m.name; el.hidden = true; $('marks').append(el); return el; }), [markA, markB] = $('marks').children, HOLE_DRAWN = 0.09, RIM = [1, 0.72, 0.42, 0.9];
+  const holeOf = p => { const b = job.plan.b; if (!b.hole) return []; const L = job.units.L, rs = b.radius / L, r = rs / 2 * (1 + Math.sqrt(1 - (job.plan.spin || 0) ** 2)), small = r < HOLE_DRAWN; return [{ ...p, r: small ? HOLE_DRAWN : r, rim: RIM, bends: small ? 0 : rs, small }]; };
+  function draw() {
+    if (!job) return; if (job.told) return drawTold(); if (isLate(u)) return drawLate(); orbits.forEach(el => { el.hidden = true; });
+    const t = timeAt(u), az = cam.az + (job.aiming ? 0 : 0.012 * u + hand.az), el = clamp(cam.el + (job.aiming ? 0 : hand.el), -1.5, PI / 2), dist = cam.D / (job.aiming ? 1 : state.zoom), lines = job.aiming ? aimLines() : [], run = job.w && job.w.frames.length > 1; g.look({ at: [cam.x, cam.y, cam.z], az, el, dist, fov: FOV });
+    const seen = run ? X.look(job.w, t, out) : null, spots = run ? spotsAt(t) : null, holes = holeOf((seen ? seen.points : waitPoint())[0]), left = run ? remains(t, spots) : null; now.points = seen ? seen.points : now.points;
+    if (left && left.ring) lines.push({ points: ring(1, 72).map(([c, s]) => left.at.map((v, i) => v + c * g.camera.right[i] + s * g.camera.up[i])), tint: [0.9, 0.93, 1, 0.75 * left.much], wide: 1.4, dash: 24 / (2 * PI) });
+    g.draw({ gas: { fill: A => { const n = run ? gas(A, job.w) : waiting(A); if (run && job.plan.point && !job.giant) job.veiled = veil(A, n, seen.points[0]) > 0.5 * (holes[0] ? clamp(holes[0].r / g.across(dist) / 4, 0.25, 1) : 1) * (job.veiled ? 0.7 : 1); return n; } }, holes, lines, ...LOOK, front: [dist, 3 / Math.max(1, dist * HALF / 4)] });
+    marks(run, t, spots, holes[0], left); scaleBar(g.across(dist) * job.units.L);
+  }
+  // Once it is over: a ring round the star that two have become, as big as the first of them was; or the name of what a hole has left of a star. much: how far it has come into view
+  function remains(t, s) {
+    const { plan, count: c, w } = job, { a, b } = plan, met = metAt(), hole = b.hole; if (!c || job.giant || w.broken || met === Infinity || !(hole ? c.first > 0.1 : !plan.point && !c.two)) return null;
+    const end = w.frames[w.frames.length - 1].t, from = hole ? mix(met, end, 0.2) : Math.max(mix(met, end, 0.4), X.joined(w)), much = from < end ? smooth((t - from) / Math.min(0.15 * (end - met), 0.6 * (end - from))) : 0, q = b.mass / a.mass, r = 1 / g.across(cam.D / state.zoom), it = word(a); if (much < 0.02) return null;
+    return hole ? { at: s.a, much, low: -7, aside: g.where(...s.a).x < g.where(...s.b).x ? -1 : 1, text: c.cloud ? 'a thin cloud that holds together' : `what is left of the ${it}` } : { at: s.a.map((v, i) => (v + q * s.b[i]) / (1 + q)), much, ring: true, low: r + 6, text: `ring: as big as ${a.name === b.name ? 'each' : a.radius > b.radius ? 'the bigger' : 'the heavier'} ${it} was` };
+  }
+  const LOOK = { shine: 1.3, haze: 0.1, edge: 50, thin: 0.7, dusk: [0.6, 0.35, 0.18] };
+  // how far the gas in front of the small body hides it, from 0 to 1: the sum that lib/glow.js makes for each point of the picture, made here for that one.
+  // Half is enough to lose it from sight, and less where the ring of a hole is only a few pixels wide
+  function veil(A, n, p) {
+    const e = g.camera.eye, d = [p.x - e[0], p.y - e[1], p.z - e[2]], far = hyp(...d); let t = 0;
+    for (let i = 0; i < 8 * n; i += 8) { const x = A[i] - e[0], y = A[i + 1] - e[1], z = A[i + 2] - e[2], along = (x * d[0] + y * d[1] + z * d[2]) / far, q = 1 - (x * x + y * y + z * z - along * along) / (4 * A[i + 3] ** 2); if (q > 0 && along < far - 1e-3) t += A[i + 7] * q ** 6; }
+    return 1 - Math.exp(-t * (t / (t + LOOK.thin)) ** 2);
+  }
+  const waitPoint = () => { const f = job.plan.from, M = job.M; return job.giant ? [{ x: f.x, y: f.y, z: 0 }] : [{ x: f.x / M, y: f.y / M, z: 0 }]; };
+  // where the two are: each star's middle, or the point
+  function spotsAt(t) {
+    const w = job.w, F = w.frames; let k = 0, hi = F.length - 1; while (hi - k > 1) { const m = (k + hi) >> 1; if (F[m].t <= t) k = m; else hi = m; } const q = clamp((t - F[k].t) / ((F[k + 1] || F[k]).t - F[k].t || 1), 0, 1), k2 = Math.min(k + 1, F.length - 1), at = tag => { const a = centre(k, tag), b = centre(k2, tag); return a.map((v, i) => mix(v, b[i], q)); }, pt = () => { const a = F[k].p[0], b = F[k2].p[0]; return [0, 1, 2].map(i => mix(a[i] - F[k].o[i], b[i] - F[k2].o[i], q)); };
+    return { a: at(0), b: job.plan.point ? pt() : at(1), rel: job.plan.point ? 1 : job.w.rb };
+  }
+  // up: how many pixels lower it stands; where it would lie on the clock or the scale it stands as much higher. aside: 1 or -1 puts it wholly to the right or the left of the place.
+  // No name for what is outside the picture, and none where there is no room for it
+  const lies = (x, y, w, h, el) => el.offsetWidth > 0 && x < el.offsetLeft + el.offsetWidth + 6 && x + w > el.offsetLeft - 6 && y < el.offsetTop + el.offsetHeight + 3 && y + h > el.offsetTop - 3, WHEN = $('clock').parentElement;
+  function label(el, at, text, up = 0, aside = 0) {
+    el.hidden = !at || !text; el.style.opacity = ''; if (el.hidden) return null; put(el, text); const s = g.where(...at), W = view.clientWidth, H = view.clientHeight, far = Math.abs(up), none = () => { el.hidden = true; return null; }; if (!s.front || s.x < -far || s.x > W + far || s.y < -far || s.y > H + far) return none();
+    const w = el.offsetWidth, h = el.offsetHeight, x = clamp(s.x - w / 2 + aside * (w / 2 + 14), 4, W - w - 4); let y = s.y + up; const on = () => lies(x, y, w, h, WHEN) || lies(x, y, w, h, $('bar')) || lies(x, y, w, h, $('now')) || lies(x, y, w, h, $('inset')) || lies(x, y, w, h, $('result')); if (up > 0 && (y + h > H - 2 || on())) y = s.y - up - h; if (y < 2 || y + h > H - 2 || on()) return none();
+    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; s.box = [x, y, x + w, y + h]; return s;
+  }
+  const over = (a, b) => !!a && !!b && a.box[0] < b.box[2] + 4 && b.box[0] < a.box[2] + 4 && a.box[1] < b.box[3] && b.box[1] < a.box[3];      // would one of two names lie on the other?
+  let labels = ['', '', ''];      // the first body; the second; and the second once gas hides it
+  function marksOf() {
+    if (!job || job.told) { labels = ['', '', '']; return; } const b = job.plan.b, L = job.units.L, times = b.hole ? HOLE_DRAWN * L / b.radius : 0.035 * L / b.radius, strip = s => s.replace(/^an? /, '');
+    labels = [strip(job.plan.a.name), job.plan.point ? strip(b.name) + (times > 1.5 ? `, drawn ${times > 99 ? whole(Number(times.toPrecision(1))) : sig(times, 1)} times too big` : '') : strip(b.name), `${strip(b.name)}, hidden in the gas`];
+  }
+  function marks(run, t, s, hole, left) {
+    const soon = !run || t < (job.tc === null ? 0.12 * job.plan.long : 0.62 * job.tc), a = run ? s.a : job.giant ? [0, 0, 0] : [-job.plan.from.x * (1 - 1 / job.M), -job.plan.from.y * (1 - 1 / job.M), 0], b = run ? s.b : (p => [p.x, p.y, p.z])(waitPoint()[0]), px = 1 / g.across(cam.D / (job.aiming ? 1 : state.zoom)), rb = job.plan.point ? (hole ? hole.r : 0.05) : job.plan.b.radius / job.plan.a.radius;
+    const low = 1.12 * px + 6; let one; if (left && !soon) { one = label(markA, left.at, left.text, left.low, left.aside); markA.style.opacity = left.much; } else one = label(markA, soon ? a : null, labels[0], low); const two = label(markB, soon || job.plan.point && !job.giant ? b : null, labels[run && job.veiled ? 2 : 1], rb * 1.12 * px + 6 + (hole && hole.small && run && job.tc !== null ? 34 * smooth((t - job.tc) / 5) : 0));
+    if (soon && over(one, two) && over(label(markA, a, labels[0], -low - (one.box[3] - one.box[1])), two)) markA.hidden = true;      // side by side there is no room for both names: the first goes above its star
+  }
+  function scaleBar(per) { const bar = $('bar'), unit = 80 * per > 0.5 * AU ? AU : 1e3, raw = 125 * per / unit, p10 = 10 ** Math.floor(lg(raw)), nice = [5, 2, 1].find(k => k * p10 <= raw) * p10 * unit; bar.lastChild.style.width = (nice / per).toFixed(1) + 'px'; put(bar.firstChild, unit === AU ? `${sig(nice / AU)} × Earth to Sun` : long(nice)); }
+
+  // ---------- days and months after a giant hole: every piece on its own orbit ----------
+  const at3 = [0, 0, 0], rope = new Float32Array(6 * 1400);
+  // the colour of every parcel in the late pictures, and of the thread at each of its knots: the mean of the parcels there
+  function lateTint() {
+    const L = job.late, kind = tint(); if (L.tint && L.tint.kind === kind) return L.tint; const w = job.w, last = w.frames[w.frames.length - 1].d, K = job.pieces.knots, knots = new Float32Array(3 * K.length); let rgb = L.rgb;
+    if (kind === 'origin' || kind === 'fate') rgb = fixed(w, kind); else if (kind === 'heat') { rgb = new Float32Array(3 * w.N); for (let i = 0; i < w.N; i++) { const v = 3 * Math.round(255 * hotness(w, i, last[8 * i + 3] || 1, last[8 * i + 7])); for (let j = 0; j < 3; j++) rgb[3 * i + j] = HEATS[v + j]; } }
+    K.forEach((q, k) => { for (let i = q.from; i <= q.to; i++) for (let j = 0; j < 3; j++) knots[3 * k + j] += rgb[3 * job.pieces.flow[i].id + j] / (q.to - q.from + 1); }); return L.tint = { kind, rgb, knots };
+  }
+  const nearest = v => v - 2 * PI * Math.round(v / (2 * PI)), lateFrom = () => cam.az + 0.012 * job.S1;
+  // The last picture has the hole low on one side (side 1: the right) and what is left of the star high on the other. spot: which place in the plane of the
+  // orbit lies behind a point of the picture, for a camera at distance 1: how far to the right, how far towards the camera. From two such places follow the
+  // distance at which hole and star land there (apart: how far they are from each other then) and the direction to look from (beta, before the star's own)
+  function lateFrame(side) {
+    const a = aspect(), X1 = HALF * Math.max(1, a) * mix(0.46, 0.62, clamp(2 * a - 2, 0, 1)), Y1 = HALF * Math.max(1, 1 / a), spot = (x, y) => { const w = y / (y * Math.cos(RISE) - Math.sin(RISE)); return [x * (1 - w * Math.cos(RISE)), w]; }, hole = spot(side * X1, -0.47 * Y1), star = spot(-side * X1, 0.5 * Y1);
+    return { apart: hyp(star[0] - hole[0], star[1] - hole[1]), beta: Math.atan2(star[0] - hole[0], star[1] - hole[1]), star: s => spot(-side * X1 * s, 0.5 * Y1 * s) };
+  }
+  function drawLate() {
+    const x = clamp((u - job.S1) / job.S2, 0, 1), tt = lateAt(x), T = job.pieces, L = job.late, mu = T.mu, a = aspect(), back = X.scatter(T, tt, out); X.glide(mu, L.x, L.v, tt - T.t, at3);
+    // the camera draws back and swings round until the hole and what is left of the star stand where they should. The star never leaves the picture on the way
+    const far = hyp(...at3), to = lateFrame(L.side), s = smooth(x / 0.2), from = goal(job.S1 - 1e-6).D, D = Math.exp(mix(Math.log(from), Math.log(Math.max(from, far / to.apart)), s)), D0 = from * HALF, H = D * HALF, az = lateFrom() + smooth(x / 0.28) * (nearest(L.way - to.beta - lateFrom()) + nearest(Math.atan2(at3[1], at3[0]) - L.way));
+    const [right, near] = to.star(s), o = [at3[0] - D * (near * Math.cos(az) - right * Math.sin(az)), at3[1] - D * (near * Math.sin(az) + right * Math.cos(az)), at3[2]];
+    const dist = 1 / HALF / state.zoom, el = clamp(RISE + hand.el, -1.5, 1.5), lines = [], called = []; g.look({ at: [0, 0, 0], az: az + hand.az, el, dist, fov: FOV }); const px = g.across(dist), place = p => p.map((v, k) => (v - o[k]) / H);
+    K.MARKS.forEach((m, i) => { const r = m.r / job.units.L / H, much = smooth((r - 0.12) / 0.1) * (1 - smooth((r - 1.1) / 0.7)), el = orbits[i]; el.hidden = much < 0.05 || s < 0.5; if (el.hidden) return; lines.push({ points: ring(r).map(p => [p[0] - o[0] / H, p[1] - o[1] / H, 0]), tint: [0.8, 0.86, 1, 0.26 * much], wide: 1.2, dash: 30 / (2 * PI * r), back: true }); const at = label(el, [-o[0] / H, -o[1] / H + r, 0], m.name, -16); if (at) el.style.opacity = much * clamp((view.clientHeight - 70 - at.y) / 24, 0, 1); called[i] = at; });
+    // the parcels give way to a thread through them, which stays whole however far the stream stretches
+    const { rgb, knots } = lateTint(), eye = tint() === 'eye', fade = T.knots.length < 6 ? 0 : smooth(x / 0.08), warm = eye ? smooth(x / 0.3) : 0, least = 2.1 * px, wide = Math.max(2.7 * px, L.wide / D0 * (D0 / H) ** 0.8), n = fade > 0 ? X.thread(T, tt, { step: 0.8 * wide * H, far: far + 2.5 * H * Math.max(a, 1 / a), most: 1400 }, rope) : 0, WARMTH = [0.95, 0.47, 0.24]; let long = 0, held = 0; for (let i = 0; i < n; i++) { long += rope[6 * i + 3]; held += rope[6 * i + 4]; }
+    const fill = A => {
+      let m = 0; const dot = (from, k, h, c, j, q, hot, dark) => { A[m] = (from[k] - o[0]) / H; A[m + 1] = (from[k + 1] - o[1]) / H; A[m + 2] = (from[k + 2] - o[2]) / H; A[m + 3] = h; for (let i = 0; i < 3; i++) A[m + 4 + i] = mix(q ? mix(c[j + i], c[j + 3 + i], q) : c[j + i], WARMTH[i], hot); A[m + 7] = dark; m += 8; };
+      for (const q of T.list) { const i = q.id; if (!(out[5 * i + 3] > 0) || !q.kept && fade > 0.995) continue; dot(out, 5 * i, Math.max(least, q.kept ? mix(L.size[i] / D0, q.h / H, fade) : L.size[i] / D0), rgb, 3 * i, 0, q.kept ? 0 : warm, q.kept ? mix(L.dark[i], 4, fade) : L.dark[i] * (1 - fade)); }
+      for (let i = 0; i < n; i++) { const k = Math.min(T.knots.length - 2, Math.floor(rope[6 * i + 5])), gap = rope[6 * i + 3], thick = 1.7 * clamp((rope[6 * i + 4] / held * long / (gap || 1)) ** 0.4, 0.4, 2.5); dot(rope, 6 * i, wide, knots, 3 * k, rope[6 * i + 5] - k, warm, fade * thick * 0.75 * gap / (wide * H)); }
+      return m / 8;
+    };
+    const rs = job.plan.b.radius / job.units.L / H, r = Math.max(rs, 3.2 * px), flow = X.comeback(T, tt) / (job.flowTop[1] / SI.YEAR * job.units.T), p = place([0, 0, 0]); g.draw({ gas: { fill }, holes: [{ x: p[0], y: p[1], z: p[2], r, rim: [1, 0.8, 0.6, 0.5 + 9 * clamp(flow, 0, 1)], bends: 0 }], lines, shine: LOOK.shine, haze: mix(LOOK.haze, 0.16, fade), front: [dist, 3], edge: mix(LOOK.edge, 2, fade), thin: mix(LOOK.thin, 0.05, fade), dusk: LOOK.dusk });
+    const star = place(at3), one = label(markA, T.core && s > 0.6 ? star : null, 'what is left of the star', -14, g.where(...p).x > g.where(...star).x ? 1 : -1), two = label(markB, p, r > 1.5 * rs ? 'black hole, drawn too big' : 'black hole', 12); orbits.forEach((e, i) => { if (over(called[i], one) || over(called[i], two)) e.hidden = true; }); scaleBar(px * H * job.units.L); job.home = back;
+  }
+  // ---------- the pairs that are told, not run: two bodies on a shrinking orbit, by the formula for points ----------
+  const TOLD = { long: 24, wide: key => /^(hole\+hole|giant\+giant)$/.test(key) ? [4.2, 1.1] : [8.8, 0.3] };      // how far from the middle something is drawn, and how big it is
+  // Lengths in G M/c^2 and times in G M/c^3, M: both together. Twins: circles that shrink as Einstein's formula says, up to where the two
+  // holes touch. A small body and a giant: circles whose shrinking is hurried, down to the last steady orbit; from there it falls as
+  // Einstein says, and to someone far away it seems to stop at the edge. pace: how much time passes in one second of film
+  const toldPath = (() => {
+    const steps = 2400, dt = TOLD.long / steps, twins = [], small = [], r0 = 8.5, tau = 5 / 64 * r0 ** 4, pace = { twins: tau / (0.78 * TOLD.long), small: 22 }, L = Math.sqrt(12), E = Math.sqrt(8 / 9);
+    for (let i = 0, ph = 0; i <= steps; i++) { const r = r0 * Math.max(0, 1 - i * dt * pace.twins / tau) ** 0.25; twins.push([r, ph]); ph += dt * pace.twins * Math.max(r, 1.9) ** -1.5; }
+    for (let i = 0, r = 8.8, ph = 0; i <= steps; i++) { small.push([r, ph]); const free = r < 5.6, slow = 1 - 2 / r, step = dt * pace.small, sink = free ? slow / E * Math.sqrt(2) / 3 * (6 / r - 1) ** 1.5 : mix(0.0062, 0.0135, (r - 5.6) / 3.2); ph += step * (free ? slow * L / (E * r * r) : r ** -1.5); r -= step * sink; }
+    return { twins, small, pace };
+  })();
+  function drawTold() {
+    orbits.forEach(el => { el.hidden = true; }); const key = job.key, twin = key === 'hole+hole' || key === 'giant+giant', x = clamp(u / job.LONG, 0, 1), [r, ph] = (twin ? toldPath.twins : toldPath.small)[Math.round(2400 * x)], dist = cam.D / state.zoom, c = Math.cos(ph), s = Math.sin(ph), holes = [], lines = []; g.look({ at: [0, 0, 0], az: cam.az + 0.012 * u + hand.az, el: clamp(cam.el + hand.el, -1.5, 1.5), dist, fov: FOV }); let fill = null;
+    const eye = g.camera.eye, far = h => hyp(h.x - eye[0], h.y - eye[1], h.z - eye[2]); if (twin) { if (r > 1.9) { for (const w of [1, -1]) holes.push({ x: w * c * r / 2, y: w * s * r / 2, z: 0, r: 1, rim: RIM, bends: 1 }); holes.sort((a, b) => far(b) - far(a)); lines.push({ points: ring(r / 2, 120), tint: [0.6, 0.72, 1, 0.16], wide: 1.3, back: true }); } else holes.push({ x: 0, y: 0, z: 0, r: 1.74, rim: RIM, bends: 1.9 }); }
+    else { holes.push({ x: 0, y: 0, z: 0, r: 2, rim: RIM, bends: 2 }); lines.push({ points: ring(6, 120), tint: [0.6, 0.72, 1, 0.14], wide: 1.3, back: true, dash: 1 }); const a = job.plan.a; if (r > 2.02 && !a.hole) { const q = K.glow(a.kelvin); fill = A => { A.set([c * r, s * r, 0, 0.09, 6 * q[0], 6 * q[1], 6 * q[2], 9], 0); return 1; }; } else if (r > 2.02) holes.push({ x: c * r, y: s * r, z: 0, r: 0.11, rim: RIM, bends: 0 }); }
+    g.draw({ gas: fill ? { fill } : null, holes, lines, shine: 1.15, haze: 0.13, front: [dist, 0.6] }); const L = GMSUN * (twin ? 2 * job.plan.a.mass : job.plan.b.mass) / C ** 2; scaleBar(g.across(dist) * L);
+    label(markA, !twin && r > 2.4 ? [c * r, s * r, 0] : null, job.plan.a.name.replace(/^an? /, '') + ', drawn too big', 10); label(markB, null, '');
+  }
+
+  // ====================================================================================================== the words
+  const strip = s => s.replace(/^an? /, ''), word = a => a.n === 1 ? 'neutron star' : a.kelvin > 1e4 ? 'white dwarf' : 'star', upper = s => s[0].toUpperCase() + s.slice(1), across = b => long(2 * b.radius), FEW = 10, ROUGH = 50;
+  // how fast they are when they touch, or at the closest: from their energy
+  const meetSpeed = () => { const { plan, M, way, units } = job, r = Math.max(plan.reach || 0, way.closest, 1e-3); return speedText(Math.sqrt(2 * (way.E + M / r)) * units.V); };
+  // parted: they have met and are apart again: 'out' while they move away from each other, 'in' while they fall back
+  const aside = () => job.way.closest / (job.plan.reach || 1), parted = () => { const t = timeAt(u), P = job.parting; return !P || t < P.out || t >= P.back ? '' : t > P.turn + 0.3 ? 'in' : 'out'; };
+  // They have parted and come back together. If they part anew after that, or as long as nobody can tell, the words call them one only when they are one for good
+  const again = () => { const P = job.parting, w = job.w, t = timeAt(u); if (!P || t < P.back) return false; const one = X.joined(w), sure = w.done || w.frames[w.frames.length - 1].t > one + 5; return P.anew ? !sure || t < one : !sure; };
+  const BRUSH = 'They brush past each other. Only their thin outer gas touches, but each also raises a tide on the other.', MISS = 'They pass without touching. Each raises a tide on the other, and that costs them a little of their speed.';
+  const APART = { out: 'They move apart again, slower than they came. The speed that is missing now spins and heats their gas.', in: 'They are too slow to get away from each other. They turn round and fall together again.' }, BACK = 'It is too slow to get away. It turns round and falls back.', AGAIN = 'They meet again, and each time they lose more of their speed.', PLUNGE = 'It plunges in again, and each time it loses more of its speed.';
+  const SAY = {
+    'star+star': {
+      before: () => job.spiral ? 'Two stars circle each other, so close that they nearly touch. They lose their orbit bit by bit and sink together. In nature that can take millions of years. Here it is hurried.' : `Two stars fall towards each other. ${job.hit ? 'When they touch' : 'At their closest'} they will be doing ${meetSpeed()}, most of it from their own gravity. This happens where stars are crowded, as in the heart of a star cluster.`,
+      meet: () => job.spiral ? 'Their outer layers are one now, and the pair looks like a peanut. Many real pairs of stars live like this for a very long time.' : aside() < 0.15 ? 'They hit head-on. Where they meet, the gas is squeezed into a hot, flat wall and squirts out sideways.' : aside() < 0.65 ? 'They hit off-centre. Each ploughs through the outer gas of the other, and friction slows both down.' : aside() < 1.02 ? BRUSH : MISS,
+      later: () => APART[parted()] || (again() ? AGAIN : 'The two dense middles sink together and become one. The gas around them is thrown up, falls back and settles.'),
+    },
+    'star+white': {
+      before: () => `A white dwarf is the ash of a dead star: here ${sig(job.plan.b.mass)} Suns in a ball ${across(job.plan.b)} across, not much bigger than the Earth. Next to a real star it is a dot.`,
+      meet: () => aside() < 0.6 ? 'It goes through the star like a bullet, at more than the speed of sound. It is far too dense to be hurt itself.' : aside() < 1.05 ? 'It ploughs through the thin outer gas of the star, at more than the speed of sound. Its tide pulls at the rest.' : 'It passes just outside the star. Its tide pulls gas out of the star\'s near side.',
+      later: () => parted() ? parted() === 'in' ? BACK : 'It moves away again, slower than it came. Its gravity has stirred up the star, and some gas goes with it.' : again() ? PLUNGE : 'Its gravity drags the gas along and stirs up the whole star. What used to be a star becomes a cloud round the white dwarf.',
+    },
+    'star+neutron': {
+      before: () => `A neutron star holds ${sig(job.plan.b.mass)} Suns in a ball only ${across(job.plan.b)} across. Next to a real star it is a speck, so it is drawn as a bright dot.`,
+      meet: () => aside() < 0.6 ? 'It shoots through the star. The star is far too thin to stop it, but its gravity pulls everything along.' : aside() < 1.05 ? 'It ploughs through the thin outer gas of the star. Its tide pulls at the rest.' : 'It passes just outside the star. Its tide pulls gas out of the star\'s near side.',
+      later: () => parted() ? parted() === 'in' ? BACK : 'It moves away again, slower than it came, and takes some of the star\'s gas with it.' : again() ? PLUNGE : 'The star is torn open. Much of its gas stays, wrapped round the neutron star. What would become of such a thing, nobody knows for sure.',
+    },
+    'star+hole': {
+      before: () => `A black hole of ${sig(job.plan.b.mass)} Suns. Its edge is only ${across(job.plan.b)} across, far too small to see here. The ring that marks it is far too big.`,
+      meet: () => job.way.closest < 0.3 ? 'The hole goes right through the star. Its pull drags the gas in from all sides.' : aside() > 0.9 ? 'The hole pulls much harder on the near side of the star than on the far side. The star is stretched and its outer gas comes off, but its dense middle holds.' : 'The hole pulls much harder on the near side of the star than on the far side. That is more than the star\'s own gravity can hold, and it is drawn out into a stream.',
+      later: () => `Part of the torn-off gas swings round the hole and stays with it. Over the next days it would sink in and shine, mostly in X-rays. The rest is flung away.${job.count && job.count.first > 0.1 ? job.count.cloud ? ' All that is left of the star itself is a thin cloud.' : ' The dense middle of the star has survived.' : ''}`,
+    },
+    'star+giant': {
+      before: () => `A star falls towards a black hole of ${sig(job.plan.b.mass / 1e6)} million Suns. The small map shows where it is. In the picture we travel along with the star.`,
+      meet: () => want.near < 0.9 ? 'Closest to the hole. The pull on the near side is so much stronger than on the far side that the star is stretched until it gives way.' : 'Closest to the hole. The star is stretched, and its outer gas starts to come off. Its dense middle holds.',
+      later: () => job.count && job.count.first > 0.3 ? `The middle of the star has survived, with ${percent(job.count.first)} of its mass. Two arms of gas stretch away from it, one towards the hole and one away.` : 'It is past the hole, and no longer a star. Its gas stretches out into a long stream.',
+    },
+    'white+white': {
+      before: () => `Two white dwarfs, ${job.plan.a.mass === job.plan.b.mass ? `each of ${sig(job.plan.a.mass)} Suns and` : `of ${sig(job.plan.a.mass)} and ${sig(job.plan.b.mass)} Suns, each`} about as big as the Earth. ${job.spiral ? 'Gravitational waves make them sink towards each other. That takes millions of years, or billions. Here the last turns are hurried.' : job.hit ? `They fall together and will meet at ${meetSpeed()}.` : `They fall towards each other, but will not touch. At their closest they will be doing ${meetSpeed()}.`}`,
+      meet: () => !job.spiral ? aside() < 0.65 ? 'They hit. A real pair could light up now: a hard enough blow sets carbon on fire, and nothing puts it out.' : aside() < 1.02 ? BRUSH : MISS : job.plan.a.mass > job.plan.b.mass ? 'The lighter one is the bigger and softer of the two. Its gas starts to spill over to the heavier one.' : 'They are alike, so both are pulled out of shape at once.',
+      later: () => APART[parted()] || (again() ? AGAIN : job.plan.a.mass > job.plan.b.mass && job.spiral ? 'The lighter star is wound up into a thick ring round the heavier one. In nature this can burn for thousands of years, collapse, or explode.' : !job.spiral ? timeAt(u) < X.joined(job.w) ? 'They sink into each other.' : 'They have become one. Nothing can burn here. In nature the blow might have set them on fire, and then nothing would be left.' : 'They have become one. In nature this would most likely shine for thousands of years and then cool, as one heavy white dwarf.'),
+    },
+    'white+neutron': {
+      before: () => `A white dwarf, about as big as the Earth, and a neutron star of ${sig(job.plan.b.mass)} Suns that is only ${across(job.plan.b)} across. ${job.spiral ? 'They have sunk together over millions of years or more. Here the last turns are hurried.' : ''}`,
+      meet: () => job.spiral ? 'The neutron star\'s tide draws the white dwarf out to a point, and gas begins to stream over.' : aside() < 0.7 ? 'The neutron star shoots into the white dwarf. In a real one the carbon might catch fire now. Here it cannot.' : aside() < 1.02 ? 'The neutron star ploughs through the outer gas of the white dwarf. Its tide tears at the rest.' : 'The neutron star passes just outside the white dwarf. Its tide pulls gas out of the near side.',
+      later: () => parted() ? parted() === 'in' ? APART.in : 'They move apart again, and the neutron star has taken some of the gas with it.' : again() ? AGAIN : !job.spiral && aside() < 0.15 ? 'The white dwarf is torn open. Part of its gas stays, wrapped round the neutron star. The rest is flung away.' : 'The white dwarf is wound up into a disk round the neutron star. A real one would shed much of it as a wind.',
+    },
+    'white+hole': {
+      before: () => `A white dwarf, about as big as the Earth, and a black hole of ${sig(job.plan.b.mass)} Suns, ${across(job.plan.b)} across. ${job.spiral ? 'They have sunk together over millions of years or more. Here the last turns are hurried.' : ''}`,
+      meet: () => job.spiral ? 'The hole\'s tide draws the white dwarf out to a point, and gas begins to stream over.' : job.way.closest < 0.3 ? 'The hole goes right through the white dwarf. Its pull drags the gas in from all sides.' : 'The hole pulls much harder on the near side of the white dwarf than on the far side. It is drawn out into a stream.',
+      later: () => job.spiral ? 'The white dwarf is torn into a disk. A real hole would swallow it within about a minute, and might send out a jet.' : `Part of the gas swings round the hole and stays with it. A real hole would swallow that within about a minute, and might send out a jet. The rest is flung away.${job.count && job.count.first > 0.1 ? job.count.cloud ? ' All that is left of the star itself is a thin cloud.' : ' The dense middle has survived.' : ''}`,
+    },
+    'neutron+neutron': {
+      before: () => `Two neutron stars, ${across(job.plan.a)} across. They send out so much gravity in waves that they sink together by themselves. This is the real pace of it: nothing is hurried here.`,
+      meet: () => `They touch, and sweep past each other at ${speedText(Math.sqrt(job.M / job.plan.reach) * job.units.V)}. Two arms of hot matter are flung out.`,
+      later: () => 'One body, spinning about a thousand times a second. A real one would most likely become a black hole soon, and a cloud of fresh heavy elements would escape.',
+    },
+    'neutron+hole': {
+      before: () => `A neutron star and a light black hole of ${sig(job.plan.b.mass)} Suns, ${want.spin ? `spinning at ${percent(want.spin)} of the most possible` : 'not spinning'}. Both are drawn to scale.`,
+      meet: () => 'The star comes so close that the hole draws it out and begins to swallow it.',
+      later: () => 'Most of it was gone within a few thousandths of a second. What is left swings round in an arm.',
+    },
+    late: {
+      out: () => 'Days go by. The part of the stream nearer to the hole is caught and turns back. The rest is on its way out for good.',
+      back: () => `The first gas came back about ${lasting(job.late.first * job.units.T)} after the star passed. From about now on, astronomers would see a new light in the middle of a galaxy.`,
+      ebb: () => `The flow was strongest around day ${whole(job.flowTop[0])}. Now it ebbs away, over months and years.`,
+    },
+    told: {
+      'white+giant': 'A hole this big would tear the white dwarf apart only deep inside, where nobody can see it. So it goes in whole, and nothing shines.',
+      'neutron+giant': 'A neutron star is far too tough for so big a hole. It circles down to the last steady orbit (the dashed ring) and drops in whole.',
+      'hole+hole': 'Two black holes of 10 Suns each. There is no gas here, so nothing to work out: this is only the orbit, by formula. What really happens at the end is that space itself rings.',
+      'hole+giant': 'A small black hole circles a giant one, down to the last steady orbit (the dashed ring), and drops in. It would take months or years. LISA is built to listen to this.',
+      'giant+giant': 'Two giant black holes. There is no gas here, so this is only the orbit, by formula. Now and then somewhere in the universe this really happens.',
+    },
+  };
+  // after that: when they are apart again (out), when they turn (turn), when they are back together (back), and whether they part anew after that. Found in the frames as these come
+  function watchParting() {
+    const { w, plan } = job; if (job.spiral || job.giant || !w) return; const P = job.parting = job.parting || { k: 0, low: Infinity, far: 0, out: Infinity, turn: Infinity, back: Infinity, anew: false };
+    for (const F = w.frames; P.k < F.length; P.k++) { const t = F[P.k].t; if (t < job.tc) continue; const a = centre(P.k, 0), b = plan.point ? F[P.k].p[0] : centre(P.k, 1), r = hyp(...a.map((v, i) => b[i] - v)), near = 0.85 * plan.reach; if (P.out === Infinity) { P.low = Math.min(P.low, r); if (r > near && r > 1.2 * P.low) P.out = t; } else if (P.back === Infinity) { if (r > P.far) { P.far = r; P.turn = t; } if (r < near) P.back = t; } else if (r > near) P.anew = true; }
+  }
+  // the moment they meet: when they touch, or are closest; for a spiral, when the two middles are as near as two surfaces that touch
+  const metAt = () => job.tc !== null ? job.tc : job.met || Infinity;
+  function watchMeeting() { if (!job.spiral || job.met || !job.w) return; const F = job.w.frames, { plan } = job, near = plan.b.hole ? 0.8 * job.start : plan.point ? 0.82 * job.start : 1.04 * (1 + job.w.rb); for (let k = job.seenTo || 0; k < F.length; k++) { const a = centre(k, 0), b = plan.point ? F[k].p[0] : centre(k, 1); if (!b || Math.hypot(a[0] - b[0], a[1] - b[1]) < near) { job.met = F[k].t; break; } job.seenTo = k; } }
+  function clockText() {
+    if (job.told) return ''; const T = job.units.T; if (job.aiming) return ''; if (isLate(u)) return `${lasting(lateAt(clamp((u - job.S1) / job.S2, 0, 1)) * T)} after the closest approach`;
+    const t = timeAt(u), m = metAt(), [then, once] = job.spiral && job.plan.point ? ['the star gives way', 'the star gave way'] : job.plan.b.hole || !job.spiral && !job.hit ? ['the closest approach', 'the closest approach'] : ['they touch', 'they touched']; if (m === Infinity) return !job.spiral ? '' : t > 0 ? `${lasting(t * T)} from the start` : 'The start'; const d = (t - m) * T; return Math.abs(t - m) < 0.09 ? upper(then) : d < 0 ? `${lasting(-d)} before ${then}` : `${lasting(d)} after ${once}`;
+  }
+  function paceText() {
+    if (job.aiming) return ''; if (job.told) { const twin = /^(hole\+hole|giant\+giant)$/.test(job.key), M = GMSUN * (twin ? 2 * job.plan.a.mass : job.plan.b.mass) / C ** 3; return twin ? `1 s here = ${short(toldPath.pace.twins * M)} there` : `1 s here = ${short(toldPath.pace.small * M)} there. The sinking is hurried`; }
+    const v = Math.min(u, job.LONG - 0.05) - job.S1, r = isLate(u) ? (lateAt((v + 0.05) / job.S2) - lateAt(v / job.S2)) / 0.05 * job.units.T : job.pace * job.units.T; return r > 1.6 ? `1 s here = ${short(r)} there` : r < 0.6 ? `slowed down ${whole(Number((1 / r).toPrecision(2)))} times` : 'about as fast as in life';
+  }
+  function caption() {
+    if (job.told) return SAY.told[job.key]; if (job.aiming) return refused ? refused : aim.pull || aim.keys ? aimText() : `Put ${job.plan.b.name} anywhere: click or tap there. Then pull back and let go, like a slingshot. The dashed line is the way the two would take if they were points.`;
+    const s = SAY[job.key]; if (isLate(u)) { const t = lateAt((u - job.S1) / job.S2) * job.units.T / DAY; return t < job.late.first * job.units.T / DAY ? SAY.late.out() : t < 1.5 * job.flowTop[0] ? SAY.late.back() : SAY.late.ebb(); }
+    const t = timeAt(u), m = metAt(), span = job.spiral ? 0.14 * job.plan.long : 4.5; return t < m - (job.spiral ? 0 : 0.25) ? s.before() : t < m + span ? s.meet() : s.later();
+  }
+  function facts() {
+    if (job.told || job.aiming && !want.from) return []; if (job.aiming) return aimFacts(); const { units: U, plan } = job; if (isLate(u)) { const x = clamp((u - job.S1) / job.S2, 0, 1), t = lateAt(x), f = X.comeback(job.pieces, t) / U.T * SI.YEAR; return t < job.late.first ? [['Back at the hole so far', 'next to nothing']] : [['Back at the hole so far', percent(job.home || 0)], ['Coming back now', f > 0.005 ? `${sig(f)} Suns a year` : 'almost nothing']]; }
+    const t = timeAt(u); if (!job.w || job.w.frames.length < 2) return []; if (t > metAt() && !job.giant) { if (!plan.eat || plan.a.n !== 1) return []; let lost = 0; for (let i = 0; i < job.w.N; i++) if (!(out[5 * i + 3] > 0)) lost += job.w.mass[i]; return [['Swallowed so far', percent(lost)]]; } const at = v => { const s = spotsAt(v); return [0, 1, 2].map(i => s.b[i] - s.a[i]); }, t0 = Math.max(0, t - 0.06), t1 = Math.min(job.w.frames[job.w.frames.length - 1].t, t + 0.06), p = at(t0), q = at(t1), r = at(t), v = hyp(...q.map((w, i) => w - p[i])) / (t1 - t0);
+    return [[job.giant ? 'From the hole' : 'Apart', long(hyp(...r) * U.L)], ['Speed', speedText(Math.min(0.999 * C, v * U.V))]];
+  }
+  let told = '', wrote = 0;
+  function words(force) {
+    const time = performance.now(); if (!job || noFilm || !force && time - wrote < 90) return; wrote = time; put($('clock'), clockText()); put($('pace'), paceText()); const c = caption(); if (c !== told) { told = c; put($('caption'), c); }
+    if (job.count && !job.known && ending()) { job.known = true; $('outcome').hidden = false; } lead();
+    const html = fact(facts()); if ($('now').innerHTML !== html) { $('now').innerHTML = html; once(); } const s = $('time'), E = job.LONG || 1; s.value = 2000 * u / E; s.setAttribute('aria-valuetext', clockText()); s.disabled = !!job.aiming; $('ready').style.width = `calc((100% - 16px) * ${clamp(edge() / E, 0, 1).toFixed(3)})`;
+    const b = job.told || job.aiming ? '' : job.build.length ? `Building ${job.build[0].w.model.n === job.plan.a.n ? job.plan.a.name : job.plan.b.name} from ${whole(job.build[0].n)} parcels of gas…` : job.w && !job.w.done && going && edge() - u < 0.25 ? 'Working it out…' : ''; put($('busy').firstChild, b); put($('busy').lastChild, b && job.build.length ? ` ${whole(100 * clamp(job.build[0].w.s.t / 5, 0, 0.99))}%` : '');
+    const box = $('inset'), on = !!job.giant && !isLate(u); if (box.hidden === on) { box.hidden = !on; once(); } stage.classList.toggle('far-away', !!job.giant); if (on) map2();      // once more, for the names make room for the map and the readings
+  }
+  // What came of it can stand below the edge of the panel, and on a phone it is far below the picture. Then a button on the picture leads there.
+  // roof and floor: between which heights the box can be read
+  const ending = () => u >= (job.giant ? job.S1 : 0.86 * job.LONG) || state.colour === 'fate';
+  function sight() { const box = $('outcome').getBoundingClientRect(), side = $('side').getBoundingClientRect(), text = $('caption'); return narrow.matches ? { box, roof: parseFloat(getComputedStyle(text).top) + text.offsetHeight, floor: innerHeight } : { box, roof: side.top, floor: side.bottom }; }
+  function lead() { const b = $('result'), was = b.hidden; let off = !job || !job.known || !ending(); if (!off) { const { box, roof, floor } = sight(); off = box.bottom < floor + 12 || box.top < roof + 12; } if (off !== was) { b.hidden = off; once(); } }
+
+  // ---------- the small map of the way round a giant hole ----------
+  function map2() {
+    const cv = $('inset').firstElementChild, c = cv.getContext('2d'), { plan, M } = job, p = job.w ? now.points[0] : waitPoint()[0], n = 288, R = 1.12 * Math.max(job.start, p ? 1.15 * hyp(p.x, p.y) : 0), k = n / (2 * R), X0 = n * 0.42, Y0 = n / 2, px = (x, y) => [X0 - x * k, Y0 + y * k]; c.clearRect(0, 0, n, n); c.fillStyle = '#04050a'; c.fillRect(0, 0, n, n); job.trail = job.trail || X.track(M, plan.from, { long: plan.long + 5, most: 2000 });
+    c.lineWidth = 2; c.strokeStyle = 'rgba(159,208,255,.35)'; c.setLineDash([7, 6]); c.beginPath(); c.arc(X0, Y0, plan.tear * k, 0, 2 * PI); c.stroke(); c.setLineDash([]); c.strokeStyle = 'rgba(255,255,255,.28)'; c.beginPath(); job.trail.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](...px(x, y))); c.stroke();
+    if (job.w) { const t = timeAt(u); c.strokeStyle = 'rgba(255,226,189,.6)'; c.beginPath(); for (const f of job.w.frames) { if (f.t > t) break; c.lineTo(...px(f.p[0][0] - f.o[0], f.p[0][1] - f.o[1])); } if (p) c.lineTo(...px(p.x, p.y)); c.stroke(); }
+    c.fillStyle = '#000'; c.strokeStyle = ACCENT; c.beginPath(); c.arc(X0, Y0, Math.max(5, plan.b.radius / job.units.L * k), 0, 2 * PI); c.fill(); c.stroke(); if (p) { c.fillStyle = '#ffe2bd'; c.beginPath(); c.arc(...px(p.x, p.y), 7, 0, 2 * PI); c.fill(); } put($('inset').lastElementChild, 'The star\'s way round the hole. Dashed: the tearing distance');
+  }
+
+  // ====================================================================================================== what came of it
+  function outcome() {
+    const { count: c, w, plan, units: U } = job, all = plan.point ? 1 : w.M, of = v => percent(v / all), a = plan.a, b = plan.b, one = w.mass.reduce((s, v) => s + v, 0) / w.N, small = c.gone > 0 && c.count < FEW, gone = c.count === 0 ? 'none that this simulation can show' : small ? `less than ${percent(FEW * one / all)}` : `${c.count < ROUGH ? 'about ' : ''}${of(c.gone)}`, suns = v => count(sig(v * a.mass), 'Sun'), rows = []; let text = '', note = '';
+    // an orbit that has already gone round in the time shown is given by how often it does so, a longer one by when they meet again: counted from where they are at the end
+    const turn = c.orbit && c.orbit.bound && c.orbit.turn < 1e6 ? c.orbit.turn : 0, span = w.frames[w.frames.length - 1].t - metAt(), often = turn < 0.6 * span, when = lasting(turn * U.T), again = lasting((turn && span > 0 ? span + c.orbit.next : turn) * U.T), part = c.orbit && c.orbit.leaves ? speedText(c.orbit.leaves * U.V) : '', it = word(a);
+    if (w.broken) { text = 'This run went wrong and was stopped.'; note = 'Please try another way to meet.'; }
+    else if (job.giant) {
+      const list = job.pieces.list, lost = list.filter(q => !q.kept && q.back === Infinity).reduce((s, q) => s + q.m, 0), held = list.filter(q => q.back < Infinity).reduce((s, q) => s + q.m, 0), fast = list.filter(q => !q.kept && q.E > 0).map(q => Math.sqrt(2 * q.E)).sort((x, y) => x - y);
+      text = c.first > 0.3 ? `The star survives with ${percent(c.first)} of its mass. The hole has torn off the rest.` : c.first > 0.02 ? `The star is destroyed. Only a scrap of ${percent(c.first)} still holds together.` : 'Nothing is left of the star.'; rows.push(['Caught, and coming back', percent(held)], ['Gone for good', percent(lost)], ['The first is back after', `about ${sig(job.late.first * U.T / DAY)} days`], ['Strongest flow', `day ${whole(job.flowTop[0])}`], ['How strong', `${sig(job.flowTop[1])} Suns a year`]); if (fast.length) rows.push(['The fastest gas leaves at', speedText(fast[Math.floor(0.98 * fast.length)] * U.V)]);
+    } else if (plan.point) {
+      const who = strip(b.name), left = c.first > 0.02, heavy = b.mass > 2 * c.first * a.mass;      // the lighter of two circles the heavier; two that weigh about the same circle each other
+      text = b.hole && a.n === 1 ? '' : left ? `${c.cloud ? `Nothing is left of the ${it} but thin gas. One cloud of it still holds together, with` : c.first > 0.9 ? `The ${it} survives, with` : `What is left of the ${it} has`} ${suns(c.first)}. ${turn ? often ? `${heavy ? `It circles the ${who}` : 'The two circle each other'} about once every ${when}.` : heavy ? `It circles the ${who} and will be back about ${again} after this meeting.` : `The two still belong together and will meet again about ${again} after this meeting.` : part ? `It gets away, at ${part}.` : ''}` : `Nothing is left of the ${it} but loose gas.`;
+      if (b.hole && a.n === 1) { const left = c.held + c.gone + c.first, f = X.leftOutside(b.mass / a.mass, want.spin, U.squeeze); text = `The hole has swallowed ${percent(c.eaten)} of the star.`; rows.push(['Left outside, here', percent(left)], ['By the published formula', f < 0.002 ? 'nothing' : percent(f)]); note = 'The formula is the better guide. It was fitted to simulations with Einstein\'s gravity. The star in this one is held together too weakly, so too much of it is torn off.'; }
+      else rows.push([`Stays with the ${who}`, of(c.held + c.eaten)], ['Gets away', gone]), left && rows.push([c.cloud ? 'In that cloud' : `Still in the ${it}`, of(c.first)]);
+      if (job.key === 'star+white' && c.held > 0.3) note = 'The simulation ends here, a few hours after the crash. A white dwarf cannot take in so much gas so fast. By one estimate nine tenths of it would be blown away within days (Metzger et al. 2021).';
+    } else if (c.two) { text = turn && often && job.hit ? `There are still two stars. They circle each other about once every ${when} and lose speed each time they touch, so before long they will be one.` : `Both stars survive. ${turn ? often ? `They circle each other about once every ${when}.` : `They still belong together and will meet again about ${again} after this meeting.` : part ? `They part for good, at ${part}.` : ''}`; rows.push(['First star', suns(c.first)], ['Second star', suns(c.second)], ['Gets away', gone]); if (c.around > 1e-4) rows.push(['Shared between them', of(c.around)]); }
+    else { const kind = `${a.n !== 3 && b.n !== 3 && a.kelvin > 1e4 ? 'body' : 'star'} of ${suns(c.first)}`; text = a.n === 1 ? 'One star is left, for a moment.' : X.joined(w) === Infinity ? `The two are sinking into each other and will be one ${kind}.` : `One ${kind} is left${a.n === 3 && !job.spiral ? ', puffed up' : ''}.`; if (a.n === 1) note = 'How much matter gets away from two neutron stars this simulation cannot tell. Published work says from a ten-thousandth to a few hundredths of a Sun.'; else rows.push(['Stays together', of(c.first)], ['Gets away for good', gone]); }
+    const few = c.count === 1 ? 'one parcel' : `${c.count} parcels`, rough = !note && c.gone > 0 && c.count < ROUGH && !job.giant ? small ? `Only ${few} of thin gas got away: too few to say how much it was.` : `What gets away is thin outer gas. Here that was only ${few}, so take the number as a rough one.` : '';
+    if (job.key === 'star+hole' && c.first > 0.02 && turn) note = 'In published runs that go on, it loses more at every visit, until it is gone or the last of it is thrown out (Kıroğlu et al. 2023).'; if (rough) note += (note ? ' ' : '') + rough;
+    $('outcome').innerHTML = `<h3>What came of it</h3><p>${text}</p>${rows.length ? `<dl class="facts">${fact(rows)}</dl>` : ''}${note ? `<p class="note">${note}</p>` : ''}`;
+  }
+
+  // ---------- the key to the colours ----------
+  function key() {
+    const kind = tint(), sw = (c, s) => `<li><i style="background:${c}"></i>${s}</li>`, hex = c => `rgb(${c.map(v => Math.round(255 * clamp(v, 0, 1))).join(' ')})`, el = $('key'); let html = '';
+    if (kind === 'heat') html = `<li>as before<i class="ramp" style="background:linear-gradient(90deg, ${Array.from({ length: 9 }, (_, i) => hex(ramp(i / 8.001))).join(', ')})"></i>heated most by the shocks</li>`;
+    else if (kind === 'eye') html = '<li>A rule for drawing: squeezed or shocked gas is bluer, spread-out gas is redder.</li>';
+    else if (kind === 'origin') { const two = job && !job.told && !job.plan.point; html = [0, ...(two ? [1] : [])].map(j => sw(`linear-gradient(90deg, ${hex(ORIGIN[j][0])}, ${hex(ORIGIN[j][1])})`, `${two ? (j ? 'second' : 'first') + ' star: ' : ''}from its middle to its outside`)).join(''); }
+    else if (!job || !job.count) html = '<li>Known when the crash has been worked out to its end.</li>';
+    else { const c = job.count, all = job.plan.point ? 1 : job.w.M, who = job.plan.point ? strip(job.plan.b.name) : '', text = { first: c.two || job.plan.point ? 'still in the first star' : 'in the star that is left', second: 'still in the second star', held: job.giant ? 'caught by the hole' : `stays with the ${who}`, gone: 'gets away', eaten: 'swallowed', around: 'shared by both' }; if (job.plan.point) text.first = c.cloud ? 'in a thin cloud that holds together' : `still in the ${word(job.plan.a)}`; const giant = job.pieces ? { held: job.pieces.list.filter(q => q.back < Infinity).reduce((s, q) => s + q.m, 0), gone: job.pieces.list.filter(q => !q.kept && q.back === Infinity).reduce((s, q) => s + q.m, 0) } : {}; html = FATES.map(([k, ink]) => { const v = (giant[k] ?? c[k]) / all; return v > 0.0005 ? sw(ink, `${text[k]} ${percent(v)}`) : ''; }).join(''); }
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  // ====================================================================================================== running it
+  let last = 0, asked = 0, inView = true, ratio = 1, slowSum = 0, slowN = 0, worked = 0;
+  function fit() { if (!g) return; const w = view.clientWidth, h = view.clientHeight; if (w > 0 && h > 0) g.size(w, h, Math.min(window.devicePixelRatio || 1, 2) * ratio); }
+  function once() { if (!asked && !noFilm) asked = requestAnimationFrame(frame); }
+  function frame(time) {
+    asked = 0; const gone = last ? time - last : 0, dt = last ? Math.min(0.1, gone / 1e3) : 0.016; last = time; const t0 = performance.now(), busy = inView && compute(going ? 9 : 14), spent = performance.now() - t0;
+    // the picture runs at its own even pace, and slows down gently where the computing cannot keep up
+    if (job && going && inView) { const e = edge(), room = !job.told && !(job.w && job.w.done) ? clamp((e - u) / 0.7, 0, 1) : 1; speed += (room - speed) * (1 - Math.exp(-dt / 0.3)); u = Math.min(e, u + speed * dt); if (job.w ? job.w.done && u >= job.LONG - 1e-6 : job.told && u >= job.LONG - 1e-6) { going = false; button(); } }
+    if (!job) return; moveCam(dt); if (g) draw(); words(!going); if (job && !$('plotBox').hidden && time - drewPlot > 140) paintPlot(time);
+    // where it takes long from one picture to the next, not counting the computing, the picture gets fewer pixels
+    if (going && gone && gone < 5000) { slowSum += Math.max(0, gone - worked); if (++slowN === 50 || slowN > 5 && slowSum > 2500) { if (slowSum / slowN > 40 && ratio > 0.45) { ratio *= 0.8; fit(); draw(); } slowSum = slowN = 0; } } worked = spent; if (inView && (going || busy || cam.moving)) once(); else last = 0;
+  }
+  let drewPlot = 0;
+  function run() { if (!job) return; if (job.aiming) return release(); if (u >= job.LONG - 0.01) { u = 0; settleCam(true); } going = true; last = 0; button(); once(); }
+  function stop() { going = false; button(); }
+  const button = () => put($('play'), job && job.aiming ? '● Let go' : going ? '❚❚ Pause' : job && u >= job.LONG - 0.01 ? '↻ Play again' : '▶ Play');
+  $('play').onclick = () => going ? stop() : run();
+  $('time').addEventListener('input', () => { if (!job) return; u = Math.min(edge(), job.LONG * $('time').value / 2000); speed = going ? 0.5 : 0; settleCam(true); if (!going) button(); once(); });
+
+  // ---------- turning the picture, and coming nearer ----------
+  const fingers = new Map(); let pinch = 0; const nearer = k => { state.zoom = clamp(state.zoom * k, 0.35, 6); once(); };
+  canvas.addEventListener('keydown', e => {
+    if (job && job.aiming) { if (aimKey(e.key)) e.preventDefault(); return; } const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
+    if (k) { hand.az += k[0]; hand.el = clamp(hand.el + k[1], -2.4, 0.62); e.preventDefault(); once(); } else if (e.key === '+' || e.key === '=') nearer(1.2); else if (e.key === '-') nearer(1 / 1.2); else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+  });
+  canvas.addEventListener('pointerdown', e => { if (e.button !== 0) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ } if (job && job.aiming && fingers.size === 1) aimDown(e); if (fingers.size === 2) { pinch = apartNow(); if (aim.grip) { aim.grip = aim.pull = null; once(); } } });      // a second finger takes hold of nothing, and lets nothing fly
+  const apartNow = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  canvas.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; if (job && job.aiming) { if (fingers.size === 1) aimMove(e); return; } if (fingers.size === 2) { const d = apartNow(); if (pinch > 10) nearer(d / pinch); pinch = d; return; } hand.az -= dx * 0.0075; hand.el = clamp(hand.el + dy * 0.0075, -2.4, 0.62); once(); });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(k, e => { if (fingers.delete(e.pointerId) && k === 'pointerup' && job && job.aiming) aimUp(); else if (k !== 'pointerup' && aim.grip) { aim.grip = null; once(); } });
+  $('nearer').onclick = () => nearer(1.25); $('farther').onclick = () => nearer(1 / 1.25); $('home').onclick = () => { hand.az = hand.el = 0; state.zoom = 1; once(); };
+  const toggle = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); }, colours = [...document.querySelectorAll('[data-colour]')], markColour = () => { colours.forEach(b => { const on = b.dataset.colour === tint(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); key(); };
+  colours.forEach(b => b.onclick = () => { state.colour = b.dataset.colour; markColour(); once(); });
+  $('cut').onclick = () => { state.cut = !state.cut; toggle('cut', state.cut); once(); }; $('bare').onclick = () => { const on = stage.classList.toggle('bare'); toggle('bare', on); $('bare').textContent = on ? 'Show text' : 'Hide text'; };
+
+  // ====================================================================================================== aiming: a slingshot
+  // The first body stays in the middle. Press anywhere: the second one is put there. Pull back: it will fly the other way, the farther the faster.
+  const aim = { grip: null, pull: null, keys: false }, SNAP = 0.06, FASTEST = 3, WAIT = 60; let refused = '';      // refused: why the last throw was not let go; it stands until the next touch or key
+  const roomFor = () => { const p = X.set(want.key, { a: bodies()[0], b: bodies()[1], near: 0.4 }); return 1.25 * hyp(p.from.x, p.from.y); }, freeFall = r => Math.sqrt(2 * job.M / r);
+  function aimOn() { const [a, b] = bodies(), p = X.set(want.key, { a, b, near: want.near || 0.4 }); want.from = p.from; want.way = -1; want.circle = false; want.spin = 0; aim.pull = aim.grip = null; aim.keys = false; begin({ aiming: true }); settleCam(false); once(); }
+  // where on the plane of the orbit a point of the screen lies, seen from the first body
+  const plane = e => { const r = canvas.getBoundingClientRect(), k = g.across(cam.D), mb = job.plan.b.mass / job.plan.a.mass, f = job.plan.from; return [cam.x + (e.clientX - r.left - r.width / 2) * k + mb / job.M * f.x, cam.y - (e.clientY - r.top - r.height / 2) * k + mb / job.M * f.y]; };
+  function put2(x, y) { const r = Math.hypot(x, y) || 1, lo = 1.15 * (1 + (job.plan.point ? 0.2 : job.plan.b.radius / job.plan.a.radius)), k = clamp(r, lo, job.room) / r; return [x * k, y * k]; }
+  // give it a speed: so many times a free fall, in a direction
+  function throwIt(x, y, dx, dy, times) { const r = Math.hypot(x, y), d = Math.hypot(dx, dy) || 1, v = times * freeFall(r); want.from = { x, y, vx: v * dx / d, vy: v * dy / d }; job.plan.from = want.from; job.way = X.path(job.M, want.from); once(); }
+  function aimDown(e) { refused = ''; aim.keys = false; const p = plane(e), f = want.from, near = Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(1.2, 26 * g.across(cam.D)), q = near ? [f.x, f.y] : put2(...p); if (!near) { const r = Math.hypot(...q), v = X.aim(job.M, r, 0.4 * (job.plan.reach || 2)), c = q[0] / r, s = q[1] / r; want.from = { x: q[0], y: q[1], vx: c * v.vx - s * v.vy, vy: s * v.vx + c * v.vy }; job.plan.from = want.from; job.way = X.path(job.M, want.from); } aim.grip = { at: q, from: [e.clientX, e.clientY] }; aim.pull = null; once(); }
+  function aimMove(e) { const a = aim.grip; if (!a) return; const k = g.across(cam.D), dx = -(e.clientX - a.from[0]) * k, dy = (e.clientY - a.from[1]) * k, d = Math.hypot(dx, dy); if (d < 9 * k && !aim.pull) return; let times = d / (0.3 * job.room); if (Math.abs(times - 1) < SNAP) times = 1; aim.pull = [a.at[0] - dx, a.at[1] - dy]; throwIt(a.at[0], a.at[1], dx, dy, Math.min(FASTEST, times)); }
+  function aimUp() { if (!aim.grip) return; const pulled = aim.pull; aim.grip = null; if (pulled) release(); else once(); }
+  function release() { aim.pull = null; refused = verdict(); if (refused) { words(true); once(); } else begin(); }
+  // some throws would lead nowhere, or not for a very long time
+  function verdict() { const w = job.way; return X.track(job.M, want.from, { long: WAIT + 1, most: 3000 }).meets.t < WAIT ? '' : !w.closing && w.far > 1e3 * job.room ? 'That throw flies away and never comes back. Pull to the other side.' : w.far < 1.7 * w.closest ? 'That throw only makes them circle each other. Pull it slower, or towards the first star.' : 'That throw takes too long to come back. Pull it slower, or towards the first star.'; }
+  function aimKey(k) { refused = ''; const f = want.from, r = Math.hypot(f.x, f.y), v = Math.hypot(f.vx, f.vy), a = Math.atan2(f.vy, f.vx) + ({ ArrowLeft: 0.035, ArrowRight: -0.035 }[k] || 0), t = clamp(v / freeFall(r) * ({ ArrowUp: 1.06, ArrowDown: 1 / 1.06 }[k] || 1), 0.05, FASTEST); if (k === 'Enter' || k === ' ') { release(); return true; } if (!/^Arrow/.test(k)) return false; throwIt(f.x, f.y, Math.cos(a), Math.sin(a), t); aim.pull = null; aim.keys = true; words(true); return true; }
+  function aimText() { const w = verdict(); if (w) return w; const c = job.way.closest, reach = job.plan.reach || 1, q = c / reach; return job.plan.b.hole ? (q < 0.12 ? 'Right through the middle.' : q < 1 ? `It will pass at ${percent(q)} of the distance at which a star is torn apart.` : `It will pass at ${sig(q)} times the distance at which a star is torn apart: too far to lose much.`) : q < 0.1 ? 'A head-on hit.' : q < 1 ? `Off-centre: their middles would pass at ${percent(q)} of the distance at which the two touch.` : `A miss, by ${long((c - reach) * job.units.L)} from edge to edge.`; }
+  function aimFacts() { const f = want.from, r = Math.hypot(f.x, f.y), v = Math.hypot(f.vx, f.vy); return [['Apart, middle to middle', long(r * job.units.L)], ['Speed', speedText(v * job.units.V)], ['Would come as near as', long(job.way.closest * job.units.L)]]; }
+  function aimLines() {
+    const f = want.from, M = job.M, mb = job.plan.b.mass / job.plan.a.mass, at = [-mb / M * f.x, -mb / M * f.y], lines = [], pts = X.track(M, f, { touch: 0.25 * (job.plan.reach || 1), long: WAIT, most: 3000 }).filter(p => hyp(p[0], p[1]) < 1.6 * job.room); lines.push({ points: pts.map(p => [at[0] + p[0], at[1] + p[1], 0]), tint: [0.75, 0.86, 1, 0.75], wide: 1.7, dash: 2.6 / job.room * 2 });
+    if (aim.pull) { const a = [at[0] + f.x, at[1] + f.y, 0], b = [at[0] + aim.pull[0], at[1] + aim.pull[1], 0]; lines.push({ points: [a, b], tint: [1, 0.7, 0.42, 0.9], wide: 2.4 }, { points: ring(0.16, 24).map(p => [b[0] + p[0], b[1] + p[1], 0]), tint: [1, 0.7, 0.42, 0.9], wide: 2 }); } return lines;
+  }
+
+  // ====================================================================================================== the side: the fifteen pairs, and the ways to meet
+  const LOOKS = { star: [7.4, '#ffd9a0'], white: [3.6, '#cfe2ff'], neutron: [2, '#a9c8ff'], hole: [4.2], giant: [8.6] }, blob = (k, x) => { const [r, c] = LOOKS[k]; return c ? `<circle cx="${x}" cy="15" r="${r}" fill="${c}"/>${k === 'neutron' ? `<circle cx="${x}" cy="15" r="4.6" fill="none" stroke="${c}" stroke-width=".8" opacity=".55"/>` : ''}` : `<circle cx="${x}" cy="15" r="${r}" fill="#000" stroke="${ACCENT}" stroke-width="1.5"/>`; };
+  const MORE = { 'hole+hole': ['../merger/index.html', 'Hear two black holes merge'], 'neutron+neutron': ['../kilonova/index.html', 'See what came of it in 2017'] };
+  {
+    let html = X.KINDS.map(([k, name], r) => `<span style="grid-row:${r + 1};grid-column:1">${name}</span>` + X.KINDS.slice(0, r + 1).map(([j], c) => { const id = `${j}+${k}`; return `<button type="button" data-pair="${id}" style="grid-row:${r + 1};grid-column:${c + 2}" title="${named(id)}" aria-label="${named(id)}. ${known(id)}."><svg viewBox="0 0 46 30" aria-hidden="true">${blob(j, 14)}${blob(k, 32)}</svg><i class="dot ${X.PAIRS[id].seen}"></i></button>`; }).join('')).join('');
+    html += X.KINDS.map(([, name], c) => `<span class="foot" style="grid-row:6;grid-column:${c + 2}">${name}</span>`).join('') + `<ul class="legend"><li><i class="dot seen"></i>seen or heard</li><li><i class="dot hinted"></i>signs of it</li><li><i class="dot computed"></i>only computed</li></ul>`; $('map').innerHTML = html;
+  }
+  const defaults = (key, way = 0) => { const o = (X.WAYS[key] || [])[way]; Object.assign(want, { key, way, near: 0, spin: 0, circle: false, from: null }, o ? o[1] : {}); };
+  const choose = key => { defaults(key); want.stars = 0; begin(); }, canAim = () => live(want.key) && !/giant|^neutron/.test(want.key);
+  const knobOf = () => !live(want.key) || want.from || want.circle && want.key !== 'neutron+hole' || want.key === 'neutron+neutron' ? null : want.key === 'neutron+hole' ? { name: 'Spin of the hole', of: 'spin', lo: 0, hi: X.FOUCART.spin[1], text: v => v < 0.005 ? 'none' : percent(v), tell: '100% would be the fastest that a hole can spin.' } : want.key === 'star+giant' ? { name: 'How close', of: 'near', lo: 1.4, hi: 0.3, text: percent, tell: 'At 100% the star just begins to come apart. The smaller the number, the deeper it goes.' }
+    : X.BODIES[X.PAIRS[want.key].b].hole ? { name: 'How close', of: 'near', lo: 0, hi: 1.2, text: v => v < 0.005 ? 'head-on' : percent(v), tell: `At 100% the ${want.key.startsWith('white') ? 'white dwarf' : 'star'} just begins to come apart. The smaller the number, the closer it passes.` } : { name: 'Off-centre by', of: 'near', lo: 0, hi: 1.2, text: v => v < 0.005 ? 'nothing' : percent(v), tell: '0% is head-on. At 100% the two just brush past each other.' };
+  function refill(el, html) { const at = el.contains(document.activeElement) ? document.activeElement.dataset.i : ''; el.innerHTML = html; const b = at && el.querySelector(`[data-i="${at}"]`); if (b) b.focus({ preventScroll: true }); }      // new buttons, without taking the keyboard's place away from someone who is on one of them
+  function panel() {
+    const key = want.key, p = X.PAIRS[key], more = MORE[key]; for (const b of $('map').querySelectorAll('button')) { const on = b.dataset.pair === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    $('pair').textContent = named(key); $('story').innerHTML = `<i class="dot ${p.seen}"></i>${known(key)}. ${esc(p.story)}${more ? ` <a href="${more[0]}">${more[1]}&nbsp;→</a>` : ''}`;
+    const st = X.STARS[key] || []; $('stars').hidden = !st.length; refill($('stars'), st.map(([n], i) => `<button type="button" data-i="${i}" class="${i === want.stars ? 'on' : ''}" aria-pressed="${i === want.stars}">${n}</button>`).join(''));
+    const ways = X.WAYS[key] || []; $('ways').hidden = !ways.length; refill($('ways'), ways.map(([n], i) => `<button type="button" data-i="${i}" class="${i === want.way ? 'on' : ''}" aria-pressed="${i === want.way}">${n}</button>`).join('') + (canAim() ? `<button type="button" data-i="aim" class="${want.from ? 'on' : ''}" aria-pressed="${!!want.from}">Aim it yourself</button>` : ''));
+    const k = knobOf(); $('knobRow').hidden = $('knobNote').hidden = !k; if (k) { $('knobRow').firstElementChild.textContent = k.name; $('knobNote').textContent = k.tell; $('knob').value = 1000 * (want[k.of] - k.lo) / (k.hi - k.lo); showKnob(k); }
+    $('plotBox').hidden = !(job && !job.told && !job.aiming && (job.giant || job.plan.wave)); $('controls').classList.toggle('plotted', !$('plotBox').hidden); markColour(); marksOf(); if (!$('plotBox').hidden) requestAnimationFrame(() => paintPlot());
+  }
+  const showKnob = k => { const s = k.text(want[k.of]); $('knobOut').textContent = s; $('knob').setAttribute('aria-valuetext', s); };
+  // On a phone everything stands in one column. The words go right under the picture and stay there with it, and what was tapped stays where it is when something above it comes or goes
+  const narrow = matchMedia('(max-width: 860px), (orientation: landscape) and (max-height: 540px)'), placeWords = () => { if (narrow.matches) view.after($('caption')); else $('controls').prepend($('caption')); }; placeWords(); narrow.addEventListener('change', placeWords);
+  const hold = (el, act) => { const y = el.getBoundingClientRect().top, keep = () => { if (narrow.matches) scrollBy(0, el.getBoundingClientRect().top - y); }; act(); keep(); requestAnimationFrame(() => requestAnimationFrame(keep)); };      // once more when the next picture has been drawn: some of the panel changes with it
+  $('result').onclick = () => { const { box, roof, floor } = sight(); (narrow.matches ? window : $('side')).scrollBy({ top: Math.min(box.top - roof - 8, box.bottom - floor + 12), behavior: calm ? 'auto' : 'smooth' }); $('outcome').focus({ preventScroll: true }); };
+  for (const e of [window, $('side')]) e.addEventListener('scroll', lead, { passive: true });
+  $('map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) hold(b, () => choose(b.dataset.pair)); });
+  $('stars').addEventListener('click', e => { const b = e.target.closest('button'); if (b) hold($('stars'), () => { want.stars = +b.dataset.i; if (want.from) aimOn(); else begin(); }); });
+  $('ways').addEventListener('click', e => { const b = e.target.closest('button'); if (b) hold($('ways'), () => { if (b.dataset.i === 'aim') aimOn(); else { defaults(want.key, +b.dataset.i); begin(); } }); });
+  $('knob').addEventListener('input', () => { const k = knobOf(); if (!k) return; want[k.of] = k.lo + (k.hi - k.lo) * $('knob').value / 1000; const same = X.WAYS[want.key].findIndex(([, o]) => Math.abs((o[k.of] || 0) - want[k.of]) < 0.004 && !o.circle === !want.circle); want.way = same; for (const b of $('ways').children) { const on = +b.dataset.i === same; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } showKnob(k); });
+  $('knob').addEventListener('change', () => { if (knobOf()) begin(); });
+
+  // ====================================================================================================== plots
+  function ready(canvas) { const dpr = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, w, h }; }
+  // the frame of a plot: grid, numbers, names. ax: { x: [from, to], y: [bottom, top], xt, yt: [[value, label]…], xn, yn }. Returns where values land
+  function frameOf(c, w, h, ax) {
+    c.font = `10.5px ${MONO}`; const l = Math.ceil(Math.max(0, ...ax.yt.map(t => c.measureText(t[1]).width))) + 26, box = { l, r: w - 10, t: 10, b: h - 34 }, X = v => box.l + (v - ax.x[0]) / (ax.x[1] - ax.x[0]) * (box.r - box.l), Y = v => box.b - (v - ax.y[0]) / (ax.y[1] - ax.y[0]) * (box.b - box.t);
+    c.clearRect(0, 0, w, h); c.fillStyle = GROUND; c.fillRect(0, 0, w, h); c.lineWidth = 1; c.strokeStyle = GRID; c.fillStyle = MUTED; c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const [v, s] of ax.xt) { const x = Math.round(X(v)) + 0.5; c.beginPath(); c.moveTo(x, box.t); c.lineTo(x, box.b); c.stroke(); c.fillText(s, clamp(x, box.l + 4, box.r - c.measureText(s).width / 2 + 6), box.b + 4); }
+    c.textAlign = 'right'; c.textBaseline = 'middle'; for (const [v, s] of ax.yt) { const y = Math.round(Y(v)) + 0.5; c.beginPath(); c.moveTo(box.l, y); c.lineTo(box.r, y); c.stroke(); c.fillText(s, box.l - 5, y); }
+    c.font = '11.5px system-ui, "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(ax.xn, (box.l + box.r) / 2, h - 6); c.save(); c.translate(12, (box.t + box.b) / 2); c.rotate(-PI / 2); c.fillText(ax.yn, 0, 0); c.restore(); return { X, Y, box };
+  }
+  const path = (c, pts, style, wide = 2, dash = []) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.setLineDash(dash); c.lineWidth = wide; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = style; c.stroke(); c.setLineDash([]); };
+  const steps = (hi, n) => { const raw = hi / n, p = 10 ** Math.floor(lg(raw)), s = [1, 2, 5, 10].find(k => k * p >= raw * 0.999) * p, a = []; for (let v = 0; v <= hi * 1.0001; v += s) a.push([v, sig(v, 3)]); return a; };
+  function paintPlot(time = performance.now()) {
+    if (!job || $('plotBox').hidden) return; drewPlot = time; const cv = $('plot'), { c, w, h } = ready(cv); if (!w) return; const T = job.units.T;
+    if (job.giant) {
+      const top = job.flow ? 1.12 * job.flowTop[1] : 2.5, simple = d => X.simpleLaw(job.plan.b.mass / job.plan.a.mass, d * DAY / T) / T * SI.YEAR, high = job.flow ? Math.max(top, 1.05 * simple(X.firstBack(job.plan.b.mass / job.plan.a.mass) * T / DAY + 0.01)) : 3, { X: x, Y: y, box } = frameOf(c, w, h, { x: [0, 300], y: [0, high], xt: [0, 100, 200, 300].map(v => [v, String(v)]), yt: steps(high, 3), xn: 'Days after the star passed', yn: 'Suns a year' });
+      const t0 = X.firstBack(job.plan.b.mass / job.plan.a.mass) * T / DAY, law = [[x(t0), y(0)]]; for (let d = t0 + 0.01; d <= 300; d *= 1.015) law.push([x(d), y(simple(d))]); path(c, law, 'rgba(232,234,240,.55)', 1.5, [6, 4]); if (job.flow) { path(c, job.flow.map(([d, f]) => [x(d), y(f)]), INK[0], 2); if (isLate(u)) { const d = lateAt((u - job.S1) / job.S2) * T / DAY; if (d < 300) { path(c, [[x(d), box.t], [x(d), box.b]], 'rgba(232,234,240,.8)', 1); const f = X.comeback(job.pieces, d * DAY / T) / T * SI.YEAR; c.beginPath(); c.arc(x(d), y(f), 4, 0, 2 * PI); c.fillStyle = TEXT; c.fill(); c.lineWidth = 2; c.strokeStyle = GROUND; c.stroke(); } } }
+      const note = `How fast the gas comes back. ${job.flow ? 'Blue: this crash. Dashed' : 'Dashed'}: the simplest rule, a star that comes apart at once, which starts after ${sig(t0)} days.${job.flow ? '' : ' The curve of this crash is drawn when it has been worked out.'}`; put($('plotNote'), note); cv.setAttribute('aria-label', note + (job.flow ? ` The most, ${sig(job.flowTop[1])} Suns a year, on day ${whole(job.flowTop[0])}.` : ''));
+    } else {
+      const all = job.plan.long * T, [unit, div] = all < 0.2 ? ['thousandths of a second', 1e-3] : all < 600 ? ['seconds', 1] : all < 36000 ? ['minutes', 60] : ['hours', 3600], wave = job.w ? job.w.wave : [], top = wave.reduce((m, v) => Math.max(m, Math.abs(v[1])), 1e-6) * 1.15, { X: x, Y: y, box } = frameOf(c, w, h, { x: [0, all / div], y: [-top, top], xt: steps(all / div, 5), yt: [[0, '']], xn: `Time (${unit})`, yn: 'The wave' }), t = timeAt(u), step = Math.max(1, Math.floor(wave.length / 1400)), pts = wave.filter((_, i) => i % step === 0).map(v => [x(v[0] * T / div), y(v[1]), v[0]]);
+      path(c, pts, 'rgba(51,140,237,.4)', 1.4); path(c, pts.filter(p => p[2] <= t), INK[0], 2); const X1 = x(t * T / div); path(c, [[X1, box.t], [X1, box.b]], 'rgba(232,234,240,.8)', 1); const note = `The gravitational wave it sends out, as it would stretch and squeeze space for someone looking from above. Could it be heard? ${upper(X.PAIRS[job.key].waves)}.${job.plan.a.n === 1 ? '' : ' The sinking is hurried here, so the real wave grows far more slowly.'}`; put($('plotNote'), note); cv.setAttribute('aria-label', note);
+    }
+  }
+
+  // ====================================================================================================== the page below
+  const link = k => `<a href="${P[k].href}">${esc(P[k].who)}</a>`;
+  $('pairs').tBodies[0].innerHTML = keys.map(k => { const p = X.PAIRS[k]; return `<tr><td><b>${named(k)}</b><br><span class="note"><i class="dot ${p.seen}"></i>${known(k)}</span><br><button type="button" data-pair="${k}">${live(k) ? 'Crash them' : 'Look at the orbit'}</button></td><td data-name="What happens">${esc(p.story)}</td><td data-name="Light and waves"><p>${esc(upper(p.light))}.</p><p>Waves: ${esc(p.waves.replace(/^yes: /, ''))}.</p></td><td data-name="How often, and an example"><p>${esc(upper(p.often))}.</p><p>${/^none/.test(p.example) ? 'Example: ' + esc(p.example) : esc(upper(p.example))}.</p><p class="note">${p.src.map(link).join('; ')}</p></td></tr>`; }).join('');
+  $('pairs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { choose(b.dataset.pair); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } });
+  $('trust').tBodies[0].innerHTML = X.TRUST.map(t => { const v = x => `${sig(x)}${t.unit === '%' ? '%' : ' ' + t.unit}`; return `<tr><td>${upper(t.what)}<p class="note">${t.src.map(link).join('; ')}</p></td><td class="num">${v(t.here)}</td><td class="num">${t.there[0] === t.there[1] ? (t.there[0] ? v(t.there[0]) : 'nothing') : `${sig(t.there[0])} to ${v(t.there[1])}`}</td></tr>`; }).join('');
+  // how long the last turn takes, for every pair, over the ranges of the detectors. On a narrow screen each name stands above its line
+  let paceWide = 0;
+  function paceDraw() {
+    const wide = Math.round(clamp($('paceFig').clientWidth - 34, 280, 760)), slim = wide < 560; if (wide === paceWide) return; paceWide = wide;
+    const list = keys.map(k => [k, X.contact(...[X.PAIRS[k].a, X.PAIRS[k].b].map(b => X.BODIES[b])).turn]).sort((a, b) => b[1] - a[1]), W = wide, L = slim ? 8 : 232, R = slim ? 50 : 60, row = slim ? 34 : 23, top = 44, H = top + row * list.length + 46, lo = lg(5e-4), hi = lg(1.2e5), x = s => L + (lg(s) - lo) / (hi - lo) * (W - L - R), ticks = [[1e-3, '1 ms'], [1e-2, '10 ms'], [0.1, '0.1 s'], [1, '1 s'], [10, '10 s'], [100, '100 s'], [1000, '17 min'], [1e4, '3 h'], [86400, '1 day']].filter((_, i) => !slim || i % 2 === 0);
+    const bands = Object.values(X.EARS).map(e => { const a = x(2 / e.to), b = x(2 / e.from); return `<rect x="${a.toFixed(1)}" y="${top - 8}" width="${(b - a).toFixed(1)}" height="${row * list.length + 8}" fill="rgba(159,208,255,.07)"/><text x="${((a + b) / 2).toFixed(1)}" y="${top - 16}" text-anchor="middle" font-size="12" fill="${TEXT}">${e.name}</text>`; }).join('');
+    $('paceFig').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How long the last turn takes: ${list.map(([k, s]) => `${named(k)} ${short(s)}`).join(', ')}" font-family="system-ui, Segoe UI, sans-serif">${bands}${ticks.map(([s, n]) => `<line x1="${x(s).toFixed(1)}" x2="${x(s).toFixed(1)}" y1="${top - 8}" y2="${H - 44}" stroke="${GRID}"/><text x="${x(s).toFixed(1)}" y="${H - 28}" text-anchor="middle" font-size="11" fill="${MUTED}">${n}</text>`).join('')}<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${MUTED}">How long the last turn takes. Quicker to the left</text>${list.map(([k, s], i) => { const y = top + row * (i + (slim ? 0.74 : 0.5)); return `<text x="${slim ? L : L - 12}" y="${slim ? y - 11 : y + 4}" text-anchor="${slim ? 'start' : 'end'}" font-size="12.5" fill="${TEXT}">${named(k)}</text><line x1="${L}" x2="${x(s).toFixed(1)}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.12)"/><circle cx="${x(s).toFixed(1)}" cy="${y}" r="5" fill="${INK[0]}"><title>${named(k)}: ${short(s)}</title></circle><text x="${(x(s) + 11).toFixed(1)}" y="${y + 4}" font-size="11.5" fill="${TEXT}">${short(s)}</text>`; }).join('')}</svg><figcaption class="note">Shaded: the turns that each detector can hear. LIGO is on the ground, LISA is planned for space in the 2030s. For holes the last turn is that at the last steady orbit; for a star and a giant hole, at the tearing distance.</figcaption>`;
+  }
+  paceDraw(); new ResizeObserver(paceDraw).observe($('paceFig'));
+  const SUN = X.BODIES.sun, BIG = X.BODIES.giant, tear = X.contact(SUN, BIG).apart, FILL = { parcels: whole(LEVELS[0]), tearSuns: whole(tear / SUN.radius), tearHoles: sig(tear / BIG.radius), firstBack: whole(X.firstBack(BIG.mass) * X.units(SUN).T / DAY), hills: whole(X.swallowsWhole(SUN) / 1e6), few: FEW, sunCentre: whole(Gas.polytrope(SUN.n).rho0 * 4 * PI / 3) };
+  document.querySelectorAll('[data-v]').forEach(el => { el.textContent = FILL[el.dataset.v] ?? '?'; });
+  const item = p => `<li>${esc(p.who)}, <i>${esc(p.title)}</i>, ${p.where && !/^arXiv/.test(p.where) ? esc(p.where) + ', ' : ''}<a href="${p.href}">${p.href.replace(/^https:\/\/(arxiv\.org\/abs\/|doi\.org\/)/, (m, a) => a.startsWith('arxiv') ? 'arXiv ' : 'doi ')}</a></li>`, SIMS = ['hits', 'lombardi', 'freitag', 'kremer', 'mainetti', 'guillochon', 'lawsmith', 'dan', 'zhuge', 'foucart', 'eggleton', 'verbunt', 'mummery'];
+  $('sources').innerHTML = [['The formulas, and the published crashes this page is compared with', SIMS], ['What is known about the fifteen pairs', Object.keys(P).filter(k => !SIMS.includes(k))]].map(([h, list], i) => `<details${i ? '' : ' open'}><summary>${h} (${list.length})</summary><ul class="cannot">${list.map(k => item(P[k])).join('')}</ul></details>`).join('') + '<p class="note">How the gas is worked out, with the papers behind the method, is written at the head of <a href="../lib/gas.js">gas.js</a>.</p>';
+
+  // ---- checks that the visitor can run ----
+  $('self').addEventListener('toggle', () => {
+    if (!$('self').open) return; const list = [], ok = (good, name, text) => list.push(`<li class="${good ? '' : 'bad'}"><b>${name}</b>${text}</li>`), two = X.contact(SUN, SUN), day = X.firstBack(BIG.mass) * X.units(SUN).T / DAY, wd = X.whiteRadius(0.6) / 1e3;
+    if (job && job.w && job.w.done && job.totals && !job.w.kept) { const e = Gas.totals(job.w.s), d = Math.abs(e.E - job.totals.E) / Math.abs(job.totals.W), l = hyp(...e.L.map((v, i) => v - job.totals.L[i])) / Math.max(0.1, hyp(...job.totals.L)); ok(d < 0.02 && l < 0.02, 'The crash above kept its energy and its spin', `Energy changed by ${sig(100 * d, 2)}% of the pull that holds the gas together, spin by ${sig(100 * l, 2)}%. Both should stay the same.`); }
+    else ok(true, 'The crash above', 'Let two stars hit each other and run to the end, then open this list again: it will say how well the energy and the spin were kept.');
+    if (job && job.count && !job.w.broken) { const c = job.count, s = c.first + c.second + c.held + c.gone + c.eaten + c.around, all = job.plan.point ? 1 : job.w.M; ok(Math.abs(s / all - 1) < 1e-6, 'No gas was lost in the count', `The parts add up to ${sig(100 * s / all, 5)}% of it.`); }
+    ok(Math.abs(two.speed / Math.sqrt(2 * GMSUN / SUN.radius) - 1) < 1e-9, 'Two Suns that fall together touch at the speed that would let you leave the Sun', `${sig(two.speed / 1e3, 4)} km/s, by both formulas.`);
+    ok(Math.abs(day / (2 * PI * Math.sqrt((tear ** 2 / (2 * SUN.radius)) ** 3 / (GMSUN * BIG.mass)) / DAY) - 1) < 1e-9, 'The first gas is back after the time of one long orbit', `${sig(day, 3)} days: Kepler's law for an orbit ${sig(tear ** 2 / SUN.radius / AU, 3)} times as long as the distance from the Earth to the Sun.`);
+    ok(wd > 8000 && wd < 9500, 'A white dwarf is as big as the Earth', `The formula gives ${whole(wd)} km for the radius at 0.6 Suns. The Earth's is 6,371 km.`);
+    $('checks').innerHTML = list.join('');
+  });
+
+  // ====================================================================================================== begin
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  new ResizeObserver(() => { fit(); settleCam(true); if (g && job) { moveCam(0); draw(); } once(); paintPlot(); }).observe(view);      // a canvas that changes its size is empty until it is drawn again
+  new IntersectionObserver(list => { inView = list[list.length - 1].isIntersecting; last = 0; if (inView) once(); }).observe(view);
+  document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) once(); });
+  defaults('star+star'); markColour(); panel();
+  requestAnimationFrame(() => setTimeout(() => {
+    g = Glow.create(canvas, { cap: 7000 }); if (!g) { noFilm = true; if (asked) cancelAnimationFrame(asked); $('caption').textContent = `The crash cannot be shown here. ${Glow.why} The rest of the page works.`; $('play').disabled = true; $('bar').hidden = true; return; }
+    g.back = once; fit(); begin({ still: calm });
+  }, 0));
+  window.PAGE = {      // for the page's own tests, and for looking at a crash that was worked out beforehand
+    get job() { return job; }, get u() { return u; }, set u(v) { u = clamp(v, 0, edge()); settleCam(true); once(); }, get g() { return g; }, want, state, hand, cam, aim, begin, choose, compute, edge, stop, run, timeAt, metAt,
+    draw() { moveCam(1); draw(); words(true); }, get going() { return going; }, parcels(n) { state.parcels = n; },
+    adopt(s) { defaults(s.key); const pick = (X.STARS[s.key] || []).findIndex(([, a, b]) => X.BODIES[a] && (s.opts.a || X.PAIRS[s.key].a) === a && (s.opts.b || X.PAIRS[s.key].b) === b); want.stars = Math.max(0, pick); Object.assign(want, { near: s.opts.near || 0, spin: s.opts.spin || 0, circle: !!s.opts.circle }); want.way = (X.WAYS[s.key] || []).findIndex(([, o]) => (o.near || 0) === want.near && !!o.circle === want.circle); begin({ still: true }); job.build = [];
+      const raw = atob(s.d), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); const all = new Float32Array(bytes.buffer), n = 8 * s.N, w = { kept: { tally: { ...s.tally, fate: Uint8Array.from(s.tally.fate) }, P: s.P }, plan: job.plan, N: s.N, M: job.M, mb: job.M - 1, rb: job.plan.b.radius / job.plan.a.radius, units: job.units, frames: s.frames.map((f, i) => ({ ...f, d: all.subarray(i * n, (i + 1) * n) })), wave: s.wave, nearest: s.nearest, tag: Int8Array.from(s.tag), mass: Float64Array.from(s.mass), done: true, work: () => false };
+      if (w.kept.P) { for (const q of w.kept.P.list) if (q.back === null) q.back = Infinity; w.kept.P.flow = w.kept.P.list.filter(q => !q.kept).sort((a, b) => a.E - b.E); w.kept.P.knots = X.knotsOf(w.kept.P.flow); } job.w = w; job.met = 0; job.seenTo = 0; job.wide = []; job.tight = Infinity; spreads(); watchMeeting(); finish(); return true; },
+  };
+})();
+</script>
+</body>
+</html>

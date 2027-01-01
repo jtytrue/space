@@ -108,6 +108,18 @@
       <p>With the recordings the Center publishes the wave of one full solution of Einstein’s equations for a pair like this one: simulation SXS:BBH:0305 from the <a href="https://www.black-holes.org/waveforms">SXS Gravitational Waveform Database</a>, courtesy of the SXS Collaboration (<a href="https://doi.org/10.5281/zenodo.3301877">its public record</a>, also CC BY 4.0). The merger page lays that wave over the recording, weighs the pair with it, and uses it to show why the simple weighing comes out heavy.</p>
     </section>
     <section class="card">
+      <h3>The kilonova of 2017</h3>
+      <p>The light of AT2017gfo, the glow after two neutron stars merged: 557 measurements from the ultraviolet to the infrared, out of eighteen papers. Gathered by Villar and colleagues in 2017. VizieR puts all tables from this journal under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC</a>, so they may be reused with credit, but not for money.</p>
+      <p>Use: hold a model cloud against the real light. The <a href="../kilonova/index.html">Two neutron stars collide</a> page does this, with a file built by <code>tools/at2017gfo-build.js</code>.</p>
+      <p><a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/J/ApJ/851/L21">VizieR J/ApJ/851/L21</a> · <a href="https://arxiv.org/abs/1710.11576">paper</a></p>
+    </section>
+    <section class="card">
+      <h3>GW170817</h3>
+      <p>The gravitational wave of the same two stars, recorded in Livingston and Hanford. Published by the Gravitational Wave Open Science Center.</p>
+      <p>Use: find the wave in the noise by matching a computed one, and play it. The <a href="../kilonova/index.html">Two neutron stars collide</a> page does this with the last fifteen seconds of the recording, cleaned by <code>tools/gw170817-build.js</code>.</p>
+      <p><a href="https://gwosc.org/eventapi/html/GWTC-1-confident/GW170817/">gwosc.org event page</a> · <a href="https://doi.org/10.7935/82H3-HH23">DOI 10.7935/82H3-HH23</a> · licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    </section>
+    <section class="card">
       <h3>Deep Star Maps 2020</h3>
       <p>All-sky star maps built from star catalogues by NASA’s Scientific Visualization Studio.</p>
       <p>Use: put a real sky behind the black hole.</p>
@@ -463,6 +475,399 @@
   </table>
   <p class="note">The Planck figures on that page are from Planck 2018 results VI, listed above with the sources for the scale page.</p>
 
+  <h2>Sources for the kilonova page</h2>
+  <p class="note">The papers behind the <a href="../kilonova/index.html">Two neutron stars collide</a> page, with what each was read for. The published numbers are in <code>lib/kilonova.js</code>, the measured light in <code>data/at2017gfo.js</code> and the recording in <code>data/gw170817.js</code>.</p>
+  <table class="grid papers">
+    <thead><tr><th>Paper</th><th>What it gives the page</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.11576">The Combined Ultraviolet, Optical, and Near-infrared Light Curves of the Kilonova Associated with the Binary Neutron Star Merger GW170817</a><br>Villar et al. 2017. Astrophysical Journal Letters 851, L21.</td>
+        <td>The measured light in every colour, gathered from many telescopes, and the model of it that the page draws: three parts of thrown-out matter, with how much, how fast and how opaque each is.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1206.2379">On the astrophysical robustness of the neutron star merger r-process</a><br>Korobkin, Rosswog, Arcones and Winteler 2012. Monthly Notices of the Royal Astronomical Society 426, 1940.</td>
+        <td>How strongly fresh heavy elements heat themselves as they decay, from the first second to weeks later.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1605.07218">Radioactivity and Thermalization in the Ejecta of Compact Object Mergers and Their Impact on Kilonova Light Curves</a><br>Barnes, Kasen, Wu and Martínez-Pinedo 2016. Astrophysical Journal 829, 110.</td>
+        <td>What share of that heat stays in the cloud.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1111.5237">Generalized Semi-analytical Models of Supernova Light Curves</a><br>Chatzopoulos, Wheeler and Vinko 2012. Astrophysical Journal 746, 121.</td>
+        <td>The rule that turns heat inside a cloud into light that leaves it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.02145">MOSFiT: Modular Open Source Fitter for Transients</a><br>Guillochon et al. 2018. Astrophysical Journal Supplement 236, 6.</td>
+        <td>The program the 2017 fit was made with. It gives the numbers for the heat that stays, and the rule for the glowing surface.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05463">Origin of the heavy elements in binary neutron-star mergers from a gravitational-wave event</a><br>Kasen, Metzger, Barnes, Quataert and Ramirez-Ruiz 2017. Nature 551, 80.</td>
+        <td>Why the light has a blue and a red part: the heavier of the new elements hold it back far better.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2208.14026">Heavy elements and electromagnetic transients from neutron star mergers</a><br>Rosswog and Korobkin 2024. Annalen der Physik 536, 2200306.</td>
+        <td>A later review of the heat of the decays and what it depends on.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1906.08914">Systematic opacity calculations for kilonovae</a><br>Tanaka, Kato, Gaigalas and Kawaguchi 2020. Monthly Notices of the Royal Astronomical Society 496, 1369.</td>
+        <td>How opaque the heavy elements are, worked out for each of them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1910.01617">Kilonovae</a><br>Metzger 2019. Living Reviews in Relativity 23, 1.</td>
+        <td>A review of the whole subject: what is thrown out, why it glows, and what its colour tells.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1012.4804">Measuring Reddening with Sloan Digital Sky Survey Stellar Spectra and Recalibrating SFD</a><br>Schlafly and Finkbeiner 2011. Astrophysical Journal 737, 103.</td>
+        <td>How much the dust of our own galaxy dims each colour on the way.</td>
+      </tr>
+      <tr>
+        <td><a href="https://jcgt.org/published/0002/02/01/">Simple Analytic Approximations to the CIE XYZ Color Matching Functions</a><br>Wyman, Sloan and Shirley 2013. Journal of Computer Graphics Techniques 2, no. 2, 1.</td>
+        <td>What colour the eye sees when it is given a mixture of wavelengths.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05832">GW170817: Observation of Gravitational Waves from a Binary Neutron Star Inspiral</a><br>Abbott et al. 2017 (LIGO and Virgo). Physical Review Letters 119, 161101.</td>
+        <td>The first report of the wave, and how far it stood above the noise in each detector.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1805.11579">Properties of the Binary Neutron Star Merger GW170817</a><br>Abbott et al. 2019 (LIGO and Virgo). Physical Review X 9, 011001.</td>
+        <td>The masses of the two stars, the moment they met, and the band of pitches that was used.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1805.11581">GW170817: Measurements of Neutron Star Radii and Equation of State</a><br>Abbott et al. 2018 (LIGO and Virgo). Physical Review Letters 121, 161101.</td>
+        <td>The size of the stars: 11.9 ± 1.4 km.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05834">Gravitational Waves and Gamma-Rays from a Binary Neutron Star Merger: GW170817 and GRB 170817A</a><br>Abbott et al. 2017 (LIGO, Virgo, Fermi and INTEGRAL). Astrophysical Journal Letters 848, L13.</td>
+        <td>The flash of gamma rays that came 1.7 seconds after the wave.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05452">Swope Supernova Survey 2017a (SSS17a), the optical counterpart to a gravitational wave source</a><br>Coulter et al. 2017. Science 358, 1556.</td>
+        <td>The first picture of the new light, eleven hours after the merger.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05458">The Electromagnetic Counterpart of the Binary Neutron Star Merger LIGO/Virgo GW170817. VII. Properties of the Host Galaxy and Constraints on the Merger Timescale</a><br>Blanchard et al. 2017. Astrophysical Journal Letters 848, L22.</td>
+        <td>Where in its galaxy the light appeared.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05443">Light curves of the neutron star merger GW170817/SSS17a: Implications for r-process nucleosynthesis</a><br>Drout et al. 2017. Science 358, 1570.</td>
+        <td>The first weeks of the light, as the team that found it measured them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1801.06080">A Precise Distance to the Host Galaxy of the Binary Neutron Star Merger GW170817 Using Surface Brightness Fluctuations</a><br>Cantiello et al. 2018. Astrophysical Journal Letters 854, L31.</td>
+        <td>How far away the galaxy is: 40.7 megaparsecs, or 133 million light-years.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2210.06568">Optical superluminal motion measurement in the neutron-star merger GW170817</a><br>Mooley et al. 2022. Nature 610, 273.</td>
+        <td>The angle from which we see the jet, and how fast its bright spot seemed to move, from Hubble and radio pictures.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1806.09693">Superluminal motion of a relativistic jet in the neutron-star merger GW170817</a><br>Mooley et al. 2018. Nature 561, 355.</td>
+        <td>The same spot in radio pictures alone: proof that a narrow jet broke out.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05938">Constraining the Maximum Mass of Neutron Stars From Multi-Messenger Observations of GW170817</a><br>Margalit and Metzger 2017. Astrophysical Journal Letters 850, L19.</td>
+        <td>Why most think that the merged star held out for a moment and then became a black hole.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1901.04138">When Did the Remnant of GW170817 Collapse to a Black Hole?</a><br>Gill, Nathanail and Rezzolla 2019. Astrophysical Journal 876, 139.</td>
+        <td>One answer to how long that moment was: about a second.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2411.03427">Helium as an Indicator of the Neutron-Star Merger Remnant Lifetime and its Potential for Equation of State Constraints</a><br>Sneppen et al. 2026. Physical Review D 113, 063038.</td>
+        <td>A much shorter answer, from the helium that is missing in the light.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2007.12245">The Fate of the Merger Remnant in GW170817 and Its Imprint on the Jet Structure</a><br>Murguia-Berthier et al. 2021. Astrophysical Journal 908, 152.</td>
+        <td>A longer answer, from the shape of the jet.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05822">Evidence for Cocoon Emission from the Early Light Curve of SSS17a</a><br>Piro and Kollmeier 2018. Astrophysical Journal 855, 103.</td>
+        <td>That gas heated by the jet may have made part of the first day’s light.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05931">Welcome to the Multi-Messenger Era! Lessons from a Neutron Star Merger and the Landscape Ahead</a><br>Metzger 2017. arXiv 1710.05931.</td>
+        <td>A higher answer for the gold.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2608.27555">A first-principles binary neutron star merger model of GW170817, GRB170817A, and AT2017gfo</a><br>Kiuchi et al. 2026. arXiv 2608.27555, not yet refereed.</td>
+        <td>A simulation with Einstein’s gravity that follows the event from the last orbits to the glow. Not yet refereed.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2002.03863">The Dynamics of Binary Neutron Star Mergers and of GW170817</a><br>Radice, Bernuzzi and Perego 2020. Annual Review of Nuclear and Particle Science 70, 95.</td>
+        <td>A review of how two neutron stars merge: how fast they meet, and what can be left.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1908.02350">Merger and Mass Ejection of Neutron-Star Binaries</a><br>Shibata and Hotokezaka 2019. Annual Review of Nuclear and Particle Science 69, 41.</td>
+        <td>A review of how matter is thrown out, and how much.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2604.05059">Implications of low neutron star merger rates for gamma-ray bursts, r-process production and Galactic double neutron stars</a><br>Fishbach et al. 2026. Astrophysical Journal Letters 1006, L49.</td>
+        <td>What share of the galaxy’s heavy elements such mergers can have made, for a given number of them.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1910.10510">Identification of strontium in the merger of two neutron stars</a><br>Watson et al. 2019. Nature 574, 497.</td>
+        <td>The first single element recognised in the light.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2307.00988">Tellurium emission line in kilonova AT 2017gfo</a><br>Hotokezaka, Tanaka, Kato and Gaigalas 2023. Monthly Notices of the Royal Astronomical Society 526, L155.</td>
+        <td>Tellurium, a likely second one.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2101.08271">Constraints on the presence of platinum and gold in the spectra of the kilonova AT2017gfo</a><br>Gillanders, McCann, Sim, Smartt and Ballance 2021. Monthly Notices of the Royal Astronomical Society 506, 3560.</td>
+        <td>That gold and platinum were looked for in the light and not found.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05875">The Origin of r-Process Elements in the Milky Way</a><br>Côté et al. 2018. Astrophysical Journal 855, 99.</td>
+        <td>A careful estimate of how much gold it made.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1911.02545">Chemical evolution with rotating massive star yields II. A new assessment of the solar s- and r-process components</a><br>Prantzos et al. 2020. Monthly Notices of the Royal Astronomical Society 491, 1832.</td>
+        <td>The mix of heavy elements in the Sun, from which the page works out the gold.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2501.09181">Direct evidence for r-process nucleosynthesis in delayed MeV emission from the SGR 1806-20 magnetar giant flare</a><br>Patel et al. 2025. Astrophysical Journal Letters 984, L29.</td>
+        <td>A rival source of heavy elements: a giant flare of a magnetar in 2004.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2302.06621">Spherical symmetry in the kilonova AT2017gfo/GW170817</a><br>Sneppen et al. 2023. Nature 614, 436.</td>
+        <td>The case that the cloud was nearly a perfect ball.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2309.05579">Towards inferring the geometry of kilonovae</a><br>Collins et al. 2024. Monthly Notices of the Royal Astronomical Society 529, 1333.</td>
+        <td>Why that is not settled.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2612.23563">GWTC-6.0: Observations Up to the End of the Fourth LIGO-Virgo-KAGRA Observing Run</a><br>LIGO, Virgo and KAGRA 2026. arXiv 2612.23563.</td>
+        <td>Everything the detectors had heard by the end of their fourth run.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2612.23189">GWTC-6.0: Population Properties of Merging Compact Binaries</a><br>LIGO, Virgo and KAGRA 2026. arXiv 2612.23189.</td>
+        <td>How often two neutron stars merge, and how often one meets a black hole.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2001.01761">GW190425: Observation of a Compact Binary Coalescence with Total Mass ~3.4 Solar Masses</a><br>Abbott et al. 2020 (LIGO and Virgo). Astrophysical Journal Letters 892, L3.</td>
+        <td>The second pair of neutron stars that was heard, and never seen.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2204.10864">A kilonova following a long-duration gamma-ray burst at 350 Mpc</a><br>Rastinejad et al. 2022. Nature 612, 223.</td>
+        <td>A kilonova after a long burst of gamma rays in 2021.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2307.02098">Heavy-element production in a compact object merger observed by JWST</a><br>Levan et al. 2024. Nature 626, 737.</td>
+        <td>A kilonova that the Webb telescope followed in 2023.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2605.02639">ENGRAVE follow-up of a type IIb supernova spatially coincident with the sub-threshold gravitational wave trigger S250818k</a><br>Ackley et al. 2026 (ENGRAVE). Astronomy &amp; Astrophysics 714, A284.</td>
+        <td>The case that the candidate of August 2025 was a supernova.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/0907.0700">Comparison of post-Newtonian templates for compact binary inspiral signals in gravitational-wave detectors</a><br>Buonanno, Iyer, Ochsner, Pan and Sathyaprakash 2009. Physical Review D 80, 084043.</td>
+        <td>The formula for the wave of two neutron stars, by which the page searches the recording.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/0509116">FINDCHIRP: an algorithm for detection of gravitational waves from inspiraling compact binaries</a><br>Allen, Anderson, Brady, Brown and Creighton 2012. Physical Review D 85, 122006.</td>
+        <td>How such a search works: sliding a computed wave along the recording and scoring the match.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1912.11716">Open data from the first and second observing runs of Advanced LIGO and Advanced Virgo</a><br>Abbott et al. 2021 (LIGO and Virgo). SoftwareX 13, 100658.</td>
+        <td>What the published recordings contain and how they were made.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">The light itself was measured by many teams. The table that the page draws was put together by Villar and colleagues from their own measurements and those of <a href="https://arxiv.org/abs/1710.05854">Valenti et al. 2017, ApJL 848, L24</a>; <a href="https://arxiv.org/abs/1710.05455">Tanvir et al. 2017, ApJL 848, L27</a>; <a href="https://arxiv.org/abs/1710.05840">Cowperthwaite et al. 2017, ApJL 848, L17</a>; <a href="https://arxiv.org/abs/1710.05858">Pian et al. 2017, Nature 551, 67</a>; <a href="https://arxiv.org/abs/1710.05436">Kasliwal et al. 2017, Science 358, 1559</a>; <a href="https://arxiv.org/abs/1710.05437">Evans et al. 2017, Science 358, 1565</a>; <a href="https://arxiv.org/abs/1710.05848">Utsumi et al. 2017, PASJ 69, 101</a>; <a href="https://arxiv.org/abs/1710.05841">Smartt et al. 2017, Nature 551, 75</a>; <a href="https://arxiv.org/abs/1710.05846">Andreoni et al. 2017, PASA 34, e069</a>; <a href="https://arxiv.org/abs/1710.05843">Arcavi et al. 2017, Nature 551, 64</a>; <a href="https://arxiv.org/abs/1710.05462">Hu et al. 2017, Science Bulletin 62, 1433</a>; <a href="https://arxiv.org/abs/1710.05433">Troja et al. 2017, Nature 551, 71</a>; <a href="https://arxiv.org/abs/1710.05461">Lipunov et al. 2017, ApJL 850, L1</a>; <a href="https://arxiv.org/abs/1710.05844">Díaz et al. 2017, ApJL 848, L29</a>; <a href="https://arxiv.org/abs/1710.05448">Pozanenko et al. 2018, ApJL 852, L30</a>; and the papers of Coulter and Drout listed above.</p>
+
+  <h2>Sources for the page where two stars crash</h2>
+  <p class="note">The papers behind the <a href="../collisions/index.html">Crash two stars</a> page, with what each was read for. The published numbers are in <code>lib/crash.js</code>.</p>
+  <table class="grid papers">
+    <thead><tr><th>Paper</th><th>What it gives the page</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2602.10191">Machine Learning Methods for Stellar Collisions. I. Predicting Outcomes of SPH Simulations</a><br>González Prieto et al. 2026. arXiv 2602.10191.</td>
+        <td>How much gas two stars lose when they collide, from a large set of simulations. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/9511074">Collisions of Main-Sequence Stars and the Formation of Blue Stragglers in Globular Clusters</a><br>Lombardi, Rasio and Shapiro 1995. arXiv astro-ph/9511074.</td>
+        <td>The same for stars built like the Sun. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/0403621">A comprehensive set of simulations of high-velocity collisions between main sequence stars</a><br>Freitag and Benz 2005. Monthly Notices of the Royal Astronomical Society 358, 1133.</td>
+        <td>The same for a wide range of speeds. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2201.12368">Hydrodynamics of Collisions and Close Encounters between Stellar Black Holes and Main-sequence Stars</a><br>Kremer, Lombardi, Lu, Piro and Rasio 2022. Astrophysical Journal 933, 203.</td>
+        <td>What a black hole of ten Suns leaves of a star that passes close. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2210.08002">Partial Tidal Disruptions of Main-sequence Stars by Intermediate-mass Black Holes</a><br>Kıroğlu et al. 2023. Astrophysical Journal 948, 89.</td>
+        <td>What becomes of a star that survives its first pass: it comes back and loses more each time, until it is gone or the last of it is thrown out.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1702.07730">The fine line between total and partial tidal disruption events</a><br>Mainetti et al. 2017. Astronomy and Astrophysics 600, A124.</td>
+        <td>How close a star must pass a giant black hole to be torn apart completely. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1206.2350">Hydrodynamical Simulations to Determine the Feeding Rate of Black Holes by the Tidal Disruption of Stars: The Importance of the Impact Parameter and Stellar Structure</a><br>Guillochon and Ramirez-Ruiz 2013. Astrophysical Journal 767, 25.</td>
+        <td>How much a star loses to a giant hole, and when the gas comes back. The page is compared with it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2007.10996">Stellar Tidal Disruption Events with Abundances and Realistic Structures (STARS): Library of Fallback Rates</a><br>Law-Smith, Coulter, Guillochon, Mockler and Ramirez-Ruiz 2020. Astrophysical Journal 905, 141.</td>
+        <td>The same for stars with a realistic inside, which hold on to their middle longer.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1308.1667">The structure and fate of white dwarf merger remnants</a><br>Dan, Rosswog, Brüggen and Podsiadlowski 2014. Monthly Notices of the Royal Astronomical Society 438, 14.</td>
+        <td>What is left when two white dwarfs merge: a hot, spinning body with a disk. The page’s runs are checked against it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/gr-qc/9411029">Gravitational Radiation from Coalescing Binary Neutron Stars</a><br>Zhuge, Centrella and McMillan 1994. Physical Review D 50, 6247.</td>
+        <td>The wave of two merging neutron stars in Newton’s gravity. The page’s runs are checked against it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2312.00557">The maximum mass of a black hole which can tidally disrupt a star: measuring black hole spins with tidal disruption events</a><br>Mummery 2024. Monthly Notices of the Royal Astronomical Society 527, 6233.</td>
+        <td>How heavy a black hole can be and still tear a star apart outside itself.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1807.00011">Remnant baryon mass outside of the black hole after a neutron star-black hole merger</a><br>Foucart, Hinderer and Nissanke 2018. Physical Review D 98, 081501.</td>
+        <td>How much of a neutron star is left outside a black hole, from simulations with Einstein’s gravity.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1012.0163">V1309 Scorpii: merger of a contact binary</a><br>Tylenda et al. 2011. Astronomy and Astrophysics 528, A114.</td>
+        <td>V1309 Scorpii, the pair of stars that was watched as it merged.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1405.1042">Stellar Mergers Are Common</a><br>Kochanek, Adams and Belczynski 2014. Monthly Notices of the Royal Astronomical Society 443, 1319.</td>
+        <td>How often two ordinary stars merge in our galaxy.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2605.17005">Red novae, their progenitors, and remnants</a><br>Kaminski and Blagorodnova 2026. arXiv 2605.17005.</td>
+        <td>How bright such mergers get and how long they last.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2611.23470">An inspiral of a star inside a common envelope with its giant companion</a><br>Karambelkar et al. 2026. Nature 659, 628.</td>
+        <td>A star caught spiralling into its giant partner, in the Andromeda galaxy.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2108.04305">Transients from the Cataclysmic Deaths of Cataclysmic Variables</a><br>Metzger et al. 2021. arXiv 2108.04305.</td>
+        <td>What happens when a white dwarf tears its partner star apart, and how often.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2312.07433">On the nature of Nova 1670 (CK Vulpeculae): a merger of a red giant with a helium white dwarf</a><br>Tylenda, Kamiński and Smolec 2024. Astronomy and Astrophysics 685, A49.</td>
+        <td>The “new star” of 1670 as a white dwarf that sank into a giant.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2204.07169">Formation of Low-mass Black Holes and Single Millisecond Pulsars in Globular Clusters</a><br>Kremer et al. 2022. Astrophysical Journal Letters 934, L1.</td>
+        <td>How often a neutron star hits a star in a star cluster, and what becomes of it.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2109.01752">A transient radio source consistent with a merger-triggered core collapse supernova</a><br>Dong et al. 2021. Science 373, 1125.</td>
+        <td>A radio source that a neutron star or a black hole left when it sank into its partner.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2509.22779">Ultra-long Gamma-ray Bursts from Micro-Tidal Disruption Events: The Case of GRB 250702B</a><br>Beniamini, Perets and Granot 2026. Open Journal of Astrophysics 9.</td>
+        <td>The longest gamma-ray burst known, as a star torn apart by a small black hole.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2303.06523">Tidal Disruption Event Demographics with the Zwicky Transient Facility: Volumetric Rates, Luminosity Function, and Implications for the Local Black Hole Mass Function</a><br>Yao et al. 2023. Astrophysical Journal Letters 955, L6.</td>
+        <td>How often giant black holes tear stars apart, and how bright that gets.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2612.29943">Tidal Disruption Events as Probes of Black Hole Accretion Physics and Demographics</a><br>Yao et al. 2026. arXiv 2612.29943.</td>
+        <td>A review from December 2026: how many such flares are known, and what is still argued about.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2006.02454">An outflow powers the optical rise of the nearby, fast-evolving tidal disruption event AT2019qiz</a><br>Nicholl et al. 2020. Monthly Notices of the Royal Astronomical Society 499, 482.</td>
+        <td>AT2019qiz, the nearby example in the table.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1907.11291">General relativistic orbital decay in a seven-minute-orbital-period eclipsing binary system</a><br>Burdge et al. 2019. Nature 571, 528.</td>
+        <td>Two white dwarfs that circle each other in seven minutes and are seen to speed up.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1904.00012">A massive white-dwarf merger product before final collapse</a><br>Gvaramadze et al. 2019. Nature 569, 684.</td>
+        <td>The star in the nebula Pa 30, probably left by two white dwarfs.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2301.04807">The Path from the Chinese and Japanese Observations of Supernova 1181 AD, to a Type Iax Supernova, to the Merger of CO and ONe White Dwarfs</a><br>Schaefer 2023. Monthly Notices of the Royal Astronomical Society 523, 3885.</td>
+        <td>The case that people saw two white dwarfs merge in the year 1181.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1801.04275">The separation distribution and merger rate of double white dwarfs: improved constraints</a><br>Maoz, Hallakoun and Badenes 2018. Monthly Notices of the Royal Astronomical Society 476, 2584.</td>
+        <td>How often two white dwarfs merge.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2307.02553">Cataclysmic variables are a key population of gravitational wave sources for LISA</a><br>Scaringi, Breivik, Littenberg and Knigge 2023. Monthly Notices of the Royal Astronomical Society Letters 525, L50.</td>
+        <td>That LISA should hear small stars circling white dwarfs.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2608.03205">One year of broadband radio monitoring of the enigmatic transient GRB 250702B reveals the evolution of the relativistic jet</a><br>Goodwin et al. 2026. arXiv 2608.03205.</td>
+        <td>The four leading ideas about the longest gamma-ray burst.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2512.04378">Mini-supernovae from white dwarf-neutron star mergers: Viewing-angle-dependent spectra and lightcurves</a><br>Kang, Zhu, Shao et al. 2026. Astronomy and Astrophysics 706, A106.</td>
+        <td>How bright a white dwarf and a neutron star would shine after merging.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2508.10984">White dwarf-neutron star binaries: a plausible pathway for long-duration gamma-ray bursts from compact object mergers</a><br>Chrimes et al. 2025. Astronomy and Astrophysics 702, A168.</td>
+        <td>How often white dwarfs merge with neutron stars and black holes.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1702.02377">Mass transfer in white dwarf-neutron star binaries</a><br>Bobrick, Davies and Church 2017. Monthly Notices of the Royal Astronomical Society 467, 3556.</td>
+        <td>That much of the white dwarf is blown away.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2204.12771">A long-duration gamma-ray burst with a peculiar origin</a><br>Yang et al. 2022. Nature 612, 232.</td>
+        <td>A gamma-ray burst that such a merger may have made.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/astro-ph/9808094">Merging White Dwarf/Black Hole Binaries and Gamma-Ray Bursts</a><br>Fryer, Woosley, Herant and Davies 1999. Astrophysical Journal 520, 650.</td>
+        <td>A white dwarf torn apart by a black hole of a few Suns.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2004.00146">Tidal Disruptions of White Dwarfs: Theoretical Models and Observational Prospects</a><br>Maguire et al. 2020. Space Science Reviews 216, 39.</td>
+        <td>How heavy a black hole can be and still tear a white dwarf apart, and what is seen then.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2612.23189">GWTC-6.0: Population Properties of Merging Compact Binaries</a><br>LIGO, Virgo and KAGRA 2026. arXiv 2612.23189.</td>
+        <td>How often neutron stars and black holes merge with each other.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1710.05832">GW170817: Observation of Gravitational Waves from a Binary Neutron Star Inspiral</a><br>Abbott et al. 2017 (LIGO and Virgo). Physical Review Letters 119, 161101.</td>
+        <td>The two neutron stars of 2017.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2106.15163">Observation of gravitational waves from two neutron star-black hole coalescences</a><br>Abbott et al. 2021 (LIGO, Virgo and KAGRA). Astrophysical Journal Letters 915, L5.</td>
+        <td>The first two sure pairs of a neutron star and a black hole.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2404.04248">Observation of Gravitational Waves from the Coalescence of a 2.5-4.5 Solar-Mass Compact Object and a Neutron Star</a><br>LIGO, Virgo and KAGRA 2024. Astrophysical Journal Letters 970, L34.</td>
+        <td>A neutron star with a very light black hole, the kind that could tear it apart.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1703.09722">Science with the space-based interferometer LISA. V: Extreme mass-ratio inspirals</a><br>Babak et al. 2017. Physical Review D 95, 103012.</td>
+        <td>How many small bodies the LISA detector may hear as they spiral into giant holes.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2402.07571">LISA Definition Study Report</a><br>Colpi et al. 2024. arXiv 2402.07571.</td>
+        <td>What LISA is built to hear, and when.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/1602.03837">Observation of Gravitational Waves from a Binary Black Hole Merger</a><br>Abbott et al. 2016 (LIGO and Virgo). Physical Review Letters 116, 061102.</td>
+        <td>The first two black holes heard merging.</td>
+      </tr>
+      <tr>
+        <td><a href="https://arxiv.org/abs/2306.16213">The NANOGrav 15-year Data Set: Evidence for a Gravitational-Wave Background</a><br>Agazie et al. 2023 (NANOGrav). arXiv 2306.16213.</td>
+        <td>The slow hum of space that pairs of giant black holes may make.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.1086/160960">Approximations to the radii of Roche lobes</a><br>Eggleton 1983. Astrophysical Journal 268, 368.</td>
+        <td>How close two bodies can come before one spills over.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doi.org/10.1086/166645">Mass transfer instabilities due to angular momentum flows in close binaries</a><br>Verbunt and Rappaport 1988. Astrophysical Journal 332, 193.</td>
+        <td>How big a white dwarf is, from its mass.</td>
+      </tr>
+    </tbody>
+  </table>
+
   <h2>Research ideas</h2>
   <div class="cards">
     <section class="card">
@@ -509,6 +914,16 @@
       <span class="tag">Done</span>
       <h3><a href="../merger/index.html">Black hole mergers</a></h3>
       <p>Hear and see the first detection, as the two detectors recorded it and rebuilt from its formulas, and weigh the pair from its swings and with a full solution of Einstein’s equations. The recordings of the two other events on the page are not stored.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../kilonova/index.html">The kilonova of 2017</a></h3>
+      <p>Follow two neutron stars from their last orbits to the glow they left. Hear the recorded wave, find it in the noise, and fit a cloud to the measured light.</p>
+    </section>
+    <section class="card">
+      <span class="tag">Done</span>
+      <h3><a href="../collisions/index.html">Crash two stars</a></h3>
+      <p>Fifteen pairs of stars, dead stars and black holes. For ten of them the gas is worked out while you watch.</p>
     </section>
     <section class="card">
       <span class="tag quiet">Idea</span>

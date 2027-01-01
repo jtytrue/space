@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two neutron stars collide · Space</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2305060a%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2712%27 fill=%27none%27 stroke=%27%23ffb36b%27 stroke-width=%271.6%27 opacity=%27.55%27/%3E%3Ccircle cx=%2712%27 cy=%2714%27 r=%274.4%27 fill=%27%239fd0ff%27/%3E%3Ccircle cx=%2720%27 cy=%2718%27 r=%274.4%27 fill=%27%23ffe2bd%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/space.css">
+<style>
+  /* layout only */
+  body { overflow-x: hidden; }
+  .stage { position: relative; }
+  .view { position: relative; height: calc(100vh - 128px); height: calc(100dvh - 128px); min-height: 440px; max-height: 940px; overflow: hidden; }
+  #sky { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+  #sky:active { cursor: grabbing; }
+  #head { position: absolute; left: 16px; top: 14px; max-width: min(440px, 44vw); }
+  .tell { position: absolute; left: 16px; bottom: 14px; width: min(470px, 44vw); }
+  .tell p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+  #clock { display: block; font: 600 15px var(--mono); color: var(--accent); }
+  #pace { display: block; font: 11px var(--mono); color: var(--muted); margin-top: 2px; }
+  #now { position: absolute; right: 16px; top: 14px; min-width: 232px; margin: 0; }
+  #seen { position: absolute; right: 16px; bottom: 58px; width: 150px; margin: 0; text-align: center; font-size: 11.5px; color: var(--muted); }
+  #seen i { display: block; position: relative; height: 66px; margin-bottom: 5px; background: #020306; border-radius: 7px; }
+  #seen i::after { content: ''; position: absolute; left: calc(50% - 15px); top: calc(50% - 15px); width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, var(--dot) 0 9%, transparent 62%); opacity: var(--much); }
+  #bar { position: absolute; right: 18px; bottom: 16px; text-align: right; font: 11px var(--mono); color: var(--text); pointer-events: none; text-shadow: 0 0 5px #000, 0 0 2px #000; }
+  #bar i { display: block; height: 5px; margin: 3px 0 0 auto; border: 1px solid var(--text); border-top: 0; }
+  #rings span { position: absolute; left: 0; top: 0; font: 11px var(--mono); color: var(--text); white-space: nowrap; pointer-events: none; text-shadow: 0 0 5px #000, 0 0 2px #000; }
+  .bare #head, .bare .tell, .bare #now, .bare #seen { display: none; }
+  #controls { max-width: 1240px; margin: 0 auto; padding: 10px 16px 8px; border-radius: 0 0 14px 14px; }
+  .line { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+  .line .lead { min-width: 118px; }
+  .time { position: relative; padding: 6px 0 20px; }
+  .ticks span { position: absolute; top: 25px; transform: translateX(-50%); font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+  .ticks span::before { content: ''; position: absolute; left: 50%; top: -4px; height: 4px; border-left: 1px solid var(--muted); }
+  .ticks span.key { color: var(--accent); }
+  .ticks span:first-child { transform: none; margin-left: -8px; } .ticks span:first-child::before { left: 8px; }
+  #options { align-items: center; gap: 6px 14px; margin-top: 4px; }
+  #options > span { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  #options .note { margin: 0; } #options [aria-disabled=true] { opacity: .45; cursor: default; }
+  #rampBox { display: inline-flex; gap: 5px; align-items: center; } #rampBox[hidden] { display: none; } #keyBox { min-height: 1.6em; }
+  .ramp { width: 96px; height: 8px; border-radius: 4px; display: inline-block; }
+  .page { overflow-wrap: break-word; padding-top: 26px; }
+  .page .note { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  .page .chips { margin: 10px 0; }
+  .plotbox { margin-top: 12px; }
+  #ear { aspect-ratio: 5 / 2; border-radius: 10px; }
+  #tune { aspect-ratio: 9 / 2; border-radius: 10px; margin-top: 8px; }
+  #light { aspect-ratio: 16 / 9; border-radius: 10px; cursor: crosshair; touch-action: manipulation; }
+  #strip { height: 34px; border-radius: 10px; margin-top: 8px; }
+  .page .row { grid-template-columns: 170px 1fr 150px; margin: 8px 0; font-size: 13.5px; }
+  .page .row output { font-size: 12.5px; }
+  .pick { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 8px; align-items: baseline; margin: 10px 0; font-size: 13.5px; color: var(--muted); } .pick .chips { margin: 0; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 26px; margin-top: 12px; }
+  .two .facts { margin: 0; align-content: start; }
+  .page .keys { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  #readout { min-height: 1.6em; }
+  #bignum td:first-child { min-width: 170px; } #bignum td:last-child { min-width: 250px; }
+  #others td { min-width: 96px; } #others td:last-child { min-width: 250px; }
+  @media (pointer: coarse) { button { padding: 8px 12px; } #time, .page .row input { height: 28px; } }
+  /* a phone held sideways: the film, the words beside it and the Play button together on the first screen */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .stage { display: grid; grid-template: "film head" auto "film words" 1fr / minmax(0, 1fr) clamp(250px, 37vw, 340px); } .bare.stage { grid-template-columns: minmax(0, 1fr) 0; }
+    .view { grid-area: film; height: calc(100vh - 68px); height: calc(100dvh - 68px); min-height: 270px; } #head, .tell { position: static; width: auto; max-width: none; background: none; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #head { grid-area: head; padding: 10px 12px 4px; } .tell { grid-area: words; padding: 6px 12px; } .tell p { font-size: 13px; line-height: 1.42; } #clock { font-size: 13.5px; }
+    #now { right: 8px; top: 8px; min-width: 0; padding: 6px 9px; font-size: 11px; gap: 1px 8px; } #now dd { font-size: 10.5px; } #seen { right: 8px; bottom: 40px; width: 104px; padding: 6px; font-size: 10.5px; line-height: 1.3; } #seen i { height: 42px; } #bar { bottom: 10px; }
+  }
+  /* any other narrow window: the words go under the film */
+  @media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 541px) {
+    .stage { display: flex; flex-direction: column; }
+    #head { position: static; order: -1; max-width: none; padding: 12px 14px 8px; background: none; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .view { height: 54vh; min-height: 300px; }
+    .tell { position: static; width: auto; min-height: 150px; padding: 10px 14px; background: none; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #now { right: 8px; top: 8px; min-width: 0; padding: 6px 9px; font-size: 11px; gap: 1px 8px; } #now dd { font-size: 10.5px; }
+    #seen { right: 8px; bottom: 46px; width: 104px; padding: 6px; font-size: 10.5px; line-height: 1.3; } #seen i { height: 42px; }
+    #controls { border-radius: 0; border-left: 0; border-right: 0; }
+    .line { grid-template-columns: minmax(0, 1fr); gap: 2px; } .line .lead { justify-self: start; }
+  }
+  @media (max-width: 760px) {
+    .ticks .few { display: none; } #clock { font-size: 13.5px; }
+    #ear { aspect-ratio: 4 / 3; } #tune { aspect-ratio: 5 / 3; } #light { aspect-ratio: 1; }
+    .page .row { grid-template-columns: 1fr auto; } .page .row input { grid-column: 1 / -1; grid-row: 2; }
+    .two, .pick { grid-template-columns: minmax(0, 1fr); } #keyBox { flex-basis: 100%; }
+    #bignum thead, #others thead { display: none; } #bignum, #others, #bignum tbody, #others tbody { display: block; }
+    #bignum tr, #others tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 14px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    table.grid#bignum td, table.grid#others td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; } #bignum td:last-child, #others td:first-child, #others td:last-child { grid-column: 1 / -1; } #bignum td:last-child { font-size: 12.5px; }
+    #others td[data-name]::before { content: attr(data-name) ' '; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="view" id="view">
+    <canvas id="sky" tabindex="0" role="img" aria-label="Film: two neutron stars circle each other, crash, and leave a glowing cloud"></canvas>
+    <div id="rings" aria-hidden="true"></div>
+    <dl class="facts on-picture" id="now"></dl>
+    <figure class="on-picture" id="seen" hidden><i></i><span id="seenText"></span></figure>
+    <div id="bar" aria-hidden="true"><span></span><i></i></div>
+  </div>
+  <div class="title on-picture" id="head">
+    <a href="../index.html">← SPACE</a>
+    <h1>Two neutron stars collide</h1>
+    <p>17 August 2017: the first crash in space that was both heard and seen.</p>
+  </div>
+  <div class="tell on-picture"><div><b id="clock"></b><span id="pace"></span></div><p id="caption"></p></div>
+</div>
+<div class="panel" id="controls" role="group" aria-label="The film's controls">
+  <div class="line">
+    <button type="button" class="lead" id="play">▶ Play</button>
+    <div class="time"><input type="range" id="time" min="0" max="2000" step="1" value="0" aria-label="Moment of the film"><div class="ticks" id="ticks" aria-hidden="true"></div></div>
+  </div>
+  <div class="chips" id="options">
+    <span role="group" aria-label="What the colours of the crash show"><span class="note">Colours of the crash</span><button type="button" data-colour="heat">How hot it got</button><button type="button" data-colour="eye">As the eye would see it</button></span>
+    <span><button type="button" id="cut" aria-pressed="false">Cut open</button><button type="button" id="sound" aria-pressed="false">Sound</button><button type="button" id="home">Reset view</button><button type="button" id="bare" aria-pressed="false">Hide text</button></span>
+    <span id="keyBox"><span id="rampBox"><span class="note">cool</span><i class="ramp" id="ramp"></i><span class="note">hot</span></span><span class="note" id="keyText"></span></span>
+  </div>
+</div>
+
+<main class="page">
+  <p class="lead">A neutron star is what is left when a heavy star dies: more than a Sun squeezed into a ball about <span data-v="across"></span> km across. This page follows two of them, <span data-v="mly"></span> million light-years away, from their last <span data-v="heard"></span> seconds as a pair to the cloud of fresh heavy elements they left behind. Drag the picture to look from another side.</p>
+  <p class="note"><b>What is real in the film, and what is drawn.</b> The orbit follows the simple formula for gravitational waves. The crash was worked out beforehand with this site's own gas simulation, <span data-v="parcels"></span> parcels of gas under Newton's gravity. The cloud has the size and the colour of the light model <a href="#light-title">further down</a>, which was fitted to the real measurements. The two jets, and which part of the cloud sits where, are drawn by hand. The clock runs unevenly on purpose: about <span data-v="slowest"></span> times slower than life in the crash, and days in a single second at the end.</p>
+
+  <h2>First it was heard</h2>
+  <p>The two stars had been circling for ages, closer and closer, because gravitational waves carried their energy away. On 17 August 2017 the last <span data-v="heard"></span> seconds of those waves reached the Earth and shook the LIGO detectors by far less than the width of an atomic nucleus. This is the real recording from Livingston, Louisiana, in its last <span data-v="shownSeconds"></span> seconds. The thin line that sweeps upwards is the pair, circling faster and faster until it touches.</p>
+  <p>How fast the pitch climbs depends almost only on one number, the <b>chirp mass</b>, which mixes the masses of both stars. So you can weigh them. Move the slider and watch the score. To the eye the blue lines fit nearly everywhere. The score is far sharper, so go slowly and look for the place where it jumps: there your wave matches the real one swing for swing.</p>
+  <div class="card">
+    <canvas class="plot" id="ear" role="img" aria-label="The recording: how strong each pitch is at each moment"></canvas>
+    <div class="controls">
+      <div class="row"><label for="chirp">Chirp mass, as received</label><input type="range" id="chirp"><output id="chirpOut"></output></div>
+      <div class="chips"><button type="button" class="lead" id="search">Let the computer search</button><button type="button" id="hearIt">▶ Play the recording</button><button type="button" id="hearPure">▶ Play your wave alone</button><button type="button" id="quiet" disabled>■ Stop</button><button type="button" id="lines" aria-pressed="true" class="on">Blue lines</button></div>
+    </div>
+    <canvas class="plot" id="tune" role="img" aria-label="The score of every chirp mass tried so far"></canvas>
+    <div class="two"><dl class="facts" id="score"></dl><p class="note" id="scoreNote" role="status"></p></div>
+  </div>
+  <p class="note">The score says how many times stronger the match is than what noise alone usually gives. In <span data-v="noiseTries"></span> places of the same recording with no wave in them, the best score was <span data-v="noiseHigh"></span>. LIGO and Virgo used the whole <span data-v="heard"></span> seconds and a better formula, and got <span data-v="ligoL"></span> for Livingston and <span data-v="ligoH"></span> for Hanford (<a data-p="discovery">the discovery paper</a>). A sudden crackle in the Livingston instrument, about a second before the end, has been blanked out: that is the dark gap.</p>
+
+  <h2 id="light-title">Then it was seen</h2>
+  <p>About two seconds after the wave ended, a satellite caught a short flash of gamma rays. Eleven hours later a one-metre telescope in Chile found a new point of light in the galaxy NGC 4993, some <span data-v="aside"></span> light-years from its middle as seen from here (<a data-p="place">Blanchard et al. 2017</a>). It was no ordinary fire. A cloud that grows so fast cools within moments. What kept this one shining was <b>radioactivity</b>: the crash had made heavy atoms stuffed with neutrons, and as they decayed they kept the cloud glowing for weeks. Such a glow is called a <b>kilonova</b>. On the first day, gas heated by the jet may have added to the light (<a data-p="shock">Piro and Kollmeier 2018</a>); that is still argued about.</p>
+  <p>Each dot is one real measurement. The lines are the light of a cloud that you can change. The published best fit needs three parts: a fast one that lets light through and shines blue for a day or two, and two slower ones that hold their light back and glow red and infrared for weeks. It takes no more than a pinch of certain heavy metals, such as cerium and neodymium, to make a cloud so dark (<a data-p="tanaka">Tanaka et al. 2020</a>).</p>
+  <div class="card">
+    <canvas class="plot" id="light" tabindex="0" role="img" aria-label="The brightness of the kilonova in four colours, day by day"></canvas>
+    <canvas class="plot" id="strip" role="img" aria-label="The colour of the cloud to the eye, day by day"></canvas>
+    <p class="note" id="readout" role="status"></p>
+    <ul class="keys" id="keys"></ul>
+    <div class="pick"><span>Ready-made clouds</span><div class="chips" id="presets" role="group" aria-label="Ready-made clouds"></div></div>
+    <div class="pick"><span>The sliders change</span><div class="chips" id="parts" role="group" aria-label="Which part of the cloud the sliders change"></div></div>
+    <div class="row"><label for="mass">Matter in this part</label><input type="range" id="mass" min="0" max="1000"><output id="massOut"></output></div>
+    <div class="row"><label for="speed">Its speed</label><input type="range" id="speed" min="0" max="1000"><output id="speedOut"></output></div>
+    <div class="row"><label for="block">How well it blocks light</label><input type="range" id="block" min="0" max="1000"><output id="blockOut"></output></div>
+    <div class="two"><dl class="facts" id="cloudFacts"></dl><p class="note" id="fitNote" role="status"></p></div>
+  </div>
+  <p class="note">The film at the top uses the cloud you make here, so play its last part again after a change. The measurements are those gathered by <a data-p="villar">Villar et al. 2017</a> from many telescopes, with the dust of our own galaxy taken off. The model is theirs too: heat from decaying atoms, held back by the cloud and leaking out as it thins.</p>
+
+  <h2>Did it make gold?</h2>
+  <p>Almost certainly some, but nobody has seen it. Gold is built when a nucleus swallows neutrons faster than it can decay, and few places in nature have that many loose neutrons. Of all the elements made that day, <b>strontium</b> left the clearest mark in the light (<a data-p="strontium">Watson et al. 2019</a>), though helium has been put forward for the same mark. <b>Tellurium</b> is likely (<a data-p="tellurium">Hotokezaka et al. 2023</a>). Gold and platinum were looked for and not found (<a data-p="noGold">Gillanders et al. 2021</a>). That does not prove that there were none: their lines are weak and hidden among millions of others.</p>
+  <p>So the famous numbers are a sum, not a sighting. If the debris had the same mix of heavy elements as our Sun, the <span data-v="cloudSuns"></span> Suns of matter in the published fit would hold about <b><span data-v="goldEarths"></span> times the mass of the Earth in gold</b>. Published answers are as far apart as <span data-v="goldClaimed"></span> Earths (<a data-p="cote">Côté et al. 2018</a>) and <span data-v="goldOther"></span> (<a data-p="yield">Metzger 2017</a>).</p>
+  <div class="card">
+    <p>Did mergers like this make <i>most</i> of the gold there is? That depends on how often they happen. Set the number of mergers a year in a cube 3.3 billion light-years wide:</p>
+    <div class="row"><label for="often">Mergers a year</label><input type="range" id="often" min="0" max="1000"><output id="oftenOut"></output></div>
+    <dl class="facts" id="oftenFacts"></dl>
+    <p class="note" id="oftenNote"></p>
+  </div>
+  <p class="note">The sum is that of <a data-p="share">Fishbach et al. 2026</a>. It counts only what is built the same quick way as gold, from barium upwards, and takes it that each merger throws out a hundredth of a Sun of that. With half as much, the share is half as large. The range of the slider is what the detectors allow so far (<a data-p="rates">LIGO, Virgo and KAGRA 2026</a>). There is at least one other source: a giant flare of a magnetised neutron star in our own galaxy, seen in 2004, also made some heavy elements (<a data-p="flares">Patel et al. 2025</a>).</p>
+
+  <h2>What did it leave behind?</h2>
+  <p>Most astronomers think that a giant, fast-spinning neutron star held out for a moment and then fell in on itself to become a black hole. No one has seen this. The waves of the merged star were too high and too weak to hear, and the light tells only indirectly. If the pair had become a black hole at once, it would have thrown out too little of the matter that shines blue. If the star had lasted for good, its spin would have pumped far more energy into the cloud than was seen (<a data-p="remnant">Margalit and Metzger 2017</a>). How long the moment was is still open: estimates run from less than <span data-v="holdShort"></span> (<a data-p="helium">Sneppen et al. 2026</a>) through about one second (<a data-p="collapse">Gill et al. 2019</a>) to <span data-v="holdLong"></span> (<a data-p="longer">Murguia-Berthier et al. 2021</a>). A computer run published in 2026 that follows the whole event, from the last orbits to the glow, has it at about <span data-v="holdNew"></span> (<a data-p="wholeRun">Kiuchi et al. 2026</a>, not yet refereed). In that run most of the shining matter leaves later, in winds during the first second, and not in the crash itself.</p>
+  <p>Two narrow jets broke out as well, one each way, at nearly the speed of light. One of them came towards us, <span data-v="jetAngle"></span> degrees off our line of sight. In the sharpest radio and Hubble pictures, the glowing spot where it ploughs into the thin gas around it seemed to move at <span data-v="jetSeems"></span> times the speed of light in the first months. Nothing really does: it comes almost at us, so it nearly keeps up with its own light (<a data-p="jet">Mooley et al. 2022</a>).</p>
+
+  <h2>In numbers</h2>
+  <div class="scroll-x"><table class="grid" id="bignum"><thead><tr><th>Quantity</th><th style="text-align:right">Published value</th><th>Where from</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">A range after ± holds 68 times in 100, or 90 times in 100 for the numbers that come from the gravitational waves. The masses are for stars that hardly spin, like those known in our galaxy. If they may spin fast, the ranges get wider.</p>
+
+  <h2>Has it happened again?</h2>
+  <p>Not like this. By the end of 2026 the detectors have caught <span data-v="signals"></span> likely signals, nearly all from pairs of black holes. Only two of them are counted as pairs of neutron stars, and only the one on this page was seen as well as heard. A merger as near as this one should come about once in <span data-v="waitYears"></span> years. The rate is known no better than that (<a data-p="rates">LIGO, Virgo and KAGRA 2026</a>), but 2017 was a gift.</p>
+  <div class="scroll-x"><table class="grid" id="others"><thead><tr><th>Event</th><th>Heard?</th><th>Seen?</th><th>What it was</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>What this page cannot do</h2>
+  <ul class="cannot">
+    <li><b>The crash is a sketch of the real physics.</b> The simulation has Newton's gravity, not Einstein's. It knows nothing of nuclear forces, magnetic fields or neutrinos, and its stars are made of a simple model gas. The way two stars smear into one and fling out two arms is right in outline. The exact times, temperatures and shapes are not.</li>
+    <li><b>Its merged star never becomes a black hole.</b> Newton's gravity cannot do that. The film simply zooms out before the question comes up.</li>
+    <li><b>In the simulation nothing gets away for good.</b> Real mergers throw out up to about a hundredth of a Sun in the crash. To get that right takes Einstein's gravity, real nuclear matter and shocks finer than <span data-v="parcels"></span> parcels can show. The film brings in the cloud by hand, starting a hundredth of a second after the crash.</li>
+    <li><b>The jets are drawn.</b> Their narrow shape, their near-light speed and the moment of the gamma rays are measured. When they started is not: guesses run from less than a tenth of a second to more than one.</li>
+    <li><b>Nobody has seen the shape of the cloud.</b> From the Earth it was one point of light. The film draws it as a ball with a slower middle and streaks of its own invention. Whether the real one was as round as a ball is argued about (<a data-p="round">Sneppen et al. 2023</a>, <a data-p="roundReply">Collins et al. 2024</a>).</li>
+    <li><b>Before the first picture there are only models.</b> For the first eleven hours the cloud's colour and brightness are what the light model says, checked by nobody. The film also keeps the picture evenly bright. The real glow, as an eye would see it, faded about a hundredfold in its first week. The small picture in the corner gives an idea of that.</li>
+    <li><b>The light model is the simplest that works.</b> It treats each part as a round ball with one opacity and one temperature. From the same measurements, teams that use other models get anything from a quarter of this matter to nearly twice as much (<a data-p="cote">Côté et al. 2018</a>, Table 1). Late on, when the cloud thins out, the idea of a glowing surface stops being right at all.</li>
+    <li><b>The search is a small one.</b> It assumes two equal stars that do not spin, uses only the last <span data-v="usedSeconds"></span> seconds, and changes a single number. The real search tries a very large number of waves, with all kinds of masses and spins.</li>
+    <li><b>The sound is a translation.</b> A gravitational wave is not a sound, but its pitch happens to lie where people hear. The loudness is made up, and overtones are added in the film so that small speakers can play the low part.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <div id="sources"></div>
+  <details id="self"><summary>Check this page's numbers</summary><ul class="checks" id="checks"></ul></details>
+</main>
+
+<script src="../lib/kerr.js"></script>
+<script src="../lib/waves.js"></script>
+<script src="../lib/recording.js"></script>
+<script src="../lib/kilonova.js"></script>
+<script src="../lib/chirp.js"></script>
+<script src="../lib/merger-film.js"></script>
+<script src="../lib/glow.js"></script>
+<script src="../data/at2017gfo.js"></script>
+<script src="../data/gw170817.js"></script>
+<script src="../data/neutron-merger.js"></script>
+<script>
+(() => {
+  'use strict';
+  const K = Kilonova, W = Waves, SI = Kerr.SI, E = K.EVENT, P = K.PAPERS, PI = Math.PI, C = SI.C, AU = SI.AU, DAY = K.DAY, $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lg = Math.log10;
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ACCENT = css('--accent') || '#ffb36b', TEXT = css('--text') || '#e8eaf0', MUTED = css('--muted') || '#8a90a2', MONO = css('--mono') || 'monospace', SKY = '#9fd0ff', GROUND = '#080a11', GRID = 'rgba(255,255,255,.07)';
+  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+  // ---------- numbers as text ----------
+  const whole = n => Math.round(n).toLocaleString('en-US'), sig = (x, n = 2) => Number(x.toPrecision(n)).toLocaleString('en-US', { maximumFractionDigits: 8 }), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const range = ([a, b], f = String) => `${f(a)} to ${f(b)}`, pm = (q, d = 0) => q.plus === q.minus ? `${q.v.toFixed(d)} ± ${q.plus.toFixed(d)}` : `${q.v.toFixed(d)} +${q.plus.toFixed(d)} −${q.minus.toFixed(d)}`;
+  const count = (n, one, many = one + 's') => `${n} ${n === '1' ? one : many}`;
+  const lasting = s => s < 0.9995e-3 ? `${sig(s * 1e3)} thousandths of a second` : s < 0.0995 ? count(sig(s * 1e3), 'thousandth of a second', 'thousandths of a second') : s < 99.5 ? count(sig(s), 'second') : s < 5970 ? count(sig(s / 60), 'minute') : s < 1.98 * DAY ? count(sig(s / 3600), 'hour') : count(sig(s / DAY), 'day');
+  const long = m => m < 1e9 ? `${sig(m / 1e3)} km` : m < 0.7 * AU ? `${sig(m / 1e9)} million km` : `${sig(m / AU)} × Earth to Sun`;
+  const lightYears = mpc => mpc * W.MPC / (C * SI.YEAR);
+
+  // ---------- the cloud that the visitor sets: the film and the light curves both use it ----------
+  const PUBLISHED = K.FITS.three.parts, copy = list => list.map(p => ({ ...p }));
+  let parts = copy(PUBLISHED), cloud = K.cloud(parts), preset = 0;                 // which of the ready-made clouds it is: 0 the published one, -1 none of them
+
+  // ====================================================================================================== the film
+  const film = MergerFilm.open(NeutronMerger), STAR = film.radius, touch = K.touch(), left = W.timeToMerge(E.chirp.v, touch.wave);
+  const HEARD = 10 * Math.round(Chirp.before(E.chirpDet.v, 0.25, E.lowest + 1) / 10);     // about how long the wave was in the detectors' reach
+  // ---- its clock: which moment of the event each second of film shows ----
+  const T = { a: -HEARD, b: film.from / 1e3, c: film.to / 1e3, d: 14 * DAY }, UA = 18;                      // seconds after the touch; and how long the first part runs
+  // a clock that runs at `speed(x)` from a to b: a table of film time against x
+  function clock(a, b, speed, n = 600) { const x = new Float64Array(n + 1), u = new Float64Array(n + 1); for (let i = 0; i <= n; i++) { x[i] = a + (b - a) * i / n; if (i) u[i] = u[i - 1] + (x[i] - x[i - 1]) / speed((x[i] + x[i - 1]) / 2); } return { x, u, long: u[n] }; }
+  const find = (A, v) => { let lo = 0, hi = A.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= v) lo = m; else hi = m; } return lo; };
+  const read = (from, to, v) => { v = clamp(v, from[0], from[from.length - 1]); const i = find(from, v); return mix(to[i], to[i + 1], (v - from[i]) / (from[i + 1] - from[i])); };
+  const lnA = Math.log(-T.a), lnB = Math.log(-T.b), v0 = -T.b * (lnA - lnB) / UA, L0 = lg(T.c), L1 = lg(T.d), slow = 0.27e-3, away = 0.42e-3;
+  const B = clock(T.b, T.c, t => t < 1.2e-3 ? mix(v0, slow, smooth((t - T.b) / 0.7e-3)) : mix(slow, away, smooth((t - 1.2e-3) / 2.2e-3)));                                 // slow motion in the crash
+  const D = clock(L0, L1, L => (L < 3 ? mix(away / (T.c * Math.LN10), 0.5, smooth((L - L0) / 1.3)) : mix(0.5, 0.11, smooth((L - 3) / 1.9))) * (1 - 0.62 * smooth((L + 0.25) / 0.35) * (1 - smooth((L - 0.6) / 0.4))));      // in powers of ten of time; slower from about one second to five, while the jets break out
+  const LONG = UA + B.long + D.long;
+  const at = u => u < UA ? -Math.exp(mix(lnA, lnB, Math.max(0, u) / UA)) : u < UA + B.long ? read(B.u, B.x, u - UA) : 10 ** read(D.u, D.x, u - UA - B.long);
+  const of = t => t < T.b ? UA * (lnA - Math.log(-Math.max(t, T.a))) / (lnA - lnB) : t < T.c ? UA + read(B.x, B.u, t) : UA + B.long + read(D.x, D.u, lg(t));
+  const rate = u => { const a = clamp(u, 0.01, LONG - 0.01); return (at(a + 0.01) - at(a - 0.01)) / 0.02; };                                                                // seconds of the event per second of film
+
+  // ---- before the crash: the orbit by the simple formula, and the first star of the stored film moved out along it ----
+  const pitch = t => W.freqAt(E.chirp.v, left - t), apart = t => W.separation(E.total.v, pitch(t));      // t < 0
+  const q = new Float32Array(5 * film.n), turned = film.quarter(film.from, q), mid = film.middle(q), reach = 2 * Math.hypot(...mid), dir = Math.atan2(mid[1], mid[0]), start = turned + dir;
+  const still = new Float32Array(3 * film.n), bulge = [0, 0, 0]; {
+    // its places round its own middle, x pointing from star to star, with the pull of the other star's tide taken out; then turned to stand still in space
+    const c = Math.cos(dir), s = Math.sin(dir); let m = 0;
+    for (let i = 0; i < film.n; i++) { const x = q[5 * i] - mid[0], y = q[5 * i + 1] - mid[1]; still[3 * i] = c * x + s * y; still[3 * i + 1] = c * y - s * x; still[3 * i + 2] = q[5 * i + 2]; m += film.mass[i]; for (let k = 0; k < 3; k++) bulge[k] += film.mass[i] * still[3 * i + k] ** 2; }
+    for (let k = 0; k < 3; k++) bulge[k] = Math.sqrt(bulge[k] / m); const mean = Math.cbrt(bulge[0] * bulge[1] * bulge[2]), C1 = Math.cos(start), S1 = Math.sin(start); for (let k = 0; k < 3; k++) bulge[k] /= mean;
+    for (let i = 0; i < film.n; i++) { const x = still[3 * i] / bulge[0], y = still[3 * i + 1] / bulge[1]; still[3 * i] = C1 * x - S1 * y; still[3 * i + 1] = S1 * x + C1 * y; still[3 * i + 2] /= bulge[2]; }
+  }
+  const lastKm = reach * STAR, meet = apart(T.b), apartDrawn = t => { const a = apart(t); return a * (1 + (lastKm / meet - 1) * (meet / a) ** 2); };                          // eased into the stored film, whose stars are a little farther apart at its start
+  // how wide the merged star is at the end of the stored film: across the ring that holds nine tenths of its matter
+  const girth = (() => { film.quarter(film.to, q); const far = Array.from({ length: film.n }, (_, i) => [Math.hypot(q[5 * i], q[5 * i + 1]), film.mass[i]]).sort((a, b) => a[0] - b[0]), all = far.reduce((s, v) => s + v[1], 0); let s = 0; return 2 * STAR * far.find(v => (s += v[1]) >= 0.9 * all)[0]; })();
+  // ---- how the picture turns: as fast as it really does at the film's clock, but never so fast that the eye loses it ----
+  const MOST = 2 * PI * 1.05, soft = x => x * MOST / Math.cbrt(x ** 3 + MOST ** 3), GRID_U = 1 / 60;
+  const sum = (from, to, f) => { const n = Math.ceil((to - from) / GRID_U), a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) a[i] = a[i - 1] + soft(f(from + (i - 0.5) * GRID_U)) * GRID_U; return u => { const x = clamp((u - from) / GRID_U, 0, n), i = Math.min(n - 1, Math.floor(x)); return mix(a[i], a[i + 1], x - i); }; };
+  const real = u => PI * pitch(at(u)) * rate(u), orbitRun = sum(0, UA, real), orbit = u => start - orbitRun(UA) + orbitRun(u), after = sum(UA + B.long, UA + B.long + 9, u => film.spin * 1e3 * rate(u));
+
+  // ---- the camera ----
+  const EDGE = () => Math.max(...cloud.parts.map(p => p.v)), LATE = 0.008, edgeAt = t => EDGE() * C * Math.max(0, t - LATE), NEAR = 45e3, WIDE = 56e3;       // LATE: when the film lets the cloud start, seconds
+  // half the height of the picture, in metres
+  const zoom = t => t < T.b ? Math.hypot(NEAR, 0.72 * apart(t)) : t < T.c ? mix(Math.hypot(NEAR, 0.72 * meet), WIDE, smooth(t / T.c)) : Math.exp(mix(Math.log(WIDE), Math.log(mix(2.15, 1.75, smooth((lg(t) - 4) / 1.6)) * EDGE() * C * t), smooth((lg(t) - L0) / 1.3)));
+  const FAR = 1 / Math.tan(20 * PI / 180), tilt = u => { const t = at(u); return t < T.b ? 0.66 : t < T.c ? mix(0.66, 0.92, smooth((t - T.b) / 2e-3)) : mix(0.92, PI / 2 - 22 * PI / 180, smooth((lg(t) - L0) / 2.4)); };      // at the end we look as we did from the Earth: about 22 degrees off the jet
+  const hand = { az: 0, el: 0 }, height = () => clamp(tilt(u) + hand.el, -1.5, 1.5);      // height: how far above the plane of the orbit we look from
+
+  // ---- the colours of the gas ----
+  const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, HOT = [[0.20, 0.42, 0.88], [0.49, 0.34, 0.90], [0.86, 0.29, 0.62], [1, 0.53, 0.22], [1, 0.90, 0.62]];
+  const ramp = v => { const x = clamp(v, 0, 0.9999) * (HOT.length - 1), i = Math.floor(x); return HOT[i].map((a, k) => mix(a, HOT[i + 1][k], x - i)); };
+  const LUT = new Float32Array(3 * 256); for (let i = 0; i < 256; i++) { const v = i / 255, c = ramp(v); for (let k = 0; k < 3; k++) LUT[3 * i + k] = linear(c[k]) * (1.15 + 1.7 * v); }
+  const BLUE = K.glow(5e5), grain = Float32Array.from({ length: film.n }, (_, i) => 0.86 + 0.28 * ((i * 7919) % 997) / 997);
+  const state = { colour: 'heat', cut: false, sound: false };
+  // how hot a parcel is: the energy that friction has put into each kilogram of it, over five powers of ten
+  const warmth = (i, h, e) => { const dense = film.mass[i] * (1.3 / h) ** 3; return clamp((lg((Math.exp(e) - 1) * 0.6366 * dense + 1e-5) + 3.2) / 3.2, 0, 1); };
+  // One picture's parcels, in units of half the picture's height. The stored quarter and its three mirror images.
+  function gas(A, u, t, scale) {
+    let m = 0; const eye = state.colour === 'eye', early = t < T.b, late = t > T.c, ms = t * 1e3, angle = early ? orbit(u) : film.quarter(ms, q) + (late ? 0 : 0), c = Math.cos(angle), s = Math.sin(angle), more = late ? after(u) : 0;
+    let half = 0, bx = 1, by = 1, bz = 1; if (early) { film.quarter(film.from, q); const a = apartDrawn(t) / STAR, w = (reach / a) ** 3; half = a / 2; bx = bulge[0] ** w; by = bulge[1] ** w; bz = bulge[2] ** w; }
+    for (let i = 0; i < film.n; i++) {
+      const o = 5 * i, h = q[o + 3]; let x, y, z = q[o + 2];
+      if (early) { const X = still[3 * i], Y = still[3 * i + 1], p = half + (c * X + s * Y) * bx, r = (c * Y - s * X) * by; x = c * p - s * r; y = s * p + c * r; z = still[3 * i + 2] * bz; }
+      else if (more) { const R = Math.hypot(q[o], q[o + 1]), a = angle + more * Math.min(1, (1.7 / Math.max(R, 1e-3)) ** 1.5), C2 = Math.cos(a), S2 = Math.sin(a); x = C2 * q[o] - S2 * q[o + 1]; y = S2 * q[o] + C2 * q[o + 1]; }      // far out things circle more slowly
+      else { x = c * q[o] - s * q[o + 1]; y = s * q[o] + c * q[o + 1]; }
+      const v = warmth(i, h, q[o + 4]), k = 3 * Math.round(255 * v), g = grain[i], f = g * (0.8 + 0.7 * v), R = eye ? BLUE[0] * f : LUT[k] * g, G = eye ? BLUE[1] * f : LUT[k + 1] * g, Bl = eye ? BLUE[2] * f : LUT[k + 2] * g, tau = 33 * film.mass[i] / (h * h);
+      x *= scale; y *= scale; z *= scale; const H = h * scale;
+      for (let j = state.cut ? 1 : 0; j < 4; j += state.cut ? 2 : 1) { const w = j < 2 ? 1 : -1; A[m] = w * x; A[m + 1] = w * y; A[m + 2] = j % 2 ? -z : z; A[m + 3] = H; A[m + 4] = R; A[m + 5] = G; A[m + 6] = Bl; A[m + 7] = tau; m += 8; }
+    }
+    return m / 8;
+  }
+
+  // ---- the cloud, from the light model ----
+  const LUM = [0.2126, 0.7152, 0.0722], bright = c => c[0] * LUM[0] + c[1] * LUM[1] + c[2] * LUM[2];
+  function cloudAt(t, H) {
+    if (t < LATE * 1.02) return null;
+    const list = [...cloud.parts].sort((a, b) => b.v - a.v), d = Math.max(t / DAY, 1e-5), seen = list.map(p => p.look(d)), light = seen.map(s => K.glow(s.T).map(v => v * K.eye(s.T)[1] / K.EYE_SUN)), rest = list.slice(1), edge = list[0].v;
+    const most1 = 70, early = Math.min(most1, 0.05 * (t / 0.01) ** 2.9), thick = [Math.min(early, K.depth(list[0].M, edge, list[0].kappa, d)), rest.length ? Math.min(most1, rest.reduce((s, p) => s + K.depth(p.M, p.v, p.kappa, d), 0)) * smooth((lg(t) + 1.2) / 0.8) : 0];
+    const area = seen.map(s => s.R * s.R), most = Math.max(...area.slice(1), 1), fast = light[0], slow = rest.length ? [0, 1, 2].map(k => rest.reduce((s, _, i) => s + light[i + 1][k] * area[i + 1], 0) / most) : [0, 0, 0];
+    const vin = rest.length ? rest.reduce((s, p) => s + p.M * p.v, 0) / rest.reduce((s, p) => s + p.M, 0) / edge : 0, pass = rest.length ? Math.exp(-1.5 * thick[0] * Math.max(0, 1 - vin) ** 1.5) : 0;
+    const front = bright(fast) * (1 - Math.exp(-2 * thick[0])) * (1 - pass) + bright(slow) * pass * (1 - Math.exp(-2 * thick[1])), k = 0.8 / Math.max(front, 1e-12), cap = c => { const top = Math.max(...c) * k; return c.map(v => v * k * Math.min(1, 2.6 / Math.max(top, 1e-12))); };      // an even exposure
+    return { radius: edgeAt(t) / H, thick, inner: [Math.min(0.97, 1.2 * vin) || 0.5, Math.min(0.97, 0.88 * vin) || 0.5], clump: 0.6, fast: cap(fast), slow: cap(slow), belt: cap(slow).map((v, i) => v * [0.86, 0.66, 0.5][i]), much: 1 };
+  }
+
+  // ---- the jets: drawn by hand (seconds). The gamma rays come when they were seen to come ----
+  const JET = { on: 0.5, out: 1.2, off: 2.5, v: 0.99 };
+  function jets(t, H) {
+    if (t < JET.on || t > 100) return [];
+    const u = C / H, edge = edgeAt(t) / H, head = t < JET.out ? edgeAt(JET.out) / H * (t - JET.on) / (JET.out - JET.on) : edgeAt(JET.out) / H + JET.v * (t - JET.out) * u, tail = Math.max(0.9 * edge, (t - JET.off) * JET.v * u); if (head <= tail) return [];
+    const flash = smooth((t - E.gamma.v) / 0.12 + 0.5) * (1 - smooth((t - E.gamma.v - 0.6 * E.gammaLasts.v) / 1.2)), much = 1.1 * smooth((t - JET.on) / 0.3) * (1 - smooth((lg(t) - 0.9) / 1)) * (1 + 3 * flash);
+    return [1, -1].map(w => ({ from: [0, 0, w * tail], to: [0, 0, w * head], wide: [0.02 + 0.07 * tail, 0.02 + 0.1 * head], tint: [0.55, 0.74, 1, much], back: w < 0 }));
+  }
+
+  // ---- drawing one moment ----
+  const canvas = $('sky'), view = $('view'); let g = null, ratioCut = 1, u = 0;
+  const circle = (r, a, b, n = 96) => Array.from({ length: n + 1 }, (_, i) => { const x = r * Math.cos(2 * PI * i / n), y = r * Math.sin(2 * PI * i / n); return a.map((v, k) => v * x + b[k] * y); });
+  const names = K.MARKS.map(m => { const el = document.createElement('span'); el.textContent = m.name; el.hidden = true; $('rings').append(el); return el; });
+  function draw() {
+    const t = at(u), H = zoom(t), el = height(), cam = g.look({ az: 0.6 + 0.012 * u + hand.az, el, dist: FAR, fov: 40 }), S = STAR / H, lines = [];
+    if (t < T.b) lines.push({ points: circle(apartDrawn(t) / 2 / H, [1, 0, 0], [0, 1, 0], 140), tint: [0.55, 0.7, 1, 0.16], wide: 1.4, back: true });
+    K.MARKS.forEach((m, i) => {
+      const r = m.r / H, much = t < 0.05 ? 0 : smooth((r - 0.17) / 0.12) * (1 - smooth((r - 0.95) / 0.35)), label = names[i]; label.hidden = much < 0.05; if (much < 0.05) return;
+      lines.push({ points: circle(r, cam.right, cam.up), tint: [0.8, 0.86, 1, 0.3 * much], wide: 1.2, dash: 30 / (2 * PI * r) });
+      const w = i === 1 ? -0.25 : 0.25, p = cam.right.map((v, k) => r * (v * Math.cos(w) + cam.up[k] * Math.sin(w))), s = g.where(...p); label.style.opacity = much; label.style.transform = `translate(${Math.min(s.x + 7, view.clientWidth - label.offsetWidth - 6).toFixed(1)}px,${(s.y - 15).toFixed(1)}px)`;      // at the right, between the two panels there; the Moon's orbit and the size of the Sun are close to each other, so one stands below the middle and one above
+    });
+    g.draw({ gas: t < 0.09 ? { fill: A => gas(A, u, t, S) } : null, cloud: cloudAt(t, H), beams: jets(t, H), lines, shine: 1.25, haze: 0.12, front: [FAR, 3 / S], edge: 10 });
+    // the scale bar: a round length that comes out between 55 and 140 pixels
+    const per = g.across(FAR) * H, unit = 80 * per > 0.5 * AU ? AU : 1e3, raw = 125 * per / unit, p10 = 10 ** Math.floor(lg(raw)), nice = [5, 2, 1].find(k => k * p10 <= raw) * p10 * unit, bar = $('bar'); bar.lastChild.style.width = (nice / per).toFixed(1) + 'px'; put(bar.firstChild, unit === AU ? `${sig(nice / AU)} × Earth to Sun` : long(nice));
+  }
+  const put = (el, s) => { if (el.textContent !== s) el.textContent = s; }, say2 = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };      // written only when it changes, so that a screen reader does not say it again and again
+  // buttons that are made anew, or that switch themselves off, do not take the keyboard's place away from someone who is on one of them
+  function refill(el, html) { const at = el.contains(document.activeElement) ? document.activeElement.dataset.i : ''; el.innerHTML = html; const b = at && el.querySelector(`[data-i="${at}"]`); if (b) b.focus({ preventScroll: true }); }
+  const holdOn = el => { const on = document.activeElement === el; return to => { if (on && (document.activeElement === document.body || document.activeElement === el)) to.focus({ preventScroll: true }); }; };
+
+  // ---- the words that go with it ----
+  const fact = rows => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''), percent = x => `${sig(100 * x)}%`;
+  function facts(t) {
+    if (t < T.b) { const f = pitch(t); return [['Apart', long(apart(t))], ['Turns', `${sig(f / 2)} a second`], ['Passing each other at', `${percent(W.orbitSpeed(E.total.v, f))} of light speed`], ['Pitch of the wave', `${sig(f)} hertz`]]; }
+    if (t < T.c) { const [t0, t1] = [-0.05, 0.05].map(d => clamp(t * 1e3 + d, film.from, film.to)), a = film.quarter(t0, q), b = film.quarter(t1, q); return [['Each star was', `${sig(2 * STAR / 1e3)} km across`], ['One turn takes', `${sig(2 * PI * (t1 - t0) / (b - a))} ms`]]; }
+    if (t < 0.05) return [['The merged star', `about ${sig(girth / 1e3)} km across`]];
+    const s = cloud.looks(t / DAY), top = s.reduce((a, b) => b.L > a.L ? b : a), L = s.reduce((a, b) => a + b.L, 0), rows = [['The cloud', `${long(2 * edgeAt(t))} across`], ['Its edge moves at', `${percent(EDGE())} of light speed`]];
+    if (t > 600) rows.push(['Glowing surface', `about ${whole(Number(top.T.toPrecision(2)))} K${top.R < 0.5 * edgeAt(t) ? ', far inside' : ''}`], ['Shines like', `${sig(L / SI.LSUN / 1e6)} million Suns`]); return rows;
+  }
+  const say = {
+    circle: () => `Two neutron stars, each a little heavier than the Sun but only ${sig(2 * STAR / 1e3)} km across. At first they circle each other ${sig(pitch(T.a) / 2)} times a second. Gravitational waves carry their energy away, so they sink towards each other.`,
+    faster: () => 'The closer they get, the faster they go, and the stronger the waves. The detectors on Earth pick up a hum that rises in pitch. The picture turns more slowly than the stars really do.',
+    last: () => `In this last second they go round more than ${whole(Math.floor(W.cyclesBetween(E.chirp.v, pitch(-1), touch.wave) / 20) * 10)} times.`,
+    tide: () => 'Now they feel each other\'s tide. Each star is pulled out of shape by the other.',
+    touch: () => `They touch. This is no head-on crash: they graze, one sweeping past the other at ${percent(touch.speed)} of light speed.`,
+    heat: () => 'Where the two skins rub, friction whips the matter into heat. Two arms of gas are flung out behind.',
+    one: () => 'A few thousandths of a second later they are one star, spinning about a thousand times a second and most likely too heavy to last.',
+    hold: () => `It may have held out for less than ${lasting(E.collapse[0])}, or for more than a whole second, before it fell in on itself and became a black hole. Nobody saw it happen. Meanwhile matter streams away.`,
+    jet: () => `Two narrow jets break out at nearly light speed, one each way.${Math.abs(height()) > 0.95 ? ' From here the cloud hides the far one.' : ''} Their gamma rays reached the Earth ${E.gamma.v} seconds behind the last of the waves.`,
+    grow: () => `What was thrown out is now a cloud of fresh heavy elements. It passes the Moon\'s orbit after ${sig(K.passes(K.MARKS[1].r, EDGE()))} seconds and the Earth\'s orbit after ${sig(K.passes(K.MARKS[3].r, EDGE()) / 60)} minutes.`,
+    glow: () => 'It keeps itself hot: its new atoms are radioactive and decay. It is blue-white at first, and soon as bright as a hundred million Suns.',
+    found: () => `${E.firstLight.toFixed(0)} hours after the crash a telescope in Chile takes the first picture that shows it. By then the cloud is as wide as the orbits of the outer planets.`,
+    turn: () => 'As it thins, the fast blue part turns clear. The slower part shows through. A pinch of heavy metals in it swallows blue light, and the colour shifts from white to orange.',
+    fade: () => `After a week it glows a dull orange, and mostly in infrared light that no eye can see. The last point in the chart further down is from day ${Math.floor(Math.max(...POINTS.map(p => p.t)))}.`,
+  };
+  // the same moments for a cloud that the visitor has changed: what was seen in 2017 is not said of it
+  const REAL = K.cloud(PUBLISHED), beside = d => { const r = cloud.light(d) / REAL.light(d); return r > 1.12 ? `${sig(r)} times as much light as` : r < 0.89 ? `${sig(1 / r)} times less light than` : 'about as much light as'; };
+  const mine = {
+    glow: () => `This is your own cloud from further down the page, not the real one. After ${lasting(0.2 * DAY)} it gives off ${beside(0.2)} the real one did.`,
+    found: () => `${E.firstLight.toFixed(0)} hours after the crash a telescope in Chile took the first picture of the real cloud. At that moment yours gives off ${beside(E.firstLight / 24)} the real one did.`,
+    turn: () => `After three days your cloud gives off ${beside(3)} the real one did. The film shows every cloud equally bright, so that its colour can be seen. The small picture in the corner tells how bright it is.`,
+    fade: () => `After ten days your cloud gives off ${beside(10)} the real one did. ${Math.max(...cloud.looks(10).map(s => s.T)) < 900 ? 'It is too cool by then to glow in any colour that an eye could see, so the picture goes dark.' : 'The chart further down compares it with everything that was measured.'}`,
+  };
+  const TALE = [[-25, 'circle'], [-1, 'faster'], [-0.012, 'last'], [-0.00055, 'tide'], [0.0003, 'touch'], [0.0015, 'heat'], [0.006, 'one'], [1.1, 'hold'], [7, 'jet'], [2 * 3600, 'grow'], [9.5 * 3600, 'glow'], [1.4 * DAY, 'found'], [6 * DAY, 'turn'], [Infinity, 'fade']];
+  const TOUCH = film.touch / 1e3, clockText = t => { const d = t - TOUCH; return Math.abs(d) < 6e-5 ? 'They touch' : d < 0 ? `${lasting(-d)} before the touch` : `${lasting(d)} after the touch`; };
+  const paceText = u => { const r = rate(u); return r > 1.6 ? `1 s of film = ${lasting(r).replace(/ seconds?$/, ' s')}` : r < 0.6 ? `slowed down ${whole(Number((1 / r).toPrecision(2)))} times` : 'about as fast as in life'; };
+  let told = '', wrote = 0; const gasOnly = [...document.querySelectorAll('[data-colour], #cut')], asleep = b => b.getAttribute('aria-disabled') === 'true';      // the buttons that change the gas have nothing to change once the cloud has taken over
+  function words(force) {
+    const now = performance.now(), t = at(u), key = TALE.find(([end]) => t < end)[1]; if (!force && key === told && now - wrote < 90) return; wrote = now;
+    put($('clock'), clockText(t)); put($('pace'), paceText(u)); told = key; put($('caption'), (preset && mine[key] || say[key])());
+    const html = fact(facts(t)); if ($('now').innerHTML !== html) $('now').innerHTML = html; const slider = $('time'); slider.value = 2000 * u / LONG; slider.setAttribute('aria-valuetext', clockText(t));
+    const box = $('seen'), day = t / DAY, on = t > 600; box.hidden = !on; if (on) { const found = t >= E.firstLight * 3600, d = K.dot(cloud, day); box.style.setProperty('--dot', found ? d.hex : 'transparent'); box.style.setProperty('--much', found ? clamp((d.bright / K.dot(K.cloud(PUBLISHED), E.firstLight / 24).bright) ** 0.45, 0.05, 1).toFixed(3) : '0'); put($('seenText'), found ? 'As seen from the Earth: one dot' : 'As seen from the Earth: nobody has found it yet'); }
+    const hot = t < 0.05, heat = hot && state.colour === 'heat'; $('rampBox').hidden = !heat; put($('keyText'), heat ? '' : hot ? 'so hot that all of it glows pale blue' : 'now as the eye would see it: blue-white is hottest, orange is cooler'); gasOnly.forEach(b => b.setAttribute('aria-disabled', !hot));
+  }
+
+  // ---- running it ----
+  let noFilm = false, going = false, last = 0, asked = 0, inView = true, slowest = 0, frames = 0;
+  function fit() { if (!g) return; const w = view.clientWidth, h = view.clientHeight; if (w > 0 && h > 0) g.size(w, h, Math.min(window.devicePixelRatio || 1, 2) * ratioCut); }
+  function once() { if (!asked && !noFilm) asked = requestAnimationFrame(frame); }
+  function frame(now) {
+    asked = 0; if (going && inView) { const dt = (now - last) / 1e3; if (last && dt < 5) { u = Math.min(LONG, u + Math.min(dt, 0.1)); slowest += dt; if (++frames === 45 || frames > 5 && slowest > 2.5) { if (slowest / frames > 0.04 && ratioCut > 0.45) { ratioCut *= 0.8; fit(); } slowest = frames = 0; } } last = now; if (u >= LONG) stop(); }      // a slow device gets fewer pixels
+    if (g) draw(); words(!going); hum(); if (going && inView) once();
+  }
+  function run() { if (u >= LONG - 0.01) u = 0; if (state.sound && tone) audio(); going = true; last = 0; slowest = frames = 0; button(); once(); }
+  function stop() { going = false; button(); hum(); }
+  const button = () => put($('play'), going ? '❚❚ Pause' : u >= LONG - 0.01 ? '↻ Play again' : '▶ Play');
+  $('play').onclick = () => going ? stop() : run();
+  $('time').addEventListener('input', () => { u = LONG * $('time').value / 2000; last = 0; if (!going) { button(); once(); } });
+  canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { hand.az += k[0]; hand.el += k[1]; hold(); e.preventDefault(); once(); } else if (e.key === ' ') { e.preventDefault(); $('play').click(); } });
+  const hold = () => { hand.el = clamp(hand.el, -2.4, 1); };
+  let grip = null; canvas.addEventListener('pointerdown', e => { if (!grip && e.button === 0) { grip = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ } } });
+  canvas.addEventListener('pointermove', e => { if (grip && e.pointerId === grip.id) { hand.az -= (e.clientX - grip.x) * 0.0075; hand.el += (e.clientY - grip.y) * 0.0075; hold(); grip.x = e.clientX; grip.y = e.clientY; once(); } });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(k, e => { if (grip && e.pointerId === grip.id) grip = null; });
+  const toggle = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); };
+  const colours = [...document.querySelectorAll('[data-colour]')], mark = () => colours.forEach(b => { const on = b.dataset.colour === state.colour; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  colours.forEach(b => b.onclick = () => { if (asleep(b)) return; state.colour = b.dataset.colour; mark(); once(); });
+  $('cut').onclick = () => { if (asleep($('cut'))) return; state.cut = !state.cut; toggle('cut', state.cut); once(); };
+  $('home').onclick = () => { hand.az = hand.el = 0; once(); };
+  $('bare').onclick = () => { const on = $('stage').classList.toggle('bare'); toggle('bare', on); $('bare').textContent = on ? 'Show text' : 'Hide text'; };
+  $('ramp').style.background = `linear-gradient(90deg, ${Array.from({ length: 9 }, (_, i) => `rgb(${ramp(i / 8.001).map(v => Math.round(255 * v)).join(' ')})`).join(', ')})`;
+  // the marks under the time line
+  $('ticks').innerHTML = [[T.a, `−${HEARD} s`], [-1, '−1 s', 1], [-0.01, '−10 ms', 1], [TOUCH, 'touch', 2], [0.01, '+10 ms', 1], [1, '1 s'], [3600, '1 hour', 1], [DAY, '1 day'], [10 * DAY, '10 days', 1]].map(([t, s, k]) => `<span class="${k === 1 ? 'few' : k === 2 ? 'key' : ''}" style="left:calc(8px + (100% - 16px) * ${(of(t) / LONG).toFixed(4)})">${s}</span>`).join('');
+  new ResizeObserver(() => { fit(); if (g) draw(); once(); }).observe(view);      // a canvas that changes its size is empty until it is drawn again
+  new IntersectionObserver(list => { inView = list[list.length - 1].isIntersecting; last = 0; if (inView) once(); else hum(); }).observe(view);
+  document.addEventListener('visibilitychange', () => { last = 0; hum(); });
+
+  // ====================================================================================================== sound
+  let ctx = null, src = null, tone = null;
+  function audio(note) {
+    const Maker = window.AudioContext || window.webkitAudioContext; if (!Maker) { if (note) note.textContent = 'This browser cannot make sound from a page.'; return null; }
+    try { ctx = ctx || new Maker(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); return ctx; } catch (e) { if (note) note.textContent = 'The sound could not be started: ' + e.message; return null; }
+  }
+  // the film's sound: the wave's own pitch at the moment shown, with overtones
+  function hum() {
+    if (!tone) return; const t = at(u), on = state.sound && going && inView && !document.hidden && t < 0, now = ctx.currentTime, f = pitch(Math.min(t, 0));
+    tone.vol.gain.setTargetAtTime(on ? 0.03 + 0.16 * (f / touch.wave) ** (2 / 3) : 0, now, 0.03); if (on) tone.osc.frequency.setTargetAtTime(f, now, 0.02);
+  }
+  $('sound').onclick = () => {
+    state.sound = !state.sound; if (state.sound && !tone) { const a = audio(); if (!a) state.sound = false; else { const osc = a.createOscillator(), vol = a.createGain(); osc.setPeriodicWave(a.createPeriodicWave(new Float32Array(6), new Float32Array([0, 1, 0.6, 0.45, 0.3, 0.2]))); vol.gain.value = 0; osc.connect(vol); vol.connect(a.destination); osc.start(); tone = { osc, vol }; } } else if (state.sound) audio();
+    toggle('sound', state.sound); hum(); if (state.sound && !going && at(u) < 0) run();
+  };
+
+  // ====================================================================================================== plots
+  function ready(canvas) { const dpr = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, w, h }; }
+  // the frame of a plot: grid, numbers, names. ax: { x: [from, to], y: [bottom, top], xt, yt: [[value, label]…], xn, yn, room: space kept free at the right }. Returns where values land
+  function frameOf(c, w, h, ax) {
+    c.font = `11px ${MONO}`; const l = Math.ceil(Math.max(...ax.yt.map(t => c.measureText(t[1]).width))) + 30, box = { l, r: w - 12 - (ax.room || 0), t: 10, b: h - 38 }, X = v => box.l + (v - ax.x[0]) / (ax.x[1] - ax.x[0]) * (box.r - box.l), Y = v => box.b - (v - ax.y[0]) / (ax.y[1] - ax.y[0]) * (box.b - box.t);
+    c.clearRect(0, 0, w, h); c.fillStyle = GROUND; c.fillRect(0, 0, w, h); if (ax.under) ax.under(box); c.lineWidth = 1; c.strokeStyle = GRID; c.fillStyle = MUTED; c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const [v, s] of ax.xt) { const x = Math.round(X(v)) + 0.5; c.beginPath(); c.moveTo(x, box.t); c.lineTo(x, box.b); c.stroke(); c.fillText(s, clamp(x, box.l + 6, box.r - c.measureText(s).width / 2 + 8), box.b + 5); }
+    c.textAlign = 'right'; c.textBaseline = 'middle'; for (const [v, s] of ax.yt) { const y = Math.round(Y(v)) + 0.5; c.beginPath(); c.moveTo(box.l, y); c.lineTo(box.r, y); c.stroke(); c.fillText(s, box.l - 6, y); }
+    c.font = '12px system-ui, "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(ax.xn, (box.l + box.r) / 2, h - 8); c.save(); c.translate(14, (box.t + box.b) / 2); c.rotate(-PI / 2); c.fillText(ax.yn, 0, 0); c.restore();
+    return { X, Y, box };
+  }
+  const clip = (c, b) => { c.save(); c.beginPath(); c.rect(b.l, b.t, b.r - b.l, b.b - b.t); c.clip(); };
+  const path = (c, pts, style, wide = 2, dash = []) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.setLineDash(dash); c.lineWidth = wide; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = style; c.stroke(); c.setLineDash([]); };
+  const jobs = {}, wanted = new Set(); let queued = 0;
+  function paint(...list) { list.forEach(n => wanted.add(n)); const go = () => { queued = 0; for (const n of [...wanted]) { wanted.delete(n); jobs[n](); } }; if (document.hidden) go(); else if (!queued) queued = requestAnimationFrame(go); }
+  // work in slices, so that the page never freezes: runs a generator a few milliseconds per frame
+  function slices(gen, each, done, budget = 9) { const go = () => { const end = performance.now() + budget; let s; do { s = gen.next(); if (!s.done) each(s.value); } while (!s.done && performance.now() < end); if (s.done) done && done(); else if (document.hidden) setTimeout(go, 0); else requestAnimationFrame(go); }; go(); }
+
+  // ====================================================================================================== the recording
+  const REC = Chirp.load(GW170817), SPAN = [-15, 0.3], BAND = [32, 480], ear = $('ear'), tune = $('tune'), chirp = $('chirp'), RANGE = [1.15, 1.25], STEP = 0.0005;
+  let shade = null, score = null, tried = new Map(), here = null, linesOn = true, searching = false; const me = { chirp: 1.226 };
+  chirp.min = RANGE[0]; chirp.max = RANGE[1]; chirp.step = STEP; chirp.value = me.chirp;
+  // the picture of pitch against time, worked out in slices; colours from the page's background through its accent to its text colour
+  function picture() {
+    const cols = 700, rows = 190, pic = document.createElement('canvas'), pc = pic.getContext('2d'), img = pc.createImageData(cols, rows), from = [8, 10, 17], a = [1, 3, 5].map(i => parseInt(ACCENT.slice(i, i + 2), 16)), b = [255, 248, 236]; pic.width = cols; pic.height = rows; let r = 0;
+    slices(Chirp.picturing(REC.rows.l1, REC.rate, { cols, rows, fMin: BAND[0], fMax: BAND[1], from: REC.end + SPAN[0], to: REC.end + SPAN[1] }), p => {
+      const y = rows - 1 - r; for (let x = 0; x < cols; x++) { const v = clamp((p.grid[r * cols + x] - 0.9) / 4.6, 0, 1), s = v < 0.7 ? v / 0.7 : (v - 0.7) / 0.3, [p0, p1] = v < 0.7 ? [from, a] : [a, b], k = 4 * (y * cols + x); for (let j = 0; j < 3; j++) img.data[k + j] = mix(p0[j], p1[j], s); img.data[k + 3] = 255; } r++;
+    }, () => { pc.putImageData(img, 0, 0); shade = pic; paint('ear'); });
+  }
+  jobs.ear = () => {
+    const { c, w, h } = ready(ear); if (!w) return; const small = w < 480;
+    const { X, Y, box } = frameOf(c, w, h, { x: SPAN, y: BAND.map(lg), xt: (small ? [-15, -10, -5, 0] : [-15, -12, -9, -6, -3, 0]).map(v => [v, v ? '−' + -v : '0']), yt: [50, 100, 200, 400].map(f => [lg(f), String(f)]), xn: small ? 'Seconds before the end' : 'Seconds before the end of the wave', yn: 'Pitch (hertz)', under: b => { if (shade) { c.imageSmoothingEnabled = true; c.drawImage(shade, b.l, b.t, b.r - b.l, b.b - b.t); } } });
+    if (!shade) { c.fillStyle = MUTED; c.textAlign = 'center'; c.fillText('Working out the picture…', (box.l + box.r) / 2, (box.t + box.b) / 2); }
+    if (linesOn) { clip(c, box); for (const k of [1.09, 1 / 1.09]) { const pts = []; for (let i = 0; i <= 90; i++) { const f = 24 * (560 / 24) ** (i / 90); pts.push([X(-Chirp.before(me.chirp, 0.25, f)), Y(lg(f * k))]); } path(c, pts, SKY, 1.6); } c.restore(); }
+  };
+  jobs.tune = () => {
+    const { c, w, h } = ready(tune); if (!w) return; const small = w < 480, high = 30, noise = GW170817.facts.noise.highest;
+    const { X, Y, box } = frameOf(c, w, h, { x: RANGE, y: [0, high], xt: (small ? [1.15, 1.2, 1.25] : [1.15, 1.17, 1.19, 1.21, 1.23, 1.25]).map(v => [v, v.toFixed(2)]), yt: [0, 10, 20, 30].map(v => [v, String(v)]), xn: 'Chirp mass, as received (Suns)', yn: 'Score' });
+    clip(c, box); const pts = [...tried].sort((a, b) => a[0] - b[0]).map(([m, s]) => [X(m), Y(s.both)]);
+    path(c, [[box.l, Y(noise)], [box.r, Y(noise)]], rgba(MUTED, 0.9), 1.5, [6, 4]);
+    if (tried.full || searching) path(c, pts, SKY, 2); else { c.fillStyle = rgba(SKY, 0.8); for (const [x, y] of pts) { c.beginPath(); c.arc(x, y, 2.2, 0, 2 * PI); c.fill(); } }
+    if (here) { c.beginPath(); c.arc(X(me.chirp), Y(here.both), 5, 0, 2 * PI); c.fillStyle = TEXT; c.fill(); c.lineWidth = 2; c.strokeStyle = GROUND; c.stroke(); }
+    c.restore(); path(c, [[box.l + 8, box.t + 12], [box.l + 30, box.t + 12]], rgba(MUTED, 0.9), 1.5, [6, 4]);
+    c.font = '12px system-ui, "Segoe UI", sans-serif'; c.fillStyle = MUTED; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(small ? 'the best of noise' : 'the best that noise alone managed', box.l + 36, box.t + 12);
+    if (tried.full) { const b = tried.full, x = X(b.chirpDet), right = x < (box.l + box.r) / 2; c.fillStyle = TEXT; c.textAlign = right ? 'left' : 'right'; c.textBaseline = 'middle'; c.fillText(`${b.chirpDet.toFixed(4)} Suns`, x + (right ? 10 : -10), Y(b.both) + 2); }
+    tune.setAttribute('aria-label', `The score of each chirp mass tried so far, ${tried.size} of them.` + (tried.full ? ` It is highest, ${tried.full.both.toFixed(1)}, at ${tried.full.chirpDet.toFixed(4)} Suns.` : ''));
+  };
+  function weigh(m, quiet) {
+    me.chirp = Math.round(m / STEP) * STEP; score = score || Chirp.searcher(REC); here = score(me.chirp); tried.set(+me.chirp.toFixed(4), here); chirp.value = me.chirp; $('chirpOut').textContent = `${me.chirp.toFixed(4)} Suns`; chirp.setAttribute('aria-valuetext', `${me.chirp.toFixed(4)} Suns, score ${here.both.toFixed(1)}`); if (!quiet) tell(); paint('ear', 'tune');
+  }
+  function tell() {
+    const s = here.both, near = Math.abs(me.chirp - E.chirpDet.v) < 0.0006, m = me.chirp / (1 + E.redshift);
+    $('score').innerHTML = fact([['Livingston', here.l1.score.toFixed(1)], ['Hanford', here.h1.score.toFixed(1)], ['Both together', `<span class="big">${s.toFixed(1)}</span>`], ['Chirp mass without the stretch', `${m.toFixed(3)} Suns`], ['Two equal stars of', `${(m * 2 ** 0.2).toFixed(2)} Suns each`]]);
+    say2($('scoreNote'), near ? `<b>That is it.</b> At this chirp mass your wave stays in step with the real one for all of its roughly ${whole(Math.round(W.cyclesBetween(me.chirp, Chirp.pitchBefore(me.chirp, 0.25, REC.end), 480) / 100) * 100)} swings. The published value is ${pm(E.chirpDet, 4)} Suns. Space has stretched the wave on its way here by ${(100 * E.redshift).toFixed(0)}%, so the real chirp mass is that much smaller.`
+      : s > 12 ? '<b>Very close.</b> Your wave runs in step with the real one for part of the way. Try the next few steps.' : '<b>Not there yet.</b> Your wave slips out of step with the real one, so the score is hardly better than noise. Somewhere on this slider it jumps to several times as much. Go slowly: two or three parts in a thousand beside the right value halve it, and one or two in a hundred lose it.');
+  }
+  chirp.addEventListener('input', () => { if (!searching) weigh(+chirp.value); });
+  $('lines').onclick = () => { linesOn = !linesOn; toggle('lines', linesOn); paint('ear'); };
+  $('search').onclick = () => {
+    if (searching) return; searching = true; const back = holdOn($('search')); $('search').disabled = chirp.disabled = true; tried = new Map(); let best = null; put($('scoreNote'), 'Trying one chirp mass after another…');
+    slices(Chirp.scanning(REC, { lo: RANGE[0], hi: RANGE[1], step: STEP }), s => { const n = s.scan[s.scan.length - 1]; best = s.best; here = n; me.chirp = n.chirpDet; tried.set(+n.chirpDet.toFixed(4), n); chirp.value = me.chirp; $('chirpOut').textContent = `${me.chirp.toFixed(4)} Suns`; paint('tune', 'ear'); },
+      () => { searching = false; $('search').disabled = chirp.disabled = false; back($('search')); tried.full = best; weigh(best.chirpDet); });
+  };
+  // the recording, and the pure wave, as sound
+  function hush() { if (src) { src.onended = null; try { src.stop(); } catch (e) { /* not started yet */ } src.disconnect(); src = null; } $('quiet').disabled = true; }
+  function sing(make) {
+    hush(); const a = audio($('scoreNote')); if (!a) return; try { const data = make(a.sampleRate), buf = a.createBuffer(1, data.length, a.sampleRate); buf.getChannelData(0).set(data); const mine = src = a.createBufferSource(); mine.buffer = buf; mine.connect(a.destination); mine.onended = () => { if (src === mine) hush(); }; mine.start(a.currentTime + 0.06); $('quiet').disabled = false; } catch (e) { hush(); $('scoreNote').textContent = 'The sound could not be started: ' + e.message; }
+  }
+  const N15 = Math.round((REC.end + SPAN[0]) * REC.rate), N0 = Math.round((REC.end + SPAN[1]) * REC.rate);
+  $('hearIt').onclick = () => sing(out => Recording.sound(REC.rows.l1, REC.rate, { from: N15, to: N0, out }).data);
+  $('hearPure').onclick = () => sing(rate => Chirp.tone(me.chirp, { seconds: -SPAN[0], rate }).data);
+  $('quiet').onclick = () => { const back = holdOn($('quiet')); hush(); back($('hearIt')); };
+
+  // ====================================================================================================== the light
+  const POINTS = K.measured(AT2017gfo), BANDS = [['g', '#338ced', 'Blue-green light'], ['r', '#e24d8b', 'Red light'], ['J', '#d28e05', 'Infrared, 1.2 µm'], ['K', '#00a888', 'Infrared, 2.2 µm']].map(([id, ink, name]) => { const i = AT2017gfo.colours.findIndex(c => c.id === id); return { i, id, ink, name, nm: AT2017gfo.colours[i].at, dots: POINTS.filter(p => p.colour === i) }; });
+  const SHORT = { g: 'blue-green', r: 'red', J: '1.2 µm', K: '2.2 µm' };       // the names at the ends of the lines; on a phone the first is just "blue"
+  const light = $('light'), strip = $('strip'), DAYS = [0.4, 28], MAGS = [26, 16.4], GRID_D = Array.from({ length: 110 }, (_, i) => DAYS[0] * (DAYS[1] / DAYS[0]) ** (i / 109));
+  let spots = [], picked = -1, part = 0, verdict = null, fitting = false, frameL = null;
+  jobs.light = () => {
+    const { c, w, h } = ready(light); if (!w) return; const small = w < 480, names = BANDS.map(b => small ? SHORT[b.id].split('-')[0] : SHORT[b.id]), type = '12px system-ui, "Segoe UI", sans-serif'; c.font = type;
+    const { X, Y, box } = frameL = frameOf(c, w, h, { room: Math.ceil(Math.max(...names.map(n => c.measureText(n).width))) - 2, x: DAYS.map(lg), y: MAGS, xt: [0.5, 1, 2, 5, 10, 20].map(d => [lg(d), String(d)]), yt: [18, 20, 22, 24, 26].map(m => [m, String(m)]), xn: 'Days after the crash', yn: 'Brighter ↑  (magnitudes)' });
+    clip(c, box); spots = [];
+    for (const b of BANDS) { c.fillStyle = b.ink; c.strokeStyle = rgba(b.ink, 0.6); c.lineWidth = 1; for (const p of b.dots) { const x = X(lg(p.t)), y = Y(p.mag); if (p.err > 0.12) { c.beginPath(); c.moveTo(x, Y(p.mag - p.err)); c.lineTo(x, Y(p.mag + p.err)); c.stroke(); } c.beginPath(); c.arc(x, y, small ? 2.4 : 3, 0, 2 * PI); c.fill(); spots.push([x, y, p, b]); } }
+    for (const b of BANDS) { const pts = GRID_D.map((d, i) => [X(lg(d)), Y(Math.min(40, curves[i][BANDS.indexOf(b)]))]); path(c, pts, rgba(GROUND, 0.75), 4.5); path(c, pts, b.ink, 2); }
+    const s = spots[picked]; if (s) { c.beginPath(); c.arc(s[0], s[1], 6.5, 0, 2 * PI); c.lineWidth = 2; c.strokeStyle = TEXT; c.stroke(); } c.restore();
+    // the name of each line, beside its end; two that end close together are moved apart
+    const ends = BANDS.map((b, i) => [Y(curves[curves.length - 1][i]), names[i]]).filter(([y]) => y > box.t && y < box.b + 1).sort((a, b) => a[0] - b[0]); c.font = type; c.fillStyle = TEXT; c.textAlign = 'left'; c.textBaseline = 'middle';
+    ends.forEach((e, i) => { if (i) e[0] = Math.max(e[0], ends[i - 1][0] + 14); c.fillText(e[1], box.r + 6, e[0]); });
+    put($('readout'), s ? `${s[3].name}, day ${s[2].t.toFixed(2)}: magnitude ${s[2].mag.toFixed(2)} ± ${s[2].err.toFixed(2)}, measured by ${AT2017gfo.papers[s[2].paper].who}` : 'Point at a dot, or tap it, to see what it is. Smaller numbers are brighter: each step of one magnitude is about two and a half times. The strip shows the colour your eyes would see.');
+  };
+  let curves = [];
+  const curve = () => { curves = GRID_D.map(d => cloud.magnitudes(d, BANDS.map(b => b.nm))); };
+  jobs.strip = () => { const { c, w, h } = ready(strip); if (!w || !frameL) return; const { box } = frameL; c.clearRect(0, 0, w, h); for (let x = box.l; x < box.r; x += 2) { const d = DAYS[0] * (DAYS[1] / DAYS[0]) ** ((x - box.l) / (box.r - box.l)); c.fillStyle = K.dot(cloud, d).hex; c.fillRect(x, 0, 2.5, h); } };
+  const point = e => { const b = light.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = -1, d = 16 * 16; spots.forEach((s, i) => { const q = (s[0] - x) ** 2 + (s[1] - y) ** 2; if (q < d) { d = q; best = i; } }); return best; }, pick = i => { if (i !== picked) { picked = i; paint('light'); } };
+  let tap = null; light.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') pick(point(e)); }); light.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') pick(-1); });
+  light.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') tap = { x: e.clientX, y: e.clientY }; }); light.addEventListener('pointerup', e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) pick(point(e)); tap = null; });
+  light.addEventListener('keydown', e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (e.key === 'Escape') pick(-1); if (!s || !spots.length) return; e.preventDefault(); const order = spots.map((p, i) => i).sort((a, b) => spots[a][0] - spots[b][0]), k = order.indexOf(picked); pick(order[k < 0 ? 0 : clamp(k + s, 0, order.length - 1)]); });
+  $('keys').innerHTML = BANDS.map(b => `<li><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><line x1="1" y1="6" x2="25" y2="6" stroke="${b.ink}" stroke-width="2"/><circle cx="13" cy="6" r="3.4" fill="${b.ink}"/></svg><span>${b.name}</span></li>`).join('');
+  // the sliders: each runs over its own range in powers of ten
+  const SCALE = { mass: ['M', [0.001, 0.1]], speed: ['v', [0.05, 0.4]], block: ['kappa', [0.3, 30]] }, NAMES = { blue: 'Fast blue part', purple: 'Middle part', red: 'Slow red part' };
+  const PRESETS = [['Published fit', () => copy(PUBLISHED)], ['Only the fast blue part', () => copy(PUBLISHED).slice(0, 1)], ['Only the slow parts', () => copy(PUBLISHED).slice(1)], ['Ten times less matter', () => copy(PUBLISHED).map(p => ({ ...p, M: p.M / 10 }))], ['Everything lets light through', () => copy(PUBLISHED).map(p => ({ ...p, kappa: PUBLISHED[0].kappa }))]];
+  $('presets').innerHTML = PRESETS.map(([n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('') + '<button type="button" id="fitIt">Fit it for me</button>';
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || fitting) return; if (b.id === 'fitIt') return fitNow(); parts = PRESETS[+b.dataset.i][1](); part = Math.min(part, parts.length - 1); changed(+b.dataset.i); });
+  $('parts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { part = +b.dataset.i; knobs(); } });
+  for (const id in SCALE) $(id).addEventListener('input', () => { if (fitting) return; const [key, [a, b]] = SCALE[id]; parts[part] = { ...parts[part], [key]: a * (b / a) ** ($(id).value / 1000) }; changed(); });
+  function knobs() {
+    refill($('parts'), parts.map((p, i) => `<button type="button" data-i="${i}" class="${i === part ? 'on' : ''}" aria-pressed="${i === part}">${NAMES[p.name]}</button>`).join('')); const p = parts[part];
+    for (const id in SCALE) { const [key, [a, b]] = SCALE[id]; $(id).value = 1000 * Math.log(p[key] / a) / Math.log(b / a); }
+    const texts = { mass: `${sig(p.M)} Suns`, speed: `${percent(p.v)} of light`, block: `${sig(p.kappa)} cm²/g` }; for (const id in texts) { $(id + 'Out').textContent = texts[id]; $(id).setAttribute('aria-valuetext', texts[id]); }
+  }
+  function changed(which = -1) {
+    preset = which; for (const b of $('presets').querySelectorAll('[data-i]')) { const on = +b.dataset.i === which; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    cloud = K.cloud(parts); knobs(); curve(); verdict = K.compare(cloud, POINTS); const miss = 10 ** (0.4 * verdict.scatter), m = verdict.misfit, best = K.dot(cloud, 0.6);
+    $('cloudFacts').innerHTML = fact([['All the matter', `${sig(cloud.mass)} Suns`], ['The same in Earths', whole(Number(K.inEarths(cloud.mass).toPrecision(2)))], ['Its light after a day', `${sig(cloud.light(1) / SI.LSUN / 1e6)} million Suns`], ['Gold, if mixed as in the Sun', `${sig(K.gold(cloud.mass))} Earths`]]);
+    $('fitNote').innerHTML = `<b>${m < 1.6 ? 'This fits about as well as the published cloud.' : m < 3.5 ? 'Close, but not as good as the published cloud.' : m < 25 ? 'This does not fit.' : 'Nothing like the real one.'}</b> Over all ${whole(POINTS.length)} measurements, in every colour, this cloud is typically off by a factor of ${sig(miss, miss < 10 ? 2 : 1)} in brightness.`;
+    paint('light', 'strip'); told = ''; if (!going) once();
+  }
+  function fitNow() { fitting = true; const back = holdOn($('fitIt')); $('fitIt').disabled = true; const from = parts.length === 3 ? parts : copy(PUBLISHED); slices(K.fitting(POINTS, from), s => { parts = s.parts; changed(); }, () => { fitting = false; $('fitIt').disabled = false; back($('fitIt')); changed(); }, 6); }
+
+  // ====================================================================================================== gold, and how often
+  const often = $('often'), [RLO, RHI] = K.RATES.stars; often.value = 1000 * Math.log(Math.sqrt(K.RATES.starsBest[0] * K.RATES.starsBest[1]) / RLO) / Math.log(RHI / RLO);
+  function share() {
+    const r = RLO * (RHI / RLO) ** (often.value / 1000), made = K.HEAVY.past.map(p => K.shareMade(r, p)), good = r >= K.RATES.starsBest[0] && r <= K.RATES.starsBest[1]; $('oftenOut').textContent = sig(r); often.setAttribute('aria-valuetext', `${sig(r)} mergers a year`);
+    $('oftenFacts').innerHTML = fact([['Share of our galaxy\'s gold and its kin that mergers made', `<span class="big">${made.map(v => v >= 1 ? 'all' : percent(v)).join(' to ')}</span>`], ['One as near as this comes about every', `${sig(K.wait(r))} years`]]);
+    $('oftenNote').textContent = (good ? 'This is in the middle of what the detectors point to. ' : r < K.RATES.starsBest[0] ? 'This is at the low end of what the detectors allow. ' : 'This is at the high end of what the detectors allow. ') + 'The two ends of the share are for mergers that were always as common as now, and for mergers that were three times as common in the past.';
+  }
+  often.addEventListener('input', share);
+
+  // ====================================================================================================== numbers in the text, the tables, the sources
+  const slowestPace = 1 / slow, FILL = {
+    across: sig(2 * E.radius.v), aside: sig(E.aside / 3600 * PI / 180 * lightYears(E.distance.v), 1), mly: whole(lightYears(E.distance.v) / 1e6), heard: HEARD, parcels: whole(NeutronMerger.parcels), slowest: whole(Number(slowestPace.toPrecision(1))), shownSeconds: -SPAN[0], usedSeconds: whole(REC.end), noiseTries: whole(GW170817.facts.noise.tries), noiseHigh: GW170817.facts.noise.highest, ligoL: E.scores.l1, ligoH: E.scores.h1,
+    cloudSuns: sig(K.cloud(PUBLISHED).mass), goldEarths: sig(K.gold(K.cloud(PUBLISHED).mass)), goldClaimed: range(K.GOLD.claimed), goldOther: range(K.GOLD.other),
+    holdShort: lasting(E.collapse[0]), holdNew: lasting(E.collapseRun), holdLong: lasting(E.collapse[1]), jetAngle: range(E.view), jetSeems: pm(E.jetSpeed, 1), signals: K.RATES.signals, waitYears: range([...K.RATES.stars].reverse().map(r => K.wait(r)), v => sig(v, 1)),
+  };
+  document.querySelectorAll('[data-v]').forEach(el => { el.textContent = FILL[el.dataset.v] ?? '?'; }); document.querySelectorAll('[data-p]').forEach(el => { el.href = P[el.dataset.p].href; });
+  const link = k => `<a href="${P[k].href}">${esc(P[k].who)}</a>`, S = E.src;
+  $('bignum').tBodies[0].innerHTML = [['The heavier star', `${range(E.heavy, v => v.toFixed(2))} Suns`, S.heavy], ['The lighter star', `${range(E.light, v => v.toFixed(2))} Suns`, S.light], ['Both together', `${pm(E.total, 2)} Suns`, S.total], ['Chirp mass', `${pm(E.chirp, 3)} Suns`, S.chirp], ['Radius of each star', `${pm(E.radius, 1)} km`, S.radius],
+    ['Distance', `${E.distance.v} ± ${Math.hypot(E.distance.plus, E.distanceSys).toFixed(1)} megaparsecs, or ${whole(lightYears(E.distance.v) / 1e6)} million light-years`, S.distance], ['Gamma rays came', `${pm(E.gamma, 2)} s after the waves`, S.gamma], ['They lasted', `${pm(E.gammaLasts, 1)} s`, S.gammaLasts], ['First picture with the glow', `${E.firstLight.toFixed(1)} hours after`, S.firstLight], ['Angle between the jet and our line of sight', `${range(E.view)}°`, S.view], ['How fast the jet seemed to move', `${pm(E.jetSpeed, 1)} × light speed`, S.jetSpeed]]
+    .map(([k, v, s]) => `<tr><td>${k}</td><td class="num">${v}</td><td>${link(s)}</td></tr>`).join('');
+  $('others').tBodies[0].innerHTML = K.OTHERS.map(o => `<tr><td><a href="${P[o.src].href}">${o.name}</a><br><span class="note">${o.day}</span></td><td data-name="Heard?">${o.heard}</td><td data-name="Seen?">${o.seen}</td><td>${o.tale}</td></tr>`).join('');
+  const item = p => `<li>${esc(p.who)}, ${p.title ? `<i>${esc(p.title)}</i>, ` : ''}${p.where ? esc(p.where + ', ').replace(/^arXiv [\d.]+, /, '') : ''}<a href="${p.href}">${p.href.replace(/^https:\/\/(arxiv\.org\/abs\/|doi\.org\/)?/, (m, a) => a ? (a.startsWith('arxiv') ? 'arXiv ' : 'doi ') : '')}</a></li>`;
+  const DATA = [{ who: AT2017gfo.source.name, where: `licence ${AT2017gfo.source.licence}`, title: 'The measured light, from the copy at VizieR', href: AT2017gfo.source.url }, { who: GW170817.source.name, where: `licence ${GW170817.source.licence}`, title: 'The recordings of GW170817', href: GW170817.source.doi }];
+  $('sources').innerHTML = [['The measurements used here', DATA], ['The event, the light and the gold', Object.values(P)], ['The wave and the search', Object.values(Chirp.PAPERS)], ['Who measured the light', AT2017gfo.papers.map(p => ({ who: p.who, href: p.href }))]].map(([h, list], i) => `<details${i ? '' : ' open'}><summary>${h} (${list.length})</summary><ul class="cannot">${list.map(item).join('')}</ul></details>`).join('');
+
+  // ---- checks that the visitor can run ----
+  $('self').addEventListener('toggle', () => {
+    if (!$('self').open || $('checks').childElementCount) return; const out = [], ok = (good, name, text) => out.push(`<li class="${good ? '' : 'bad'}"><b>${name}</b>${text}</li>`), M = NeutronMerger, drift = (a) => Math.abs(a[a.length - 1] / a[0] - 1);
+    const s = (score = score || Chirp.searcher(REC))(E.chirpDet.v), worse = [E.chirpDet.v - 0.004, E.chirpDet.v + 0.004].map(m => score(m).both), pub = K.compare(K.cloud(PUBLISHED), POINTS), secs = Chirp.before(E.chirpDet.v, 0.25, E.lowest + 1);
+    ok(s.both > 2 * Math.max(...worse), 'The published chirp mass scores best', `Score ${s.both.toFixed(1)} at ${E.chirpDet.v}, but only ${worse.map(v => v.toFixed(1)).join(' and ')} a step of 0.004 below and above it.`);
+    ok(Math.abs(s.h1.t - s.l1.t) < 0.0101, 'Both detectors heard it as far apart as light allows', `Hanford's best match comes ${(1e3 * (s.h1.t - s.l1.t)).toFixed(1)} thousandths of a second after Livingston's. Light needs 10 from one to the other.`);
+    ok(Math.abs(pub.mean) < 0.05 && pub.misfit < 1.6, 'The light model, with the published numbers, meets the measurements', `Over ${whole(POINTS.length)} of them it is off by ${pub.mean.toFixed(3)} magnitudes on average and by ${pub.scatter.toFixed(2)} typically.`);
+    ok(Math.abs(secs - HEARD) < 5, 'The wave had about a hundred seconds to go', `The formula gives ${secs.toFixed(0)} seconds from ${E.lowest + 1} hertz to the end.`);
+    ok(drift(M.spin) < 0.09 && drift(M.energy) < 0.04, 'The stored crash behaved', `From start to end its spin fell by ${(100 * drift(M.spin)).toFixed(1)}% and its energy changed by ${(100 * drift(M.energy)).toFixed(1)}%. Both go into gravitational waves while the stars are still apart.`);
+    $('checks').innerHTML = out.join('');
+  });
+
+  // ====================================================================================================== begin
+  mark(); share(); changed(0); $('chirpOut').textContent = `${me.chirp.toFixed(4)} Suns`;
+  const nearBy = (el, go) => new IntersectionObserver((list, o) => { if (list.some(l => l.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: '700px 0px' }).observe(el);
+  nearBy(ear, () => { picture(); weigh(me.chirp); }); new ResizeObserver(() => paint('ear', 'tune', 'light', 'strip')).observe(document.querySelector('.page'));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(() => setTimeout(() => {
+    g = Glow.create(canvas); if (!g) { noFilm = true; if (asked) cancelAnimationFrame(asked); $('caption').textContent = `The film cannot be shown here. ${Glow.why} The rest of the page works.`; $('play').disabled = true; $('bar').hidden = true; return; }
+    g.back = once; fit(); if (calm) { u = of(0.0011); words(true); once(); } else run();
+  }, 0));
+  window.PAGE = { get u() { return u; }, set u(v) { u = clamp(v, 0, LONG); once(); }, at, of, LONG, stop, run, get g() { return g; }, get cloud() { return cloud; }, get here() { return here; }, get tried() { return tried; }, get verdict() { return verdict; }, get dots() { const b = frameL.box; return { all: spots.length, out: spots.filter(([x, y]) => x < b.l + 2 || x > b.r - 2 || y < b.t + 2 || y > b.b - 2).length }; }, draw: () => { draw(); words(true); }, hand, state };      // for the page's own tests
+})();
+</script>
+</body>
+</html>
