@@ -80,6 +80,8 @@ const CARDS = [
     href: 'kilonova/index.html', tag: 'Experiment', art: 'kilonova' },
   { title: 'Crash two stars', blurb: 'Pick any two of a star, a white dwarf, a neutron star and two sizes of black hole. Aim one at the other and watch the gas as it is worked out.',
     href: 'collisions/index.html', tag: 'Simulation', art: 'crash' },
+  { title: 'Build the Milky Way', blurb: 'Let gas fall into dark matter and watch a galaxy grow for 13 billion years. Change the dark matter, its spin or the black hole, and hold the result against the real one.',
+    href: 'galaxy/index.html', tag: 'Simulation', art: 'galaxy' },
   { title: 'Calc Sheet', blurb: 'Every number for one black hole, with its formula and the working, ready to print.',
     href: 'calc-sheet/index.html', tag: 'Reference', art: 'sheet' },
   { title: 'Scale of the universe', blurb: 'From a star the size of a city out to the edge of what can be seen, drawn to scale round one centre.',
@@ -124,6 +126,12 @@ const ART = {
     '<path d="M97 70 C88 84 74 92 56 95 M143 50 C152 36 166 28 184 25" stroke="#ff7a3c" stroke-width="7" opacity=".28"/><path d="M99 69 C91 81 79 88 66 91 M141 51 C149 39 161 32 174 29" stroke="#ffb36b" stroke-width="2.4" opacity=".75"/>' +
     '<circle cx="107" cy="55" r="22" fill="#ffb36b" opacity=".25"/><circle cx="133" cy="65" r="22" fill="#ffb36b" opacity=".25"/><circle cx="108" cy="55" r="16" fill="#ffc98c"/><circle cx="132" cy="65" r="16" fill="#ffc98c"/>' +
     '<circle cx="109" cy="56" r="8" fill="#fff3df"/><circle cx="131" cy="64" r="8" fill="#fff3df"/></svg></div>',
+  // a galaxy seen at a slant: a bar, two arms that wind out of its ends, and a few young stars
+  galaxy: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round"><g transform="translate(120 60) rotate(-14) scale(1 .5)">' +
+    '<circle r="92" fill="#5f8dff" opacity=".07"/><circle r="62" fill="#ffb36b" opacity=".09"/>' +
+    '<path d="M26 0 C34 30 8 56 -26 52 C-62 47 -84 14 -78 -22" stroke="#7fa6ff" stroke-width="9" opacity=".3"/><path d="M-26 0 C-34 -30 -8 -56 26 -52 C62 -47 84 -14 78 22" stroke="#7fa6ff" stroke-width="9" opacity=".3"/>' +
+    '<path d="M26 0 C34 30 8 56 -26 52 C-62 47 -84 14 -78 -22 M-26 0 C-34 -30 -8 -56 26 -52 C62 -47 84 -14 78 22" stroke="#cfe0ff" stroke-width="2.2" stroke-dasharray=".1 7" opacity=".95"/>' +
+    '<path d="M-24 0 H24" stroke="#ffb36b" stroke-width="18" opacity=".45"/><path d="M-20 0 H20" stroke="#ffd9a0" stroke-width="8" opacity=".9"/></g><circle cx="120" cy="60" r="8" fill="#fff0d2"/></svg></div>',
   // a sheet of working: lines of figures, a result, a tick
   sheet: '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 120" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="82" y="13" width="76" height="94" rx="4" fill="#0e1119" stroke="#8a90a2" stroke-width="1.2"/>' +
