@@ -163,7 +163,7 @@
     <button id="tLens" class="on" title="Bend light along curved spacetime. Off = straight rays, for comparison.">Light bending</button>
     <button id="tDop" class="on" title="Doppler beaming and gravitational redshift of the disk">Doppler + redshift</button>
     <button id="tDisk" class="on">Accretion disk</button>
-    <button id="tOrbit" class="on">Auto-orbit</button>
+    <button id="tOrbit">Auto-orbit</button>
     <button id="tOver" title="Paint rings in the disk plane at the horizon, light orbit and innermost stable orbit">Guide rings</button>
   </div>
   <div id="legend" hidden></div>
@@ -777,7 +777,7 @@ void main(){
   // Follow the ray through screen point (cx, cy) and report what it hits.
   const traceClick = (cx, cy) => Kerr.probe(view, Kerr.screenDir(view, (cx - innerWidth / 2) / innerHeight, -(cy - innerHeight / 2) / innerHeight),
     { disk: S.disk, rout: 2 * parseFloat($('rout').value) });
-  const S = { az: 0.6, el: 0.14, dist: 22, lens: true, doppler: true, disk: true, orbit: true, overlay: false, phase: 0 };
+  const S = { az: 0.6, el: 0.14, dist: 22, lens: true, doppler: true, disk: true, orbit: false, overlay: false, phase: 0 };
   const VIEWS = { edge: { el: 0.02, dist: 24 }, tilt: { el: 0.30, dist: 24 }, top: { el: 1.45, dist: 30 }, close: { el: 0.10, dist: 7 } };
   let target = null; // camera tween target
 
